@@ -132,23 +132,27 @@ function normalizeUrl(value: string) {
   try { const u = new URL(v.includes('://') ? v : 'http://' + v); if (!['http:', 'https:'].includes(u.protocol)) return ''; return u.toString().replace(/\/$/, '') } catch { return '' }
 }
 function saveEdit() {
-  const controller = controllerFromFields()
   const selected = panelTemplates.value.find(t => t.id === selectedTemplateId.value)
   const panel = normalizeUrl(selected ? renderTemplate(selected.url) : manualPanelUrl.value)
-  if (!controller || !panel || editingId.value === null) return
-  
+  const baseController = selected ? controllerFromFields() : (() => { try { return new URL(panel || '').origin } catch { return '' } })()
+  if (!baseController || !panel || editingId.value === null) return
   const index = profiles.value.findIndex(p => p.id === editingId.value)
   if (index < 0) return
-  profiles.value[index] = { ...profiles.value[index], name: name.value.trim() || controller, controller: normalizeUrl(mihomoUrl.value) || controller, panelUrl: panel, panelTemplateId: selected?.id || '', host: host.value.trim(), port: port.value.trim(), secret: secret.value, mihomoUrl: normalizeUrl(mihomoUrl.value) || '' }
+  const controller = normalizeUrl(mihomoUrl.value) || baseController
+  let parsed: URL
+  try { parsed = new URL(baseController) } catch { return }
+  profiles.value[index] = { ...profiles.value[index], name: name.value.trim() || controller, controller, panelUrl: panel, panelTemplateId: selected?.id || '', host: host.value.trim() || parsed.hostname, port: port.value.trim() || parsed.port || '9090', secret: secret.value, mihomoUrl: normalizeUrl(mihomoUrl.value) || '' }
   showEdit.value = false
   editingId.value = null
 }
 function addProfile() {
   const selected = panelTemplates.value.find(t => t.id === selectedTemplateId.value)
   const p = normalizeUrl(selected ? renderTemplate(selected.url) : manualPanelUrl.value)
-  const c = controllerFromFields()
-  if (!c || !p) return
-  const parsed = (() => { try { return new URL(c) } catch { return null } })(); const item: Profile = { id: Date.now(), name: name.value.trim() || c, controller: normalizeUrl(mihomoUrl.value) || c, panelUrl: p, panelTemplateId: selected?.id || '', host: host.value.trim() || parsed?.hostname || '', port: port.value.trim() || parsed?.port || '9090', secret: secret.value, mihomoUrl: normalizeUrl(mihomoUrl.value) || '' }
+  const baseController = selected ? controllerFromFields() : (() => { try { return new URL(p || '').origin } catch { return '' } })()
+  if (!baseController || !p) return
+  const controller = normalizeUrl(mihomoUrl.value) || baseController
+  const parsed = (() => { try { return new URL(baseController) } catch { return null } })()
+  const item: Profile = { id: Date.now(), name: name.value.trim() || controller, controller, panelUrl: p, panelTemplateId: selected?.id || '', host: host.value.trim() || parsed?.hostname || '', port: port.value.trim() || parsed?.port || '9090', secret: secret.value, mihomoUrl: normalizeUrl(mihomoUrl.value) || '' }
   profiles.value.push(item); activeId.value = item.id
   name.value = ''; host.value = ''; port.value = '9090'; secret.value = ''; mihomoUrl.value = ''; manualPanelUrl.value = ''; selectedTemplateId.value = ''; showAdd.value = false
 }
@@ -327,7 +331,7 @@ window.addEventListener('android-back', handleAndroidBack)
         <template v-if="selectedTemplateId"><label for="edit-host">Host / IP</label><input id="edit-host" v-model="host" placeholder="192.168.1.1" autocapitalize="none" spellcheck="false" @focus="scrollInputIntoView"/><label for="edit-port">Port</label><input id="edit-port" v-model="port" inputmode="numeric" placeholder="9090" @focus="scrollInputIntoView"/><label for="edit-secret">Secret (optional)</label><div class="secret-input-wrap"><input id="edit-secret" v-model="secret" :type="revealSecret ? 'text' : 'password'" autocapitalize="none" spellcheck="false" @focus="scrollInputIntoView"/><button type="button" class="secret-toggle" @click="revealSecret = !revealSecret">{{ revealSecret ? 'Hide' : 'Show' }}</button></div><label for="edit-mihomo-url">Mihomo URL (optional)</label><input id="edit-mihomo-url" v-model="mihomoUrl" placeholder="http://192.168.1.1:9090" autocapitalize="none" spellcheck="false" @focus="scrollInputIntoView"/><p class="hint">Use this if Mihomo is managed through another dashboard or its API is exposed at a different address.</p></template><template v-else><label for="edit-manual-panel-url">Dashboard URL</label><input id="edit-manual-panel-url" v-model="manualPanelUrl" placeholder="https://dashboard.example" autocapitalize="none" spellcheck="false" @focus="scrollInputIntoView"/><p class="hint">Configure the connection manually inside the dashboard.</p></template>
                 <div class="quick-template-presets"><span class="quick-template-label">Quick select</span><div class="quick-template-buttons"><button type="button" @click="selectQuickTemplate('yacd')">YACD</button><button type="button" @click="selectQuickTemplate('zash')">Zash</button><button type="button" @click="selectQuickTemplate('metacubexd')">MetaCubeXD</button></div></div>
         <label>Dashboard template</label><div class="template-picker"><button type="button" class="template-picker-trigger" :aria-expanded="editTemplatePickerOpen" @click="editTemplatePickerOpen = !editTemplatePickerOpen"><span>{{ panelTemplates.find(t => t.id === selectedTemplateId)?.name || 'Not selected' }}</span><span class="picker-chevron">⌄</span></button><div v-if="editTemplatePickerOpen" class="template-picker-menu"><button type="button" class="template-picker-option" @click="selectedTemplateId = ''; editTemplatePickerOpen = false">Not selected</button><button v-for="t in panelTemplates" :key="t.id" type="button" class="template-picker-option" @click="selectedTemplateId = t.id; editTemplatePickerOpen = false">{{ t.name }}</button></div></div>
-        <div class="modal-actions"><button class="secondary" @click="showEdit = false">Cancel</button><button @click="saveEdit" :disabled="!controllerFromFields() || (selectedTemplateId ? false : !normalizeUrl(manualPanelUrl))">Save</button><button class="secondary" @click="removeProfile(editingId!); showEdit = false">Delete</button></div>
+        <div class="modal-actions"><button class="secondary" @click="showEdit = false">Cancel</button><button @click="saveEdit" :disabled="selectedTemplateId ? !controllerFromFields() : !normalizeUrl(manualPanelUrl)">Save</button><button class="secondary" @click="removeProfile(editingId!); showEdit = false">Delete</button></div>
       </section>
     </div>
 
@@ -338,7 +342,7 @@ window.addEventListener('android-back', handleAndroidBack)
         <label>Dashboard template</label><div class="template-picker"><button type="button" class="template-picker-trigger" :aria-expanded="templatePickerOpen" @click="templatePickerOpen = !templatePickerOpen"><span>{{ panelTemplates.find(t => t.id === selectedTemplateId)?.name || 'Not selected' }}</span><span class="picker-chevron">⌄</span></button><div v-if="templatePickerOpen" class="template-picker-menu"><button type="button" class="template-picker-option" @click="selectedTemplateId = ''; templatePickerOpen = false">Not selected</button><button v-for="t in panelTemplates" :key="t.id" type="button" class="template-picker-option" @click="selectedTemplateId = t.id; templatePickerOpen = false">{{ t.name }}</button></div></div>
         <template v-if="selectedTemplateId"><p class="hint live-template-url" v-if="selectedTemplateId">URL preview: {{ livePanelUrl }}</p><label for="add-host">Host / IP</label><input id="add-host" v-model="host" placeholder="192.168.1.1" autocapitalize="none" spellcheck="false" @focus="scrollInputIntoView"/><label for="add-port">Port</label><input id="add-port" v-model="port" inputmode="numeric" placeholder="9090" @focus="scrollInputIntoView"/><label for="add-secret">Secret (optional)</label><div class="secret-input-wrap"><input id="add-secret" v-model="secret" :type="revealSecret ? 'text' : 'password'" autocapitalize="none" spellcheck="false" @focus="scrollInputIntoView"/><button type="button" class="secret-toggle" @click="revealSecret = !revealSecret">{{ revealSecret ? 'Hide' : 'Show' }}</button></div><label for="add-mihomo-url">Mihomo URL (optional)</label><input id="add-mihomo-url" v-model="mihomoUrl" placeholder="http://192.168.1.1:9090" autocapitalize="none" spellcheck="false" @focus="scrollInputIntoView"/><p class="hint">Optional direct API address, used for availability checks if the dashboard is hosted elsewhere.</p></template>
         <template v-else><label for="manual-panel-url">Dashboard URL</label><input id="manual-panel-url" v-model="manualPanelUrl" placeholder="https://dashboard.example" autocapitalize="none" spellcheck="false" @focus="scrollInputIntoView"/><p class="hint">The dashboard will open as entered. Configure its connection manually inside the dashboard.</p></template>
-        <div class="modal-actions"><button class="secondary" @click="showAdd = false">Cancel</button><button @click="addProfile" :disabled="!host.trim() || (selectedTemplateId ? !controllerFromFields() : !normalizeUrl(manualPanelUrl))">Save</button></div>
+        <div class="modal-actions"><button class="secondary" @click="showAdd = false">Cancel</button><button @click="addProfile" :disabled="selectedTemplateId ? !controllerFromFields() : !normalizeUrl(manualPanelUrl)">Save</button></div>
       </section>
     </div>
   </main>
