@@ -438,7 +438,7 @@ html,body,#app{width:100%;max-width:100%;overflow-x:hidden;margin:0}
 .device-expand-enter-from,.device-expand-leave-to{max-height:0;opacity:0;}
 .device-expand-enter-to,.device-expand-leave-from{max-height:1000px;opacity:1;}
 .device-card{overflow:hidden;}
-.device-heading .device-chevron{display:inline-block;transition:transform .22s ease;}
+.device-heading .device-chevron{display:inline-block;transform:rotate(0deg);}
 .empty-state{display:flex;flex-direction:column;align-items:center;text-align:center;padding:36px 20px 28px;border:1px dashed var(--mp-outline);border-radius:20px;background:color-mix(in srgb,var(--mp-surface) 65%,transparent);}
 .empty-state-icon{position:relative;width:82px;height:82px;border-radius:26px;display:grid;place-items:center;margin-bottom:18px;background:var(--mp-accent-container);color:var(--mp-accent);font-size:26px;font-weight:700;}
 .empty-state-icon span:nth-child(2){position:absolute;top:10px;right:12px;font-size:19px;opacity:.7;}
@@ -449,7 +449,7 @@ html,body,#app{width:100%;max-width:100%;overflow-x:hidden;margin:0}
 :root[data-animations="off"] .device-expand-enter-active,:root[data-animations="off"] .device-expand-leave-active,:root[data-animations="off"] .device-heading .device-chevron{transition:none!important;}
 @media(prefers-reduced-motion:reduce){.device-expand-enter-active,.device-expand-leave-active,.device-heading .device-chevron{transition:none!important;}}
 
-.device-heading[aria-expanded="true"] .device-chevron{transform:rotate(90deg);}
+.device-heading[aria-expanded="true"] .device-chevron{transform:rotate(180deg);}\n:root[data-animations="on"] .device-heading .device-chevron{transition:transform .22s cubic-bezier(.2,.8,.2,1);}\n:root[data-animations="off"] .device-heading .device-chevron{transition:none!important;}\n@media(prefers-reduced-motion:reduce){.device-heading .device-chevron{transition:none!important;}}
 
 /* Dashboard tile visual refinement */
 .dashboard-tile:not(.add-dashboard-tile){position:relative;isolation:isolate;background:var(--mp-surface);border-color:color-mix(in srgb,var(--mp-outline) 75%,transparent);}
