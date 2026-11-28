@@ -192,10 +192,12 @@ jobs:
               raise SystemExit(f"Expected one generated MainActivity.kt, found {len(candidates)}")
           activity = candidates[0]
           original = activity.read_text()
-          match = re.search(r"^package ([\\w.]+)\\s*$", original, re.M)
-          if not match:
+          package_line = next((line.strip() for line in original.splitlines() if line.strip().startswith("package ")), None)
+          if not package_line:
               raise SystemExit("Unable to safely identify MainActivity package")
-          package = match.group(1)
+          package = package_line[len("package "):].strip()
+          if not package or any(ch.isspace() for ch in package):
+              raise SystemExit("Invalid MainActivity package declaration")
           activity.write_text(f"""package {package}
 
           import android.webkit.WebView
