@@ -325,16 +325,16 @@ jobs:
 
           mkdir -p "$RES/drawable" "$RES/drawable-v24" "$RES/mipmap-anydpi-v26"
           # Use Tauri's generated density-specific PNG presets directly.
-          # SVG source is transparent, so generated launcher PNGs retain transparent backgrounds.
+          # Legacy density PNGs remain fallback resources; adaptive XML layers are used on modern Android.
           # Copy repository-maintained Android icon resource presets.
           cp android-templates/res/values/ic_launcher_background.xml "$RES/values/"
           cp android-templates/res/drawable/ic_launcher_foreground.xml "$RES/drawable/"
           cp android-templates/res/drawable/ic_launcher_transparent_background.xml "$RES/drawable/"
           cp android-templates/res/drawable/ic_launcher_monochrome.xml "$RES/drawable/"
           cp android-templates/res/drawable/ic_launcher_foreground.xml "$RES/drawable-v24/"
-          # Android/Samsung launchers can render transparent adaptive-icon background layers as black.
-          # Remove adaptive XML overrides and use the generated transparent density PNGs instead.
-          rm -f "$RES/mipmap-anydpi-v26/ic_launcher.xml" "$RES/mipmap-anydpi-v26/ic_launcher_round.xml"
+          # Keep adaptive launcher layers: full Monet-compatible background, foreground cube edges, and monochrome.
+          cp android-templates/res/mipmap-anydpi-v26/ic_launcher.xml "$RES/mipmap-anydpi-v26/"
+          cp android-templates/res/mipmap-anydpi-v26/ic_launcher_round.xml "$RES/mipmap-anydpi-v26/"
 
           if grep -q 'android:icon=' "$MANIFEST"; then
             sed -i 's#android:icon="[^"]*"#android:icon="@mipmap/ic_launcher"#' "$MANIFEST"
@@ -380,11 +380,8 @@ jobs:
             resources_dump="$("$AAPT" dump resources "$apk")"
             grep -q "mipmap/ic_launcher" <<< "$resources_dump"
             grep -q "mipmap/ic_launcher_round" <<< "$resources_dump"
-            if grep -q "mipmap-anydpi-v26/ic_launcher" <<< "$resources_dump"; then
-              echo "::error::Adaptive icon XML still overrides transparent PNG launcher icons."
-              exit 1
-            fi
-            echo "Legacy transparent launcher PNG resources verified; adaptive XML overrides absent."
+            grep -q "mipmap-anydpi-v26/ic_launcher" <<< "$resources_dump"
+            echo "Adaptive launcher icon resources verified."
           done
       - name: Sign APKs (persistent key or temporary fallback)
         env:
