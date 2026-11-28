@@ -3,7 +3,7 @@ import { computed, ref, watch } from 'vue'
 
 type Profile = { id: number; name: string; deviceName?: string; controller: string; panelUrl: string; panelTemplateId?: string; host?: string; port?: string; secret?: string; mihomoUrl?: string; lastOpenedAt?: number }
 type PanelTemplate = { id: string; name: string; url: string }
-const DEFAULT_TEMPLATES: PanelTemplate[] = [{ id: 'yacd', name: 'YACD', url: 'https://yacd.metacubex.one/?hostname=%host&port=%port&secret=%secret' }, { id: 'zash', name: 'Zash', url: 'https://board.zash.run.place/#/setup?http=true&hostname=%host&port=%port&secret=%secret' }, { id: 'metacubexd', name: 'MetaCubeXD', url: 'https://metacubex.github.io/metacubexd/#/setup?http=true&hostname=%host&port=%port&secret=%secret' }]
+const DEFAULT_TEMPLATES: PanelTemplate[] = [{ id: 'yacd', name: 'YACD', url: 'https://yacd.metacubex.one/?http=true&hostname=%host&port=%port&secret=%secret' }, { id: 'zash', name: 'Zash', url: 'https://board.zash.run.place/#/setup?http=true&hostname=%host&port=%port&secret=%secret' }, { id: 'metacubexd', name: 'MetaCubeXD', url: 'https://metacubex.github.io/metacubexd/#/setup?http=true&hostname=%host&port=%port&secret=%secret' }]
 const STORAGE_KEY = 'mihomo-multipanel-profiles-v1'
 const SETTINGS_KEY = 'mihomo-multipanel-settings-v1'
 type Theme = 'system' | 'light' | 'dark'
@@ -222,6 +222,20 @@ function handleAndroidBack() {
   if (showAdd.value) { showAdd.value = false; return }
   if (panelOpen.value) { closePanel(); return }
 }
+// Keep a browser-history entry while a dashboard is open so Android Back closes the panel instead of exiting.
+watch(panelOpen, open => {
+  if (open) {
+    if (!history.state?.multipanelPanel) history.pushState({ ...(history.state || {}), multipanelPanel: true }, '')
+  } else if (history.state?.multipanelPanel) {
+    history.back()
+  }
+})
+window.addEventListener('popstate', event => {
+  if (panelOpen.value) {
+    panelOpen.value = false
+    panelLoading.value = false
+  }
+})
 window.addEventListener('android-back', handleAndroidBack)
 </script>
 
@@ -250,7 +264,7 @@ window.addEventListener('android-back', handleAndroidBack)
           <Transition name="device-expand">
           <div v-if="expandedDevices.includes(device.controller)" class="device-dashboards">
             <div class="dashboard-grid" :class="'dashboard-count-' + device.dashboards.length">
-              <button v-for="dashboard in device.dashboards" :key="dashboard.id" :class="{ dragging: draggedDashboardId === dashboard.id }" class="dashboard-tile" type="button" draggable="true" :aria-label="'Open ' + dashboard.name + ' dashboard'" @dragstart="dragDashboardStart(dashboard.id, $event)" @dragover="dragDashboardOver" @drop="dropDashboard(dashboard, $event)" @dragend="endDashboardDrag" @click="openDashboard(dashboard)"><span class="tile-icon-wrap"><span class="tile-open-indicator"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></span></span><strong>{{ dashboard.name }}</strong><span class="tile-url">{{ dashboard.panelUrl }}</span></button>
+              <button v-for="dashboard in device.dashboards" :key="dashboard.id" :class="{ dragging: draggedDashboardId === dashboard.id }" class="dashboard-tile" type="button" draggable="true" :aria-label="'Open ' + dashboard.name + ' dashboard'" @dragstart="dragDashboardStart(dashboard.id, $event)" @dragover="dragDashboardOver" @drop="dropDashboard(dashboard, $event)" @dragend="endDashboardDrag" @click="openDashboard(dashboard)"><span class="tile-open-indicator"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></span><strong>{{ dashboard.name }}</strong><span class="tile-url">{{ dashboard.panelUrl }}</span></button>
             </div>
             <button class="dashboard-tile add-dashboard-tile" type="button" @click="prepareAddDashboard(device)"><span class="tile-icon">＋</span><strong>Add dashboard</strong><span class="tile-url">Add another panel to this device</span></button>
           </div>
