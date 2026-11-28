@@ -202,7 +202,6 @@ jobs:
 
           import android.webkit.WebView
           import android.webkit.WebSettings
-          import app.tauri.TauriActivity
 
           class MainActivity : TauriActivity() {{
               override fun onWebViewCreate(webView: WebView) {{
