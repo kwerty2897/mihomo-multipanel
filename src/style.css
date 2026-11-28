@@ -537,3 +537,7 @@ html,body,#app{width:100%;max-width:100%;overflow-x:hidden;margin:0}
 .device-connection-edit-row strong{font-size:13px}
 .device-connection-edit-row span{font-size:11px;color:var(--mp-muted);overflow-wrap:anywhere;word-break:break-word}
 .device-connection-edit-row button{flex:none;padding:9px 11px;border:1px solid var(--mp-outline);border-radius:11px;background:var(--mp-neutral);color:var(--mp-neutral-on);font-size:12px;font-weight:650}
+
+/* Refined inline icons for device controls and dashboard tiles */
+.device-chevron{display:grid;place-items:center;font-size:0;width:24px;height:24px}.device-chevron svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:transform .18s ease}.device-chevron svg.expanded{transform:rotate(90deg)}
+.device-actions button svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.tile-icon-wrap{justify-content:flex-end;min-height:18px}.tile-open-indicator svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.device-copy small{display:block}
