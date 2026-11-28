@@ -541,3 +541,13 @@ html,body,#app{width:100%;max-width:100%;overflow-x:hidden;margin:0}
 /* Refined inline icons for device controls and dashboard tiles */
 .device-chevron{display:grid;place-items:center;font-size:0;width:24px;height:24px}.device-chevron svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:transform .18s ease}.device-chevron svg.expanded{transform:rotate(90deg)}
 .device-actions button svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.tile-icon-wrap{justify-content:flex-end;min-height:18px}.tile-open-indicator svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.device-copy small{display:block}
+
+
+/* Dashboard tile title placement and add-dashboard alignment */
+.dashboard-tile:not(.add-dashboard-tile){justify-content:flex-start;}
+.dashboard-tile:not(.add-dashboard-tile)>strong{order:0;align-self:flex-start;margin:0;text-align:left;}
+.dashboard-tile:not(.add-dashboard-tile)>.tile-icon-wrap{order:1;margin-top:auto;}
+.dashboard-tile:not(.add-dashboard-tile)>.tile-url{order:2;}
+.add-dashboard-tile{justify-content:center;align-items:center;text-align:center;}
+.add-dashboard-tile strong{flex:none;}
+.add-dashboard-tile .tile-icon{display:grid;place-items:center;}
