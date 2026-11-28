@@ -202,9 +202,9 @@ jobs:
 
           import android.webkit.WebView
           import android.webkit.WebSettings
-          import app.tauri.WryActivity
+          import app.tauri.TauriActivity
 
-          class MainActivity : WryActivity() {{
+          class MainActivity : TauriActivity() {{
               override fun onWebViewCreate(webView: WebView) {{
                   super.onWebViewCreate(webView)
                   webView.settings.mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
