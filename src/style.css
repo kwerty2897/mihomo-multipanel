@@ -528,3 +528,12 @@ html,body,#app{width:100%;max-width:100%;overflow-x:hidden;margin:0}
 .dashboard-grid:not(.dashboard-count-1) .dashboard-tile .tile-icon-wrap{gap:6px;}
 .dashboard-grid:not(.dashboard-count-1) .dashboard-tile strong{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
 @media(max-width:420px){.dashboard-grid:not(.dashboard-count-1) .dashboard-tile{min-height:78px;padding:8px;gap:5px;}}
+
+/* Requested header and connection editor refinements */
+@media(max-width:600px){.hero-top .settings-button{transform:translateY(4px)}}
+.device-connection-edit-list{display:flex;flex-direction:column;gap:8px;margin:6px 0 12px}
+.device-connection-edit-row{display:flex;align-items:center;gap:10px;padding:12px;border:1px solid var(--mp-outline);border-radius:14px;background:var(--mp-surface2)}
+.device-connection-edit-row>div{display:flex;flex-direction:column;gap:5px;flex:1;min-width:0}
+.device-connection-edit-row strong{font-size:13px}
+.device-connection-edit-row span{font-size:11px;color:var(--mp-muted);overflow-wrap:anywhere;word-break:break-word}
+.device-connection-edit-row button{flex:none;padding:9px 11px;border:1px solid var(--mp-outline);border-radius:11px;background:var(--mp-neutral);color:var(--mp-neutral-on);font-size:12px;font-weight:650}
