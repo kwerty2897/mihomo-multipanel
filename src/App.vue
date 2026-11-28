@@ -20,7 +20,7 @@ const revealSecret = ref(false)
 const templateName = ref('')
 const templateUrl = ref('')
 const editingTemplateId = ref('')
-watch([hidePanelToolbar, panelTemplates], ([value, templates]) => { try { const current = JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}'); localStorage.setItem(SETTINGS_KEY, JSON.stringify({ ...current, hidePanelToolbar: value, panelTemplates: templates })) } catch { /* storage may be unavailable */ } }, { deep: true })
+
 const panelOpen = ref(false)
 const panelLoading = ref(false)
 const showSettings = ref(false)
@@ -36,14 +36,14 @@ const themeLabels: Record<Theme, string> = { system: 'Use system theme', light: 
 const greeting = computed(() => { const hour = new Date().getHours(); return hour < 5 ? 'Good night.' : hour < 12 ? 'Good morning.' : hour < 18 ? 'Good afternoon.' : hour < 22 ? 'Good evening.' : 'Good night.' })
 const importInput = ref<HTMLInputElement | null>(null)
 const importMessage = ref('')
-watch([theme, animationsEnabled], ([themeValue, animationsValue]) => {
-  try { localStorage.setItem(SETTINGS_KEY, JSON.stringify({ theme: themeValue, animations: animationsValue, hidePanelToolbar: hidePanelToolbar.value, panelTemplates: panelTemplates.value, })) } catch { /* storage may be unavailable */ }
+watch([theme, animationsEnabled, hidePanelToolbar, panelTemplates], ([themeValue, animationsValue, toolbarValue, templatesValue]) => {
+  try { localStorage.setItem(SETTINGS_KEY, JSON.stringify({ theme: themeValue, animations: animationsValue, hidePanelToolbar: toolbarValue, panelTemplates: templatesValue })) } catch { /* storage may be unavailable */ }
   const root = document.documentElement
   root.setAttribute('data-theme', themeValue === 'system' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : themeValue)
   root.setAttribute('data-animations', animationsValue ? 'on' : 'off')
   const systemBars = (window as Window & { AndroidSystemBars?: { setTheme: (theme: string) => void } }).AndroidSystemBars
   systemBars?.setTheme(themeValue)
-}, { immediate: true })
+}, { deep: true, immediate: true })
 function applyAndroidPalette() {
   try {
     const bridge = (window as Window & { AndroidSystemBars?: { getPalette?: () => string } }).AndroidSystemBars
