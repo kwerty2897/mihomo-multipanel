@@ -94,7 +94,6 @@ function selectQuickTemplate(key: 'yacd' | 'zash' | 'metacubexd') { const t = pa
 const livePanelUrl = computed(() => { const t = panelTemplates.value.find(t => t.id === selectedTemplateId.value); return t ? renderTemplate(t.url) : '' })
 function renderTemplate(template: string) { return template.replace(/%host/g, encodeURIComponent(host.value.trim())).replace(/%port/g, encodeURIComponent(port.value.trim())).replace(/%secret/g, encodeURIComponent(secret.value)) }
 function controllerFromFields() { const h = host.value.trim().replace(/^https?:\/\//, '').replace(/\/$/, ''); const pt = port.value.trim(); if (!h || !/^\d{1,5}$/.test(pt) || Number(pt) < 1 || Number(pt) > 65535) return ''; return normalizeUrl('http://' + h + ':' + pt) }
-function deriveController(value: string) { const normalized = normalizeUrl(value); if (!normalized) return ''; try { return new URL(normalized).origin } catch { return '' } }
 const current = computed(() => profiles.value.find(p => p.id === activeId.value) ?? null)
 const devices = computed(() => { const groups = new Map<string, Profile[]>(); for (const p of profiles.value) { const key = p.controller; if (!groups.has(key)) groups.set(key, []); groups.get(key)!.push(p) } return Array.from(groups.entries()).map(([controller, dashboards]) => ({ controller, name: dashboards[0]?.deviceName || dashboards[0]?.name || controller, dashboards })) })
 const deviceSearch = ref('')
@@ -110,7 +109,6 @@ const filteredDevices = computed(() => {
   })
 })
 const expandedDevices = ref<string[]>(devices.value.map(d => d.controller))
-function dragDeviceOver(event:DragEvent) { event.preventDefault(); if(event.dataTransfer) event.dataTransfer.dropEffect='move' }
 
 const draggedDashboardId = ref<number | null>(null)
 function dragDashboardStart(id:number, event:DragEvent) { draggedDashboardId.value=id; if(event.dataTransfer) { event.dataTransfer.effectAllowed='move'; event.dataTransfer.setData('text/plain',String(id)) } }
