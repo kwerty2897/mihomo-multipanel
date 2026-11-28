@@ -148,26 +148,36 @@ jobs:
       - name: Configure native Android behavior
         run: |
           set -euo pipefail
-          MAIN=src-tauri/gen/android/app/src/main
-          MANIFEST="$MAIN/AndroidManifest.xml"
+          python3 <<'PY'
+          from pathlib import Path
+          import re
 
-          # Tauri WebView can load HTTP dashboards when cleartext traffic is enabled
-          # in the manifest. Avoid rewriting generated MainActivity: its structure
-          # varies between Tauri versions and is unnecessary for top-level HTTP.
+          manifest = Path("src-tauri/gen/android/app/src/main/AndroidManifest.xml")
+          text = manifest.read_text()
+          permissions = ("android.permission.INTERNET", "android.permission.ACCESS_NETWORK_STATE")
 
-          for permission in android.permission.INTERNET android.permission.ACCESS_NETWORK_STATE; do
-            if ! grep -q "$permission" "$MANIFEST"; then
-              sed -i "s#<application#<uses-permission android:name=\\"$permission\\" />\\n    <application#" "$MANIFEST"
-            fi
-          done
-          if grep -q 'android:usesCleartextTraffic=' "$MANIFEST"; then
-            sed -i 's#android:usesCleartextTraffic="[^"]*"#android:usesCleartextTraffic="true"#' "$MANIFEST"
-          else
-            sed -i 's#<application#<application android:usesCleartextTraffic="true"#' "$MANIFEST"
-          fi
-          grep -q 'android.permission.ACCESS_NETWORK_STATE' "$MANIFEST"
-          grep -q 'android:usesCleartextTraffic="true"' "$MANIFEST"
-          grep -q 'android.permission.INTERNET' "$MANIFEST"
+          for permission in permissions:
+              if permission not in text:
+                  text = re.sub(r"(\\s*)(<application\\b)", rf"\\1<uses-permission android:name=\"{permission}\" />\\n\\1\\2", text, count=1)
+
+          match = re.search(r"<application\\b[^>]*>", text)
+          if not match:
+              raise SystemExit("AndroidManifest application tag missing")
+          tag = match.group(0)
+          if 'android:usesCleartextTraffic=' in tag:
+              tag = re.sub(r'android:usesCleartextTraffic="[^"]*"', 'android:usesCleartextTraffic="true"', tag)
+          else:
+              tag = tag[:-1] + ' android:usesCleartextTraffic="true">'
+          text = text[:match.start()] + tag + text[match.end():]
+          manifest.write_text(text)
+
+          for permission in permissions:
+              if permission not in text:
+                  raise SystemExit(f"Permission missing: {permission}")
+          if 'android:usesCleartextTraffic="true"' not in text:
+              raise SystemExit("Cleartext traffic flag was not set")
+          print("HTTP traffic and network permissions configured.")
+          PY
 
       - name: Generate application icons
         run: npx tauri icon src-tauri/icons/icon.svg
