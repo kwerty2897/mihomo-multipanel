@@ -180,6 +180,38 @@ jobs:
           print("HTTP traffic and network permissions configured.")
           PY
 
+      - name: Configure native WebView HTTP support
+        run: |
+          set -euo pipefail
+          python3 <<'PY'
+          from pathlib import Path
+          import re
+
+          candidates = list(Path("src-tauri/gen/android").rglob("MainActivity.kt"))
+          if len(candidates) != 1:
+              raise SystemExit(f"Expected one generated MainActivity.kt, found {len(candidates)}")
+          activity = candidates[0]
+          original = activity.read_text()
+          match = re.search(r"^package ([\\w.]+)\\s*$", original, re.M)
+          if not match:
+              raise SystemExit("Unable to safely identify MainActivity package")
+          package = match.group(1)
+          activity.write_text(f"""package {package}
+
+          import android.webkit.WebView
+          import app.tauri.TauriActivity
+
+          class MainActivity : TauriActivity() {{
+              override fun onWebViewCreate(webView: WebView) {{
+                  super.onWebViewCreate(webView)
+                  webView.settings.mixedContentMode = WebView.MIXED_CONTENT_ALWAYS_ALLOW
+              }}
+          }}
+          """)
+          print(f"Configured native mixed-content policy in {activity}")
+          PY
+          grep -q 'MIXED_CONTENT_ALWAYS_ALLOW' "$(find src-tauri/gen/android -name MainActivity.kt -print -quit)"
+
       - name: Generate application icons
         run: npx tauri icon src-tauri/icons/icon.svg
 
