@@ -551,3 +551,8 @@ html,body,#app{width:100%;max-width:100%;overflow-x:hidden;margin:0}
 .add-dashboard-tile{justify-content:center;align-items:center;text-align:center;}
 .add-dashboard-tile strong{flex:none;}
 .add-dashboard-tile .tile-icon{display:grid;place-items:center;}
+
+/* Pin the open-dashboard affordance to the tile's top-right corner. */
+.dashboard-tile:not(.add-dashboard-tile) .tile-open-indicator{position:absolute;top:10px;right:10px;display:grid;place-items:center;width:26px;height:26px;border-radius:9px;background:var(--mp-surface2);opacity:.85;}
+.dashboard-tile:not(.add-dashboard-tile)>strong{padding-right:28px;}
+@media(max-width:600px){.dashboard-tile:not(.add-dashboard-tile) .tile-open-indicator{top:7px;right:7px;width:23px;height:23px;}}
