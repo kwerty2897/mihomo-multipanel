@@ -201,12 +201,13 @@ jobs:
           activity.write_text(f"""package {package}
 
           import android.webkit.WebView
-          import app.tauri.TauriActivity
+          import android.webkit.WebSettings
+          import app.tauri.WryActivity
 
-          class MainActivity : TauriActivity() {{
+          class MainActivity : WryActivity() {{
               override fun onWebViewCreate(webView: WebView) {{
                   super.onWebViewCreate(webView)
-                  webView.settings.mixedContentMode = WebView.MIXED_CONTENT_ALWAYS_ALLOW
+                  webView.settings.mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
               }}
           }}
           """)
