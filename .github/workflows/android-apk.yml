@@ -296,9 +296,11 @@ jobs:
           print(f"Updated {path}")
           PY
 
-          if ! grep -q 'android.permission.ACCESS_NETWORK_STATE' "$MANIFEST"; then
-            sed -i 's#<application#<uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />\n    <application#' "$MANIFEST"
-          fi
+          for permission in android.permission.INTERNET android.permission.ACCESS_NETWORK_STATE; do
+            if ! grep -q "$permission" "$MANIFEST"; then
+              sed -i "s#<application#<uses-permission android:name=\\"$permission\\" />\\n    <application#" "$MANIFEST"
+            fi
+          done
           if grep -q 'android:usesCleartextTraffic=' "$MANIFEST"; then
             sed -i 's#android:usesCleartextTraffic="[^"]*"#android:usesCleartextTraffic="true"#' "$MANIFEST"
           else
@@ -306,6 +308,7 @@ jobs:
           fi
           grep -q 'android.permission.ACCESS_NETWORK_STATE' "$MANIFEST"
           grep -q 'android:usesCleartextTraffic="true"' "$MANIFEST"
+          grep -q 'android.permission.INTERNET' "$MANIFEST"
 
       - name: Generate application icons
         run: npx tauri icon src-tauri/icons/icon.svg
