@@ -322,6 +322,8 @@ jobs:
 
           mkdir -p "$RES/drawable" "$RES/drawable-v24" "$RES/mipmap-anydpi-v26"
           cp android-templates/res/values/ic_launcher_background.xml "$RES/values/"
+          mkdir -p "$RES/values-v31"
+          cp android-templates/res/values-v31/ic_launcher_background.xml "$RES/values-v31/"
           cp android-templates/res/drawable/ic_launcher_foreground.xml "$RES/drawable/"
           cp android-templates/res/drawable/ic_launcher_transparent_background.xml "$RES/drawable/"
           cp android-templates/res/drawable/ic_launcher_monochrome.xml "$RES/drawable/"
