@@ -29,7 +29,8 @@ Build and type-check:
 npm run build
 ```
 Build the Android app through Tauri:
-```npx tauri android build --apk
+```sh
+npx tauri android build --apk
 ```
 
 ## Notes
