@@ -150,26 +150,33 @@ jobs:
           set -euo pipefail
           python3 <<'PY'
           from pathlib import Path
-          import re
 
           manifest = Path("src-tauri/gen/android/app/src/main/AndroidManifest.xml")
           content = manifest.read_text()
-          for permission in ("android.permission.INTERNET", "android.permission.ACCESS_NETWORK_STATE"):
-              if permission not in content:
-                  content = re.sub(r"(<manifest\\b[^>]*>)", r"\\1\\n    <uses-permission android:name=\""+permission+"\" />", content, count=1)
+          manifest_start = content.find("<manifest")
+          manifest_end = content.find(">", manifest_start) + 1
+          if manifest_start < 0 or manifest_end <= manifest_start:
+              raise SystemExit("Manifest root tag not found")
+          permissions = ("android.permission.INTERNET", "android.permission.ACCESS_NETWORK_STATE")
+          additions = "".join(f'\\n    <uses-permission android:name="{p}" />' for p in permissions if p not in content)
+          content = content[:manifest_end] + additions + content[manifest_end:]
 
-          app_match = re.search(r"<application\\b[^>]*>", content)
-          if app_match is None:
-              raise SystemExit("Manifest <application> element not found")
-          app_tag = app_match.group(0)
-          if re.search(r'android:usesCleartextTraffic="[^"]*"', app_tag):
-              app_tag = re.sub(r'android:usesCleartextTraffic="[^"]*"', 'android:usesCleartextTraffic="true"', app_tag)
+          app_start = content.find("<application")
+          app_end = content.find(">", app_start) + 1
+          if app_start < 0 or app_end <= app_start:
+              raise SystemExit("Manifest application tag not found")
+          app_tag = content[app_start:app_end]
+          key = 'android:usesCleartextTraffic="'
+          if key in app_tag:
+              value_start = app_tag.index(key) + len(key)
+              value_end = app_tag.find('"', value_start)
+              app_tag = app_tag[:value_start] + "true" + app_tag[value_end:]
           else:
               app_tag = app_tag[:-1] + ' android:usesCleartextTraffic="true">'
-          content = content[:app_match.start()] + app_tag + content[app_match.end():]
+          content = content[:app_start] + app_tag + content[app_end:]
           manifest.write_text(content)
-          assert all(permission in content for permission in ("android.permission.INTERNET", "android.permission.ACCESS_NETWORK_STATE"))
-          assert 'android:usesCleartextTraffic="true"' in content
+          if not all(p in content for p in permissions) or 'android:usesCleartextTraffic="true"' not in content:
+              raise SystemExit("Manifest HTTP configuration validation failed")
           print("HTTP traffic and network permissions configured.")
           PY
 
