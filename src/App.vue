@@ -18,6 +18,9 @@ const animationsEnabled = ref(savedSettings.animations !== false)
 const hidePanelToolbar = ref(savedSettings.hidePanelToolbar === true)
 const interceptPanelBack = ref(savedSettings.interceptPanelBack === true)
 const panelTemplates = ref<PanelTemplate[]>(validateTemplates(savedSettings.panelTemplates))
+const defaultQuickTemplateIds = ['yacd', 'zash', 'metacubexd']
+const quickTemplateIds = ref<string[]>(validateQuickTemplateIds(savedSettings.quickTemplateIds, panelTemplates.value))
+const quickTemplateToAdd = ref('')
 const selectedTemplateId = ref('')
 const templatePickerOpen = ref(false)
 const revealSecret = ref(false)
@@ -42,8 +45,8 @@ const importInput = ref<HTMLInputElement | null>(null)
 const importMessage = ref('')
 const profileStorageWarning = ref('')
 const settingsStorageWarning = ref('')
-watch([theme, animationsEnabled, hidePanelToolbar, interceptPanelBack, panelTemplates], ([themeValue, animationsValue, toolbarValue, backValue, templatesValue]) => {
-  try { localStorage.setItem(SETTINGS_KEY, JSON.stringify({ theme: themeValue, animations: animationsValue, hidePanelToolbar: toolbarValue, interceptPanelBack: backValue, panelTemplates: templatesValue })); settingsStorageWarning.value = '' } catch { settingsStorageWarning.value = 'Settings could not be saved locally. Storage may be full or unavailable.' }
+watch([theme, animationsEnabled, hidePanelToolbar, interceptPanelBack, panelTemplates, quickTemplateIds], ([themeValue, animationsValue, toolbarValue, backValue, templatesValue]) => {
+  try { localStorage.setItem(SETTINGS_KEY, JSON.stringify({ theme: themeValue, animations: animationsValue, hidePanelToolbar: toolbarValue, interceptPanelBack: backValue, panelTemplates: templatesValue, quickTemplateIds: quickTemplateIds.value })); settingsStorageWarning.value = '' } catch { settingsStorageWarning.value = 'Settings could not be saved locally. Storage may be full or unavailable.' }
   const root = document.documentElement
   root.setAttribute('data-theme', themeValue === 'system' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : themeValue)
   root.setAttribute('data-animations', animationsValue ? 'on' : 'off')
@@ -200,7 +203,7 @@ function addProfile() {
 function encodeSecret(value: string) { return btoa(Array.from(new TextEncoder().encode(value), byte => String.fromCharCode(byte)).join('')) }
 function decodeSecret(value: string) { const bytes = Uint8Array.from(atob(value), char => char.charCodeAt(0)); return new TextDecoder('utf-8', { fatal: true }).decode(bytes) }
 function exportSettings() {
-  const payload = { settings: { theme: theme.value, animations: animationsEnabled.value, hidePanelToolbar: hidePanelToolbar.value, interceptPanelBack: interceptPanelBack.value, panelTemplates: panelTemplates.value }, profiles: profiles.value.map(p => ({ ...p, secret: encodeSecret(p.secret || '') })), profileSecretsEncoded: true }
+  const payload = { settings: { theme: theme.value, animations: animationsEnabled.value, hidePanelToolbar: hidePanelToolbar.value, interceptPanelBack: interceptPanelBack.value, panelTemplates: panelTemplates.value, quickTemplateIds: quickTemplateIds.value }, profiles: profiles.value.map(p => ({ ...p, secret: encodeSecret(p.secret || '') })), profileSecretsEncoded: true }
   const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(payload))))
   const backup = { app: 'mihomo-multipanel', version: 3, exportedAt: new Date().toISOString(), secret: encoded }
   const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' })
@@ -226,6 +229,21 @@ function isValidProfile(item: unknown): item is Profile {
 function isValidTemplateUrl(value: string) {
   const sample = value.trim().replace(/%host/g, '192.0.2.1').replace(/%port/g, '9090').replace(/%secret/g, 'sample-secret')
   try { const u = new URL(sample); return ['http:', 'https:'].includes(u.protocol) && !!u.hostname } catch { return false }
+}
+function validateQuickTemplateIds(value: unknown, templates: PanelTemplate[]): string[] {
+  const validIds = new Set(templates.map(t => t.id))
+  const candidate = Array.isArray(value) ? value.filter((id): id is string => typeof id === 'string' && validIds.has(id)) : defaultQuickTemplateIds.filter(id => validIds.has(id))
+  return Array.from(new Set(candidate))
+}
+function addQuickTemplate() {
+  if (quickTemplateToAdd.value && !quickTemplateIds.value.includes(quickTemplateToAdd.value) && panelTemplates.value.some(t => t.id === quickTemplateToAdd.value)) quickTemplateIds.value.push(quickTemplateToAdd.value)
+  quickTemplateToAdd.value = ''
+}
+function removeQuickTemplate(id: string) { quickTemplateIds.value = quickTemplateIds.value.filter(x => x !== id) }
+function moveQuickTemplate(id: string, direction: number) {
+  const index = quickTemplateIds.value.indexOf(id), target = index + direction
+  if (index < 0 || target < 0 || target >= quickTemplateIds.value.length) return
+  const list = [...quickTemplateIds.value]; [list[index], list[target]] = [list[target], list[index]]; quickTemplateIds.value = list
 }
 function validateTemplates(value: unknown): PanelTemplate[] {
   if (!Array.isArray(value)) return DEFAULT_TEMPLATES
@@ -277,7 +295,7 @@ async function importSettings(event: Event) {
     animationsEnabled.value = settings.animations !== false
     hidePanelToolbar.value = settings.hidePanelToolbar === true
     interceptPanelBack.value = settings.interceptPanelBack === true
-    panelTemplates.value = validateTemplates(settings.panelTemplates)
+    panelTemplates.value = validateTemplates(settings.panelTemplates)\n    quickTemplateIds.value = validateQuickTemplateIds(settings.quickTemplateIds, panelTemplates.value)
     importMessage.value = 'Backup imported successfully.'
   } catch (error) { importMessage.value = error instanceof Error ? error.message : 'Could not import backup.' }
   finally { input.value = '' }
@@ -441,6 +459,14 @@ onUnmounted(() => {
         <div class="section-heading"><div><span class="eyebrow">DASHBOARD</span><h2>Dashboard templates</h2></div><button class="close" aria-label="Close template settings" @click="showTemplateSettings = false">×</button></div>
         <p class="hint">Templates use %host, %port and %secret placeholders. Choose a template when adding a connection.</p>
         <button class="secondary template-reset-button" type="button" @click="resetTemplatesToDefaults">Reset to defaults</button>
+        <div class="quick-template-editor">
+          <strong>Quick install shortcuts</strong><p class="hint">Choose which templates appear as quick buttons when adding or editing a connection.</p>
+          <div v-for="(id, index) in quickTemplateIds" :key="id" class="animation-setting template-row">
+            <div class="animation-setting-copy"><strong>{{ panelTemplates.find(t => t.id === id)?.name || id }}</strong><span>{{ panelTemplates.find(t => t.id === id)?.url || '' }}</span></div>
+            <button class="secondary" type="button" :disabled="index === 0" @click="moveQuickTemplate(id, -1)">↑</button><button class="secondary" type="button" :disabled="index === quickTemplateIds.length - 1" @click="moveQuickTemplate(id, 1)">↓</button><button class="secondary" type="button" @click="removeQuickTemplate(id)">Remove</button>
+          </div>
+          <div class="quick-template-add-row"><select v-model="quickTemplateToAdd"><option value="">Select template to add…</option><option v-for="t in panelTemplates.filter(t => !quickTemplateIds.includes(t.id))" :key="t.id" :value="t.id">{{ t.name }}</option></select><button class="secondary" type="button" :disabled="!quickTemplateToAdd" @click="addQuickTemplate">Add shortcut</button></div>
+        </div>
         <div v-for="t in panelTemplates" :key="t.id" class="animation-setting template-row"><div class="animation-setting-copy"><strong>{{ t.name }}</strong><span>{{ t.url }}</span></div><button class="secondary" @click="editTemplate(t)">Edit</button><button class="secondary" @click="deleteTemplate(t.id)">Remove</button></div>
         <label for="template-name">Template name</label><input id="template-name" v-model="templateName" placeholder="My dashboard"/><label for="template-url">Template URL</label><textarea id="template-url" v-model="templateUrl" rows="3" placeholder="https://example.com/?hostname=%host&port=%port&secret=%secret"></textarea><div class="modal-actions"><button class="secondary" @click="editingTemplateId='';templateName='';templateUrl=''">Clear</button><button @click="saveTemplate" :disabled="!templateName.trim() || !templateUrl.trim()">{{ editingTemplateId ? 'Update template' : 'Add template' }}</button></div>
       </section>
@@ -464,7 +490,7 @@ onUnmounted(() => {
         <label for="edit-profile-name">Name (optional)</label><input id="edit-profile-name" v-model="name" placeholder="Home, VPS, Router…"/>
 
         <template v-if="selectedTemplate"><label for="edit-host">Host / IP</label><input id="edit-host" v-model="host" placeholder="192.168.1.1" autocapitalize="none" spellcheck="false" @focus="scrollInputIntoView"/><label for="edit-port">Port</label><input id="edit-port" v-model="port" inputmode="numeric" placeholder="9090" @focus="scrollInputIntoView"/><label for="edit-secret">Secret (optional)</label><div class="secret-input-wrap"><input id="edit-secret" v-model="secret" :type="revealSecret ? 'text' : 'password'" autocapitalize="none" spellcheck="false" @focus="scrollInputIntoView"/><button type="button" class="secret-toggle" @click="revealSecret = !revealSecret">{{ revealSecret ? 'Hide' : 'Show' }}</button></div><label for="edit-mihomo-url">Mihomo URL (optional)</label><input id="edit-mihomo-url" v-model="mihomoUrl" placeholder="http://192.168.1.1:9090" autocapitalize="none" spellcheck="false" @focus="scrollInputIntoView"/><p class="hint">Use this if Mihomo is managed through another dashboard or its API is exposed at a different address.</p></template><template v-else><label for="edit-manual-panel-url">Dashboard URL</label><input id="edit-manual-panel-url" v-model="manualPanelUrl" placeholder="https://dashboard.example" autocapitalize="none" spellcheck="false" @focus="scrollInputIntoView"/><p class="hint">Configure the connection manually inside the dashboard.</p></template>
-                <div class="quick-template-presets"><span class="quick-template-label">Quick select</span><div class="quick-template-buttons"><button type="button" @click="selectQuickTemplate('yacd')">YACD</button><button type="button" @click="selectQuickTemplate('zash')">Zash</button><button type="button" @click="selectQuickTemplate('metacubexd')">MetaCubeXD</button></div></div>
+                <div class="quick-template-presets" v-if="quickTemplateIds.length"><span class="quick-template-label">Quick select</span><div class="quick-template-buttons"><button v-for="id in quickTemplateIds" :key="id" type="button" @click="selectedTemplateId = id">{{ panelTemplates.find(t => t.id === id)?.name || id }}</button></div></div>
         <label>Dashboard template</label><div class="template-picker"><button type="button" class="template-picker-trigger" :aria-expanded="editTemplatePickerOpen" @click="editTemplatePickerOpen = !editTemplatePickerOpen"><span>{{ panelTemplates.find(t => t.id === selectedTemplateId)?.name || 'Not selected' }}</span><span class="picker-chevron">⌄</span></button><div v-if="editTemplatePickerOpen" class="template-picker-menu"><button type="button" class="template-picker-option" @click="selectedTemplateId = ''; editTemplatePickerOpen = false">Not selected</button><button v-for="t in panelTemplates" :key="t.id" type="button" class="template-picker-option" @click="selectedTemplateId = t.id; editTemplatePickerOpen = false">{{ t.name }}</button></div></div>
         <div class="modal-actions"><button class="secondary" @click="showEdit = false">Cancel</button><button @click="saveEdit" :disabled="editSaveDisabled">Save</button><button class="secondary" @click="removeProfile(editingId!); showEdit = false">Delete</button></div>
       </section>
@@ -473,7 +499,7 @@ onUnmounted(() => {
     <div v-if="showAdd" class="modal-backdrop" @click.self="showAdd = false">
       <section class="modal card">
         <div class="section-heading"><div><span class="eyebrow">NEW CONNECTION</span><h2>Add controller</h2></div><button class="close" @click="showAdd = false">×</button></div>
-        <label for="profile-name">Name (optional)</label><div class="quick-template-presets"><span class="quick-template-label">Quick select</span><div class="quick-template-buttons"><button type="button" @click="selectedTemplateId = panelTemplates.find(t => t.id === 'yacd' || t.name.toLowerCase() === 'yacd')?.id || selectedTemplateId">YACD</button><button type="button" @click="selectedTemplateId = panelTemplates.find(t => t.id === 'zash' || t.name.toLowerCase() === 'zash')?.id || selectedTemplateId">Zash</button><button type="button" @click="selectedTemplateId = panelTemplates.find(t => t.id === 'metacubexd' || t.name.toLowerCase().includes('metacube'))?.id || selectedTemplateId">MetaCubeXD</button></div></div><input id="profile-name" v-model="name" placeholder="Home, VPS, Router…"/>
+        <label for="profile-name">Name (optional)</label><div class="quick-template-presets" v-if="quickTemplateIds.length"><span class="quick-template-label">Quick select</span><div class="quick-template-buttons"><button v-for="id in quickTemplateIds" :key="id" type="button" @click="selectedTemplateId = id">{{ panelTemplates.find(t => t.id === id)?.name || id }}</button></div></div><input id="profile-name" v-model="name" placeholder="Home, VPS, Router…"/>
         <label>Dashboard template</label><div class="template-picker"><button type="button" class="template-picker-trigger" :aria-expanded="templatePickerOpen" @click="templatePickerOpen = !templatePickerOpen"><span>{{ panelTemplates.find(t => t.id === selectedTemplateId)?.name || 'Not selected' }}</span><span class="picker-chevron">⌄</span></button><div v-if="templatePickerOpen" class="template-picker-menu"><button type="button" class="template-picker-option" @click="selectedTemplateId = ''; templatePickerOpen = false">Not selected</button><button v-for="t in panelTemplates" :key="t.id" type="button" class="template-picker-option" @click="selectedTemplateId = t.id; templatePickerOpen = false">{{ t.name }}</button></div></div>
         <template v-if="selectedTemplate"><p class="hint live-template-url">URL preview: {{ safeDisplayUrl(livePanelUrl) }}</p><label for="add-host">Host / IP</label><input id="add-host" v-model="host" placeholder="192.168.1.1" autocapitalize="none" spellcheck="false" @focus="scrollInputIntoView"/><label for="add-port">Port</label><input id="add-port" v-model="port" inputmode="numeric" placeholder="9090" @focus="scrollInputIntoView"/><label for="add-secret">Secret (optional)</label><div class="secret-input-wrap"><input id="add-secret" v-model="secret" :type="revealSecret ? 'text' : 'password'" autocapitalize="none" spellcheck="false" @focus="scrollInputIntoView"/><button type="button" class="secret-toggle" @click="revealSecret = !revealSecret">{{ revealSecret ? 'Hide' : 'Show' }}</button></div><label for="add-mihomo-url">Mihomo URL (optional)</label><input id="add-mihomo-url" v-model="mihomoUrl" placeholder="http://192.168.1.1:9090" autocapitalize="none" spellcheck="false" @focus="scrollInputIntoView"/><p class="hint">Optional direct API address, used for availability checks if the dashboard is hosted elsewhere.</p></template>
         <template v-else><label for="manual-panel-url">Dashboard URL</label><input id="manual-panel-url" v-model="manualPanelUrl" placeholder="https://dashboard.example" autocapitalize="none" spellcheck="false" @focus="scrollInputIntoView"/><p class="hint">The dashboard will open as entered. Configure its connection manually inside the dashboard.</p></template>
