@@ -40,7 +40,8 @@ const themeLabels: Record<Theme, string> = { system: 'Use system theme', light: 
 const greeting = computed(() => { const hour = new Date().getHours(); return hour < 5 ? 'Good night.' : hour < 12 ? 'Good morning.' : hour < 18 ? 'Good afternoon.' : hour < 22 ? 'Good evening.' : 'Good night.' })
 const importInput = ref<HTMLInputElement | null>(null)
 const importMessage = ref('')
-const storageWarning = ref('')
+const profileStorageWarning = ref('')
+const settingsStorageWarning = ref('')
 watch([theme, animationsEnabled, hidePanelToolbar, interceptPanelBack, panelTemplates], ([themeValue, animationsValue, toolbarValue, backValue, templatesValue]) => {
   try { localStorage.setItem(SETTINGS_KEY, JSON.stringify({ theme: themeValue, animations: animationsValue, hidePanelToolbar: toolbarValue, interceptPanelBack: backValue, panelTemplates: templatesValue })) } catch { settingsStorageWarning.value = 'Settings could not be saved locally. Storage may be full or unavailable.' }
   const root = document.documentElement
