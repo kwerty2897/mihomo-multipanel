@@ -324,14 +324,16 @@ button:focus:not(:focus-visible),a:focus:not(:focus-visible),[role="button"]:foc
 
 /* Panel loading indicator moves to the top when the custom toolbar is disabled. */
 :root .panel-loading.toolbarHidden{top:0!important;}
-:root .panel-frame{background:var(--mp-bg)!important;}
+ :root .panel-frame{background:var(--mp-bg)!important;}
+.panel-viewer{padding-top:0!important;}
+.panel-frame{height:0!important;min-height:0;flex:1 1 0!important;width:100%;}
 
 /* Align greeting's visual center with the settings control */
 .hero-top{align-items:center;min-height:40px}
 .hero-top h1{margin:0;line-height:1.08}
 
 /* Keep panel content below the transparent Android status bar. */
-:root .panel-viewer{padding-top:24px}
+
 
 /* Reversible settings modal motion: fade backdrop and scale/slide the sheet out. */
 :root[data-animations="on"] .settings-exit-enter-active,:root[data-animations="on"] .settings-exit-leave-active{transition:opacity .18s ease}
