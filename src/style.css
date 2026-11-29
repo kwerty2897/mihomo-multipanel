@@ -601,3 +601,7 @@ html,body,#app{width:100%;max-width:100%;overflow-x:hidden;margin:0}
 .template-option-copy strong{font-size:13px;font-weight:650}
 .template-option-copy small{font-size:11px;color:var(--mp-muted)}
 .template-option-check{flex:none;color:var(--mp-accent);font-weight:800;font-size:16px}
+
+/* Make the device rename action visibly distinct from disabled controls. */
+:root .device-management-modal .modal-actions .device-name-save:not(:disabled){background:var(--mp-accent)!important;color:var(--mp-accent-on,var(--mp-neutral-on))!important;border-color:var(--mp-accent)!important;opacity:1!important;cursor:pointer}
+:root .device-management-modal .modal-actions .device-name-save:disabled{opacity:.4!important;cursor:not-allowed}
