@@ -33,6 +33,7 @@ const panelLoading = ref(false)
 const showSettings = ref(false)
 const showAbout = ref(false)
 const showTemplateSettings = ref(false)
+const showQuickSettings = ref(false)
 watch(showSettings, value => {
   document.body.style.overflow = value ? 'hidden' : ''
   document.body.style.touchAction = value ? 'none' : ''
@@ -442,16 +443,9 @@ onUnmounted(() => {
         <div class="settings-divider"></div>
         <div class="animation-setting"><div class="animation-setting-copy"><strong>Override dashboard Back gesture</strong><span>Make Android Back close the dashboard instead of navigating inside it</span></div><button class="switch" type="button" role="switch" :aria-checked="interceptPanelBack" :class="{ enabled: interceptPanelBack }" @click="interceptPanelBack = !interceptPanelBack"><span></span></button></div>
         <div class="settings-divider"></div>
-        <div class="backup-title">Quick install shortcuts</div>
-        <p class="hint">Manage which templates appear as quick buttons when adding or editing a connection.</p>
-        <button class="secondary template-reset-button" type="button" @click="restoreQuickTemplateDefaults">Restore to defaults</button>
-        <div v-for="(id, index) in quickTemplateIds" :key="id" class="animation-setting template-row">
-          <div class="animation-setting-copy"><strong>{{ panelTemplates.find(t => t.id === id)?.name || id }}</strong><span>{{ panelTemplates.find(t => t.id === id)?.url || '' }}</span></div>
-          <button class="secondary" type="button" :disabled="index === 0" @click="moveQuickTemplate(id, -1)">↑</button><button class="secondary" type="button" :disabled="index === quickTemplateIds.length - 1" @click="moveQuickTemplate(id, 1)">↓</button><button class="secondary" type="button" @click="removeQuickTemplate(id)">Remove</button>
-        </div>
-        <div class="quick-template-add-row"><select v-model="quickTemplateToAdd"><option value="">Select template to add…</option><option v-for="t in panelTemplates.filter(t => !quickTemplateIds.includes(t.id))" :key="t.id" :value="t.id">{{ t.name }}</option></select><button class="secondary" type="button" :disabled="!quickTemplateToAdd" @click="addQuickTemplate">Add shortcut</button></div>
+        <button class="settings-subsection" type="button" @click="showQuickSettings = true"><div class="settings-subsection-copy"><strong>Quick install shortcuts</strong><span>{{ quickTemplateIds.length }} shortcuts · Choose templates shown when adding connections</span></div><span class="settings-subsection-arrow">›</span></button>
         <div class="settings-divider"></div>
-        <button class="settings-subsection" type="button" @click="showTemplateSettings = true"><div class="settings-subsection-copy"><strong>Dashboard templates</strong><span>Manage templates and URL placeholders</span></div><span class="settings-subsection-arrow">›</span></button>
+        <button class="settings-subsection" type="button" @click="showTemplateSettings = true"><div class="settings-subsection-copy"><strong>Dashboard templates</strong><span>Manage, edit and add dashboard URL templates</span></div><span class="settings-subsection-arrow">›</span></button>
         <div class="settings-divider"></div>
         <div class="backup-title">Backup & restore</div>
         <p v-if="profileStorageWarning || settingsStorageWarning" class="import-message" role="alert">{{ [profileStorageWarning, settingsStorageWarning].filter(Boolean).join(' ') }} Export a backup to avoid losing changes.</p>
@@ -467,14 +461,37 @@ onUnmounted(() => {
     </div>
     </Transition>
 
+    <div v-if="showQuickSettings" class="modal-backdrop" @click.self="showQuickSettings = false">
+      <section class="modal card settings-modal quick-settings-modal">
+        <div class="section-heading"><div><span class="eyebrow">CUSTOMIZE</span><h2>Quick install shortcuts</h2></div><button class="close" aria-label="Close quick shortcuts" @click="showQuickSettings = false">×</button></div>
+        <p class="hint">These shortcuts appear above the template picker when adding or editing a connection. Arrange them in the order you prefer.</p>
+        <button class="secondary template-reset-button" type="button" @click="restoreQuickTemplateDefaults">Restore defaults</button>
+        <div v-if="quickTemplateIds.length" class="quick-shortcut-list">
+          <div v-for="(id, index) in quickTemplateIds" :key="id" class="quick-shortcut-card">
+            <div class="quick-shortcut-number">{{ index + 1 }}</div><div class="quick-shortcut-copy"><strong>{{ panelTemplates.find(t => t.id === id)?.name || id }}</strong><span>{{ panelTemplates.find(t => t.id === id)?.url || '' }}</span></div>
+            <div class="quick-shortcut-actions"><button type="button" aria-label="Move up" title="Move up" :disabled="index === 0" @click="moveQuickTemplate(id, -1)">↑</button><button type="button" aria-label="Move down" title="Move down" :disabled="index === quickTemplateIds.length - 1" @click="moveQuickTemplate(id, 1)">↓</button><button type="button" class="remove-shortcut" aria-label="Remove shortcut" title="Remove" @click="removeQuickTemplate(id)">×</button></div>
+          </div>
+        </div><div v-else class="quick-shortcut-empty">No shortcuts yet. Add one below to make template selection faster.</div>
+        <div class="quick-shortcut-add">
+          <label for="quick-template-select">Select template to add</label><select id="quick-template-select" v-model="quickTemplateToAdd" class="app-select"><option value="">Choose a dashboard template…</option><option v-for="t in panelTemplates.filter(t => !quickTemplateIds.includes(t.id))" :key="t.id" :value="t.id">{{ t.name }}</option></select>
+          <button class="quick-add-action" type="button" :disabled="!quickTemplateToAdd" @click="addQuickTemplate"><span>＋</span> Add shortcut</button>
+          <p v-if="!panelTemplates.some(t => !quickTemplateIds.includes(t.id))" class="hint">All available templates are already in your shortcuts.</p>
+        </div>
+      </section>
+    </div>
     <div v-if="showTemplateSettings" class="modal-backdrop" @click.self="showTemplateSettings = false">
       <section class="modal card settings-modal template-settings-modal">
         <div class="section-heading"><div><span class="eyebrow">DASHBOARD</span><h2>Dashboard templates</h2></div><button class="close" aria-label="Close template settings" @click="showTemplateSettings = false">×</button></div>
-        <p class="hint">Templates use %host, %port and %secret placeholders. Choose a template when adding a connection.</p>
-        <button class="secondary template-reset-button" type="button" @click="resetTemplatesToDefaults">Reset to defaults</button>
-        
-        <div v-for="t in panelTemplates" :key="t.id" class="animation-setting template-row"><div class="animation-setting-copy"><strong>{{ t.name }}</strong><span>{{ t.url }}</span></div><button class="secondary" @click="editTemplate(t)">Edit</button><button class="secondary" @click="deleteTemplate(t.id)">Remove</button></div>
-        <label for="template-name">Template name</label><input id="template-name" v-model="templateName" placeholder="My dashboard"/><label for="template-url">Template URL</label><textarea id="template-url" v-model="templateUrl" rows="3" placeholder="https://example.com/?hostname=%host&port=%port&secret=%secret"></textarea><div class="modal-actions"><button class="secondary" @click="editingTemplateId='';templateName='';templateUrl=''">Clear</button><button @click="saveTemplate" :disabled="!templateName.trim() || !templateUrl.trim()">{{ editingTemplateId ? 'Update template' : 'Add template' }}</button></div>
+        <p class="hint">A template connects a dashboard URL to your controller. Use placeholders <code>%host</code>, <code>%port</code> and <code>%secret</code> where connection details should be inserted.</p>
+        <button class="secondary template-reset-button" type="button" @click="resetTemplatesToDefaults">Restore built-in templates</button>
+        <div v-if="panelTemplates.length" class="template-management-list">
+          <div v-for="t in panelTemplates" :key="t.id" class="template-management-card"><div class="template-management-copy"><strong>{{ t.name }}</strong><code>{{ t.url }}</code></div><div class="template-management-actions"><button type="button" @click="editTemplate(t)">Edit</button><button type="button" class="template-remove" @click="deleteTemplate(t.id)">Remove</button></div></div>
+        </div><div v-else class="quick-shortcut-empty">No templates yet. Create one below.</div>
+        <div class="template-form-heading"><strong>{{ editingTemplateId ? 'Edit template' : 'Create a template' }}</strong><button v-if="editingTemplateId" type="button" class="template-cancel-edit" @click="editingTemplateId='';templateName='';templateUrl=''">Cancel edit</button></div>
+        <label for="template-name">Template name</label><input id="template-name" v-model="templateName" placeholder="e.g. My dashboard"/>
+        <label for="template-url">Dashboard URL template</label><textarea id="template-url" v-model="templateUrl" rows="3" placeholder="https://example.com/?hostname=%host&port=%port&secret=%secret"></textarea>
+        <p class="hint template-placeholder-help">Use placeholders in the URL to insert controller details automatically. They can be anywhere in the URL.</p>
+        <div class="modal-actions"><button class="secondary" @click="editingTemplateId='';templateName='';templateUrl=''">{{ editingTemplateId ? 'Cancel' : 'Clear form' }}</button><button @click="saveTemplate" :disabled="!templateName.trim() || !templateUrl.trim()">{{ editingTemplateId ? 'Save changes' : 'Create template' }}</button></div>
       </section>
     </div>
 
