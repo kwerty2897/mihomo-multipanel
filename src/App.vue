@@ -70,10 +70,13 @@ function loadSavedProfiles(): Profile[] {
     const raw = localStorage.getItem(STORAGE_KEY)
     if (!raw) return []
     const parsed: unknown = JSON.parse(raw)
-    return Array.isArray(parsed) ? parsed.filter((item): item is Profile =>
-      item && typeof item.id === 'number' && typeof item.name === 'string' &&
-      typeof item.controller === 'string' && typeof item.panelUrl === 'string'
-    ) : []
+    if (!Array.isArray(parsed)) return []
+    const ids = new Set<number>()
+    return parsed.filter((item): item is Profile => {
+      if (!isValidProfile(item) || ids.has(item.id)) return false
+      ids.add(item.id)
+      return true
+    })
   } catch { return [] }
 }
 const profiles = ref<Profile[]>(loadSavedProfiles())
