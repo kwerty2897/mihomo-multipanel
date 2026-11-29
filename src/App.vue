@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch, onMounted, onUnmounted } from 'vue'
 
-type Profile = { id: number; name: string; deviceName?: string; deviceGroupId?: string; controller: string; panelUrl: string; panelTemplateId?: string; host?: string; port?: string; secret?: string; mihomoUrl?: string; lastOpenedAt?: number }
+type Profile = { id: number; name: string; deviceName?: string; deviceGroupId?: string; controller: string; panelUrl: string; panelTemplateId?: string; host?: string; port?: string; secret?: string; mihomoUrl?: string }
 type PanelTemplate = { id: string; name: string; url: string }
 const DEFAULT_TEMPLATES: PanelTemplate[] = [{ id: 'yacd', name: 'YACD', url: 'https://yacd.metacubex.one/?hostname=%host&port=%port&secret=%secret' }, { id: 'zash', name: 'Zash', url: 'https://board.zash.run.place/#/setup?hostname=%host&port=%port&secret=%secret' }, { id: 'metacubexd', name: 'MetaCubeXD', url: 'https://metacubex.github.io/metacubexd/#/setup?hostname=%host&port=%port&secret=%secret' }]
 const STORAGE_KEY = 'mihomo-multipanel-profiles-v1'
@@ -203,7 +203,6 @@ function isValidProfile(item: unknown): item is Profile {
   if (p.port !== undefined && typeof p.port !== 'string') return false
   if (p.secret !== undefined && typeof p.secret !== 'string') return false
   if (p.mihomoUrl !== undefined && (typeof p.mihomoUrl !== 'string' || (p.mihomoUrl.trim() !== '' && !normalizeUrl(p.mihomoUrl)))) return false
-  if (p.lastOpenedAt !== undefined && (typeof p.lastOpenedAt !== 'number' || !Number.isFinite(p.lastOpenedAt))) return false
   return true
 }
 function isValidTemplateUrl(value: string) {
