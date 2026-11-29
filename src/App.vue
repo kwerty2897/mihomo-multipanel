@@ -108,15 +108,21 @@ const selectedTemplate = computed(() => panelTemplates.value.find(t => t.id === 
 const editSaveDisabled = computed(() => selectedTemplate.value ? !controllerFromFields() : !normalizeUrl(manualPanelUrl.value))
 const addSaveDisabled = computed(() => selectedTemplate.value ? !controllerFromFields() : !normalizeUrl(manualPanelUrl.value))
 function safeDisplayUrl(value: string) {
+  const sensitiveKey = /secret|token|password|api[_-]?key|auth|credential|access[_-]?key/i
+  const maskQuery = (query: string) => query.replace(/([?&](?:secret|token|password|api[_-]?key|auth|credential|access[_-]?key)=)[^&#]*/gi, '$1••••••')
   try {
     const url = new URL(value)
     if (url.username || url.password) { url.username = '••••'; url.password = '••••' }
     for (const key of Array.from(url.searchParams.keys())) {
-      if (/secret|token|password|api[_-]?key|auth|credential|access[_-]?key/i.test(key)) url.searchParams.set(key, '••••••')
+      if (sensitiveKey.test(key)) url.searchParams.set(key, '••••••')
+    }
+    if (url.hash.includes('?')) {
+      const hashQueryIndex = url.hash.indexOf('?')
+      url.hash = url.hash.slice(0, hashQueryIndex) + maskQuery(url.hash.slice(hashQueryIndex))
     }
     return url.toString()
   } catch {
-    return value.replace(/([?&#](?:secret|token|password|api[_-]?key|auth|credential|access[_-]?key)=)[^&#]*/gi, '$1••••••')
+    return maskQuery(value).replace(/(#[^?]*\?[^#]*)/g, match => maskQuery(match))
   }
 }
 function renderTemplate(template: string) { return template.replace(/%host/g, encodeURIComponent(host.value.trim())).replace(/%port/g, encodeURIComponent(port.value.trim())).replace(/%secret/g, encodeURIComponent(secret.value)) }
