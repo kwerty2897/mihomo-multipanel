@@ -43,7 +43,7 @@ const importMessage = ref('')
 const profileStorageWarning = ref('')
 const settingsStorageWarning = ref('')
 watch([theme, animationsEnabled, hidePanelToolbar, interceptPanelBack, panelTemplates], ([themeValue, animationsValue, toolbarValue, backValue, templatesValue]) => {
-  try { localStorage.setItem(SETTINGS_KEY, JSON.stringify({ theme: themeValue, animations: animationsValue, hidePanelToolbar: toolbarValue, interceptPanelBack: backValue, panelTemplates: templatesValue })) } catch { settingsStorageWarning.value = 'Settings could not be saved locally. Storage may be full or unavailable.' }
+  try { localStorage.setItem(SETTINGS_KEY, JSON.stringify({ theme: themeValue, animations: animationsValue, hidePanelToolbar: toolbarValue, interceptPanelBack: backValue, panelTemplates: templatesValue })); settingsStorageWarning.value = '' } catch { settingsStorageWarning.value = 'Settings could not be saved locally. Storage may be full or unavailable.' }
   const root = document.documentElement
   root.setAttribute('data-theme', themeValue === 'system' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : themeValue)
   root.setAttribute('data-animations', animationsValue ? 'on' : 'off')
