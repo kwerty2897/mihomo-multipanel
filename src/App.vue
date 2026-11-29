@@ -443,10 +443,9 @@ onUnmounted(() => {
         <div class="settings-divider"></div>
         <div class="animation-setting"><div class="animation-setting-copy"><strong>Override dashboard Back gesture</strong><span>Make Android Back close the dashboard instead of navigating inside it</span></div><button class="switch" type="button" role="switch" :aria-checked="interceptPanelBack" :class="{ enabled: interceptPanelBack }" @click="interceptPanelBack = !interceptPanelBack"><span></span></button></div>
         <div class="settings-divider"></div>
-<div class="settings-divider"></div>
         <div class="backup-title">Quick install shortcuts</div>
         <p class="hint">Manage which templates appear as quick buttons when adding or editing a connection.</p>
-        <button class="secondary template-reset-button" type="button" @click="restoreQuickTemplateDefaults">Restore quick shortcuts to defaults</button>
+        <button class="secondary template-reset-button" type="button" @click="restoreQuickTemplateDefaults">Restore to defaults</button>
         <div v-for="(id, index) in quickTemplateIds" :key="id" class="animation-setting template-row">
           <div class="animation-setting-copy"><strong>{{ panelTemplates.find(t => t.id === id)?.name || id }}</strong><span>{{ panelTemplates.find(t => t.id === id)?.url || '' }}</span></div>
           <button class="secondary" type="button" :disabled="index === 0" @click="moveQuickTemplate(id, -1)">↑</button><button class="secondary" type="button" :disabled="index === quickTemplateIds.length - 1" @click="moveQuickTemplate(id, 1)">↓</button><button class="secondary" type="button" @click="removeQuickTemplate(id)">Remove</button>
