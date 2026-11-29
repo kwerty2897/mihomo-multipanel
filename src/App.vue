@@ -270,6 +270,14 @@ function saveTemplate() {
   templateName.value = ''; templateUrl.value = ''; editingTemplateId.value = ''
 }
 function editTemplate(t: PanelTemplate) { editingTemplateId.value = t.id; templateName.value = t.name; templateUrl.value = t.url }
+function resetTemplatesToDefaults() {
+  if (!window.confirm('Replace all current dashboard templates with the defaults? Custom templates will be removed.')) return
+  panelTemplates.value = [...DEFAULT_TEMPLATES]
+  editingTemplateId.value = ''
+  templateName.value = ''
+  templateUrl.value = ''
+  importMessage.value = 'Default templates restored.'
+}
 function deleteTemplate(id: string) { panelTemplates.value = panelTemplates.value.filter(t => t.id !== id); if (selectedTemplateId.value === id) selectedTemplateId.value = panelTemplates.value[0]?.id || '' }
 function removeProfile(id: number) {
   profiles.value = profiles.value.filter(p => p.id !== id)
@@ -396,7 +404,7 @@ onUnmounted(() => {
       <section class="modal card settings-modal template-settings-modal">
         <div class="section-heading"><div><span class="eyebrow">DASHBOARD</span><h2>Dashboard templates</h2></div><button class="close" aria-label="Close template settings" @click="showTemplateSettings = false">×</button></div>
         <p class="hint">Templates use %host, %port and %secret placeholders. Choose a template when adding a connection.</p>
-        <button class="secondary template-reset-button" type="button" @click="window.confirm('Replace all current dashboard templates with the defaults? Custom templates will be removed.') && (panelTemplates = [...DEFAULT_TEMPLATES], editingTemplateId = '', templateName = '', templateUrl = '', importMessage = 'Default templates restored.')">Reset to defaults</button>
+        <button class="secondary template-reset-button" type="button" @click="resetTemplatesToDefaults">Reset to defaults</button>
         <div v-for="t in panelTemplates" :key="t.id" class="animation-setting template-row"><div class="animation-setting-copy"><strong>{{ t.name }}</strong><span>{{ t.url }}</span></div><button class="secondary" @click="editTemplate(t)">Edit</button><button class="secondary" @click="deleteTemplate(t.id)">Remove</button></div>
         <label for="template-name">Template name</label><input id="template-name" v-model="templateName" placeholder="My dashboard"/><label for="template-url">Template URL</label><textarea id="template-url" v-model="templateUrl" rows="3" placeholder="https://example.com/?hostname=%host&port=%port&secret=%secret"></textarea><div class="modal-actions"><button class="secondary" @click="editingTemplateId='';templateName='';templateUrl=''">Clear</button><button @click="saveTemplate" :disabled="!templateName.trim() || !templateUrl.trim()">{{ editingTemplateId ? 'Update template' : 'Add template' }}</button></div>
       </section>
