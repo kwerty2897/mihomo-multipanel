@@ -40,8 +40,9 @@ const themeLabels: Record<Theme, string> = { system: 'Use system theme', light: 
 const greeting = computed(() => { const hour = new Date().getHours(); return hour < 5 ? 'Good night.' : hour < 12 ? 'Good morning.' : hour < 18 ? 'Good afternoon.' : hour < 22 ? 'Good evening.' : 'Good night.' })
 const importInput = ref<HTMLInputElement | null>(null)
 const importMessage = ref('')
+const storageWarning = ref('')
 watch([theme, animationsEnabled, hidePanelToolbar, interceptPanelBack, panelTemplates], ([themeValue, animationsValue, toolbarValue, backValue, templatesValue]) => {
-  try { localStorage.setItem(SETTINGS_KEY, JSON.stringify({ theme: themeValue, animations: animationsValue, hidePanelToolbar: toolbarValue, interceptPanelBack: backValue, panelTemplates: templatesValue })) } catch { /* storage may be unavailable */ }
+  try { localStorage.setItem(SETTINGS_KEY, JSON.stringify({ theme: themeValue, animations: animationsValue, hidePanelToolbar: toolbarValue, interceptPanelBack: backValue, panelTemplates: templatesValue })) } catch { storageWarning.value = 'Settings could not be saved locally. Storage may be full or unavailable.' }
   const root = document.documentElement
   root.setAttribute('data-theme', themeValue === 'system' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : themeValue)
   root.setAttribute('data-animations', animationsValue ? 'on' : 'off')
@@ -85,7 +86,7 @@ function loadSavedProfiles(): Profile[] {
 const profiles = ref<Profile[]>(loadSavedProfiles())
 const activeId = ref<number | null>(profiles.value[0]?.id ?? null)
 watch(profiles, value => {
-  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(value)) } catch { /* storage may be unavailable */ }
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(value)); storageWarning.value = '' } catch { storageWarning.value = 'Connections could not be saved locally. Storage may be full or unavailable.' }
 }, { deep: true })
 const showAdd = ref(false)
 const showEdit = ref(false)
@@ -400,6 +401,7 @@ onUnmounted(() => {
 <button class="settings-subsection" type="button" @click="showTemplateSettings = true"><div class="settings-subsection-copy"><strong>Dashboard templates</strong><span>Manage templates and URL placeholders</span></div><span class="settings-subsection-arrow">›</span></button>
         <div class="settings-divider"></div>
         <div class="backup-title">Backup & restore</div>
+        <p v-if="storageWarning" class="import-message" role="alert">{{ storageWarning }} Export a backup to avoid losing changes.</p>
         <p class="hint">Export or restore all saved controller connections, panel URLs and appearance settings in one JSON file.</p>
         <button class="backup-button" @click="exportSettings">Export settings</button>
         <button class="backup-button secondary-backup" @click="importInput?.click()">Import settings</button>
