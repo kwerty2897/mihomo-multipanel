@@ -13,6 +13,7 @@ const savedSettings = (() => {
 const theme = ref<Theme>(['system', 'light', 'dark'].includes(savedSettings.theme) ? savedSettings.theme : 'system')
 const animationsEnabled = ref(savedSettings.animations !== false)
 const hidePanelToolbar = ref(savedSettings.hidePanelToolbar === true)
+const interceptPanelBack = ref(savedSettings.interceptPanelBack === true)
 const panelTemplates = ref<PanelTemplate[]>(Array.isArray(savedSettings.panelTemplates) && savedSettings.panelTemplates.length ? savedSettings.panelTemplates : DEFAULT_TEMPLATES)
 const selectedTemplateId = ref('')
 const templatePickerOpen = ref(false)
@@ -36,13 +37,15 @@ const themeLabels: Record<Theme, string> = { system: 'Use system theme', light: 
 const greeting = computed(() => { const hour = new Date().getHours(); return hour < 5 ? 'Good night.' : hour < 12 ? 'Good morning.' : hour < 18 ? 'Good afternoon.' : hour < 22 ? 'Good evening.' : 'Good night.' })
 const importInput = ref<HTMLInputElement | null>(null)
 const importMessage = ref('')
-watch([theme, animationsEnabled, hidePanelToolbar, panelTemplates], ([themeValue, animationsValue, toolbarValue, templatesValue]) => {
-  try { localStorage.setItem(SETTINGS_KEY, JSON.stringify({ theme: themeValue, animations: animationsValue, hidePanelToolbar: toolbarValue, panelTemplates: templatesValue })) } catch { /* storage may be unavailable */ }
+watch([theme, animationsEnabled, hidePanelToolbar, interceptPanelBack, panelTemplates], ([themeValue, animationsValue, toolbarValue, backValue, templatesValue]) => {
+  try { localStorage.setItem(SETTINGS_KEY, JSON.stringify({ theme: themeValue, animations: animationsValue, hidePanelToolbar: toolbarValue, interceptPanelBack: backValue, panelTemplates: templatesValue })) } catch { /* storage may be unavailable */ }
   const root = document.documentElement
   root.setAttribute('data-theme', themeValue === 'system' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : themeValue)
   root.setAttribute('data-animations', animationsValue ? 'on' : 'off')
   const systemBars = (window as Window & { AndroidSystemBars?: { setTheme: (theme: string) => void } }).AndroidSystemBars
   systemBars?.setTheme(themeValue)
+  const backBridge = (window as Window & { AndroidSystemBars?: { setBackInterceptEnabled?: (enabled: boolean) => void } }).AndroidSystemBars
+  backBridge?.setBackInterceptEnabled?.(backValue)
 }, { deep: true, immediate: true })
 function applyAndroidPalette() {
   try {
@@ -160,7 +163,7 @@ function addProfile() {
   name.value = ''; host.value = ''; port.value = '9090'; secret.value = ''; mihomoUrl.value = ''; manualPanelUrl.value = ''; selectedTemplateId.value = ''; showAdd.value = false
 }
 function exportSettings() {
-  const payload = { settings: { theme: theme.value, animations: animationsEnabled.value, hidePanelToolbar: hidePanelToolbar.value, panelTemplates: panelTemplates.value }, profiles: profiles.value }
+  const payload = { settings: { theme: theme.value, animations: animationsEnabled.value, hidePanelToolbar: hidePanelToolbar.value, interceptPanelBack: interceptPanelBack.value, panelTemplates: panelTemplates.value }, profiles: profiles.value }
   const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(payload))))
   const backup = { app: 'mihomo-multipanel', version: 2, exportedAt: new Date().toISOString(), secret: encoded }
   const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' })
@@ -176,9 +179,9 @@ async function importSettings(event: Event) {
   try {
     const data: unknown = JSON.parse(await file.text())
     if (!data || typeof data !== 'object') throw new Error('Invalid backup file.')
-    const outer = data as { app?: unknown; version?: unknown; profiles?: unknown; settings?: { theme?: unknown; animations?: unknown; hidePanelToolbar?: unknown; panelTemplates?: unknown }; secret?: unknown }
+    const outer = data as { app?: unknown; version?: unknown; profiles?: unknown; settings?: { theme?: unknown; animations?: unknown; hidePanelToolbar?: unknown; interceptPanelBack?: unknown; panelTemplates?: unknown }; secret?: unknown }
     if (outer.app !== 'mihomo-multipanel') throw new Error('Unsupported backup format.')
-    let backup: { profiles?: unknown; settings?: { theme?: unknown; animations?: unknown; hidePanelToolbar?: unknown;  panelTemplates?: unknown } }
+    let backup: { profiles?: unknown; settings?: { theme?: unknown; animations?: unknown; hidePanelToolbar?: unknown; interceptPanelBack?: unknown; panelTemplates?: unknown } }
     if (outer.version === 1) backup = outer
     else if (outer.version === 2 && typeof outer.secret === 'string') {
       backup = JSON.parse(decodeURIComponent(escape(atob(outer.secret))))
@@ -193,6 +196,7 @@ async function importSettings(event: Event) {
     theme.value = ['system', 'light', 'dark'].includes(String(importedTheme)) ? importedTheme as Theme : 'system'
     animationsEnabled.value = backup.settings?.animations !== false
     hidePanelToolbar.value = backup.settings?.hidePanelToolbar === true
+    interceptPanelBack.value = backup.settings?.interceptPanelBack === true
         panelTemplates.value = Array.isArray(backup.settings?.panelTemplates) && backup.settings!.panelTemplates!.length ? backup.settings!.panelTemplates as PanelTemplate[] : DEFAULT_TEMPLATES
     importMessage.value = 'Backup imported successfully.'
   } catch (error) { importMessage.value = error instanceof Error ? error.message : 'Could not import backup.' }
@@ -227,6 +231,8 @@ function handleAndroidBack() {
 }
 // Keep a browser-history entry while a dashboard is open so Android Back closes the panel instead of exiting.
 watch(panelOpen, open => {
+  const bridge = (window as Window & { AndroidSystemBars?: { setPanelOpen?: (open: boolean) => void } }).AndroidSystemBars
+  bridge?.setPanelOpen?.(open)
   if (open) {
     if (!history.state?.multipanelPanel) history.pushState({ ...(history.state || {}), multipanelPanel: true }, '')
   } else if (history.state?.multipanelPanel) {
@@ -303,6 +309,8 @@ window.addEventListener('android-back', handleAndroidBack)
           <div class="animation-setting-copy"><strong>Hide dashboard toolbar</strong><span>Hide the in-app back and reload buttons while viewing a panel</span></div>
           <button class="switch" type="button" role="switch" :aria-checked="hidePanelToolbar" :class="{ enabled: hidePanelToolbar }" @click="hidePanelToolbar = !hidePanelToolbar"><span></span></button>
         </div>
+        <div class="settings-divider"></div>
+        <div class="animation-setting"><div class="animation-setting-copy"><strong>Override dashboard Back gesture</strong><span>Make Android Back close the dashboard instead of navigating inside it</span></div><button class="switch" type="button" role="switch" :aria-checked="interceptPanelBack" :class="{ enabled: interceptPanelBack }" @click="interceptPanelBack = !interceptPanelBack"><span></span></button></div>
         <div class="settings-divider"></div>
 <button class="settings-subsection" type="button" @click="showTemplateSettings = true"><div class="settings-subsection-copy"><strong>Dashboard templates</strong><span>Manage templates and URL placeholders</span></div><span class="settings-subsection-arrow">›</span></button>
         <div class="settings-divider"></div>
