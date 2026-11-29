@@ -74,14 +74,16 @@ function loadSavedProfiles(): Profile[] {
     const raw = localStorage.getItem(STORAGE_KEY)
     if (!raw) return []
     const parsed: unknown = JSON.parse(raw)
-    if (!Array.isArray(parsed)) return []
+    if (!Array.isArray(parsed)) { profileStorageWarning.value = 'Stored connections data is invalid. Import a backup if available.'; return [] }
     const ids = new Set<number>()
-    return parsed.filter((item): item is Profile => {
+    const valid = parsed.filter((item): item is Profile => {
       if (!isValidProfile(item) || ids.has(item.id)) return false
       ids.add(item.id)
       return true
     })
-  } catch { return [] }
+    if (valid.length !== parsed.length) profileStorageWarning.value = 'Some stored connections were invalid and skipped. Import a backup if available.'
+    return valid
+  } catch { profileStorageWarning.value = 'Stored connections could not be read. Import a backup if available.'; return [] }
 }
 const profiles = ref<Profile[]>(loadSavedProfiles())
 const activeId = ref<number | null>(profiles.value[0]?.id ?? null)
