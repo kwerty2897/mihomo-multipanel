@@ -173,32 +173,58 @@ function exportSettings() {
   document.body.appendChild(link); link.click(); link.remove(); window.setTimeout(() => URL.revokeObjectURL(url), 1000)
   importMessage.value = 'Backup exported.'
 }
+function isValidProfile(item: unknown): item is Profile {
+  if (!item || typeof item !== 'object') return false
+  const p = item as Partial<Profile>
+  if (!Number.isSafeInteger(p.id) || typeof p.name !== 'string' || typeof p.controller !== 'string' || typeof p.panelUrl !== 'string') return false
+  if (!normalizeUrl(p.controller) || !normalizeUrl(p.panelUrl)) return false
+  if (p.deviceGroupId !== undefined && typeof p.deviceGroupId !== 'string') return false
+  if (p.host !== undefined && typeof p.host !== 'string') return false
+  if (p.port !== undefined && typeof p.port !== 'string') return false
+  if (p.secret !== undefined && typeof p.secret !== 'string') return false
+  if (p.mihomoUrl !== undefined && typeof p.mihomoUrl !== 'string') return false
+  return true
+}
+function validateTemplates(value: unknown): PanelTemplate[] {
+  if (!Array.isArray(value)) return DEFAULT_TEMPLATES
+  const valid = value.filter((item): item is PanelTemplate => {
+    if (!item || typeof item !== 'object') return false
+    const t = item as Partial<PanelTemplate>
+    return typeof t.id === 'string' && !!t.id.trim() && typeof t.name === 'string' && !!t.name.trim() && typeof t.url === 'string' && !!t.url.trim()
+  })
+  const ids = new Set<string>()
+  return valid.filter(t => !ids.has(t.id) && !!ids.add(t.id))
+}
 async function importSettings(event: Event) {
   const input = event.target as HTMLInputElement
   const file = input.files?.[0]
   if (!file) return
   try {
     const data: unknown = JSON.parse(await file.text())
-    if (!data || typeof data !== 'object') throw new Error('Invalid backup file.')
-    const outer = data as { app?: unknown; version?: unknown; profiles?: unknown; settings?: { theme?: unknown; animations?: unknown; hidePanelToolbar?: unknown; interceptPanelBack?: unknown; panelTemplates?: unknown }; secret?: unknown }
+    if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error('Invalid backup file.')
+    const outer = data as { app?: unknown; version?: unknown; profiles?: unknown; settings?: unknown; secret?: unknown }
     if (outer.app !== 'mihomo-multipanel') throw new Error('Unsupported backup format.')
-    let backup: { profiles?: unknown; settings?: { theme?: unknown; animations?: unknown; hidePanelToolbar?: unknown; interceptPanelBack?: unknown; panelTemplates?: unknown } }
+    let backup: { profiles?: unknown; settings?: unknown }
     if (outer.version === 1) backup = outer
     else if (outer.version === 2 && typeof outer.secret === 'string') {
-      backup = JSON.parse(decodeURIComponent(escape(atob(outer.secret))))
+      let decoded: string
+      try { decoded = decodeURIComponent(escape(atob(outer.secret))) } catch { throw new Error('Backup data is corrupted.') }
+      try { backup = JSON.parse(decoded) } catch { throw new Error('Backup data is corrupted.') }
     } else throw new Error('Unsupported backup format.')
-    if (!Array.isArray(backup.profiles)) throw new Error('Backup contains no valid connection list.')
-    const restored = backup.profiles.filter((item): item is Profile => !!item && typeof item === 'object' && typeof (item as Profile).id === 'number' && typeof (item as Profile).name === 'string' && typeof (item as Profile).controller === 'string' && typeof (item as Profile).panelUrl === 'string')
+    if (!backup || typeof backup !== 'object' || !Array.isArray(backup.profiles)) throw new Error('Backup contains no valid connection list.')
+    const restored = backup.profiles.filter(isValidProfile)
     if (restored.length !== backup.profiles.length) throw new Error('Backup contains invalid connection entries.')
+    if (new Set(restored.map(p => p.id)).size !== restored.length) throw new Error('Backup contains duplicate connection IDs.')
+    const settings = backup.settings && typeof backup.settings === 'object' ? backup.settings as Record<string, unknown> : {}
     if (!window.confirm('Import ' + restored.length + ' connection(s) and settings? This will replace current saved data.')) return
     profiles.value = restored
     activeId.value = restored[0]?.id ?? null
-    const importedTheme = backup.settings?.theme
+    const importedTheme = settings.theme
     theme.value = ['system', 'light', 'dark'].includes(String(importedTheme)) ? importedTheme as Theme : 'system'
-    animationsEnabled.value = backup.settings?.animations !== false
-    hidePanelToolbar.value = backup.settings?.hidePanelToolbar === true
-    interceptPanelBack.value = backup.settings?.interceptPanelBack === true
-        panelTemplates.value = Array.isArray(backup.settings?.panelTemplates) && backup.settings!.panelTemplates!.length ? backup.settings!.panelTemplates as PanelTemplate[] : DEFAULT_TEMPLATES
+    animationsEnabled.value = settings.animations !== false
+    hidePanelToolbar.value = settings.hidePanelToolbar === true
+    interceptPanelBack.value = settings.interceptPanelBack === true
+    panelTemplates.value = validateTemplates(settings.panelTemplates)
     importMessage.value = 'Backup imported successfully.'
   } catch (error) { importMessage.value = error instanceof Error ? error.message : 'Could not import backup.' }
   finally { input.value = '' }
