@@ -173,10 +173,12 @@ function addProfile() {
   profiles.value.push(item); activeId.value = item.id; pendingDeviceGroupId.value = null
   name.value = ''; host.value = ''; port.value = '9090'; secret.value = ''; mihomoUrl.value = ''; manualPanelUrl.value = ''; selectedTemplateId.value = ''; showAdd.value = false
 }
+function encodeSecret(value: string) { return btoa(unescape(encodeURIComponent(value))) }
+function decodeSecret(value: string) { return decodeURIComponent(escape(atob(value))) }
 function exportSettings() {
-  const payload = { settings: { theme: theme.value, animations: animationsEnabled.value, hidePanelToolbar: hidePanelToolbar.value, interceptPanelBack: interceptPanelBack.value, panelTemplates: panelTemplates.value }, profiles: profiles.value }
+  const payload = { settings: { theme: theme.value, animations: animationsEnabled.value, hidePanelToolbar: hidePanelToolbar.value, interceptPanelBack: interceptPanelBack.value, panelTemplates: panelTemplates.value }, profiles: profiles.value.map(p => ({ ...p, secret: encodeSecret(p.secret || '') })), profileSecretsEncoded: true }
   const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(payload))))
-  const backup = { app: 'mihomo-multipanel', version: 2, exportedAt: new Date().toISOString(), secret: encoded }
+  const backup = { app: 'mihomo-multipanel', version: 3, exportedAt: new Date().toISOString(), secret: encoded }
   const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' })
   const url = URL.createObjectURL(blob)
   const link = document.createElement('a'); link.href = url; link.download = 'mihomo-multipanel-backup-' + new Date().toISOString().slice(0, 10) + '.json'
@@ -222,16 +224,20 @@ async function importSettings(event: Event) {
     if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error('Invalid backup file.')
     const outer = data as { app?: unknown; version?: unknown; profiles?: unknown; settings?: unknown; secret?: unknown }
     if (outer.app !== 'mihomo-multipanel') throw new Error('Unsupported backup format.')
-    let backup: { profiles?: unknown; settings?: unknown }
+    let backup: { profiles?: unknown; settings?: unknown; profileSecretsEncoded?: unknown }
     if (outer.version === 1) backup = outer
-    else if (outer.version === 2 && typeof outer.secret === 'string') {
+    else if ((outer.version === 2 || outer.version === 3) && typeof outer.secret === 'string') {
       let decoded: string
-      try { decoded = decodeURIComponent(escape(atob(outer.secret))) } catch { throw new Error('Backup data is corrupted.') }
+      try { decoded = decodeSecret(outer.secret) } catch { throw new Error('Backup data is corrupted.') }
       try { backup = JSON.parse(decoded) } catch { throw new Error('Backup data is corrupted.') }
     } else throw new Error('Unsupported backup format.')
     if (!backup || typeof backup !== 'object' || !Array.isArray(backup.profiles)) throw new Error('Backup contains no valid connection list.')
-    const restored = backup.profiles.filter(isValidProfile)
-    if (restored.length !== backup.profiles.length) throw new Error('Backup contains invalid connection entries.')
+    let profileData: unknown[] = backup.profiles
+    if (outer.version === 3 || backup.profileSecretsEncoded === true) {
+      try { profileData = profileData.map(item => { if (!item || typeof item !== 'object' || Array.isArray(item)) throw new Error(); const p = item as Record<string, unknown>; return { ...p, secret: typeof p.secret === 'string' ? decodeSecret(p.secret) : '' } }) } catch { throw new Error('Backup contains invalid encoded secrets.') }
+    }
+    const restored = profileData.filter(isValidProfile)
+    if (restored.length !== profileData.length) throw new Error('Backup contains invalid connection entries.')
     if (new Set(restored.map(p => p.id)).size !== restored.length) throw new Error('Backup contains duplicate connection IDs.')
     const settings = backup.settings && typeof backup.settings === 'object' ? backup.settings as Record<string, unknown> : {}
     if (!window.confirm('Import ' + restored.length + ' connection(s) and settings? This will replace current saved data.')) return
@@ -247,7 +253,6 @@ async function importSettings(event: Event) {
   } catch (error) { importMessage.value = error instanceof Error ? error.message : 'Could not import backup.' }
   finally { input.value = '' }
 }
-
 function closePanel() { panelOpen.value = false; panelLoading.value = false }
 function reloadPanel() {
   if (!current.value) return
