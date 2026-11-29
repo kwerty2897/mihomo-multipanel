@@ -15,7 +15,7 @@ Android companion app for managing multiple Mihomo controller connections and th
 - Template URL preview using host, port, and secret values.
 - Search and reorder dashboard profiles.
 - Theme selection, animation control, dashboard history, and toolbar visibility settings.
-- Backup and restore of profiles and app settings.
+- Backup and restore of profiles and app settings (secret fields Base64-encoded, not encrypted).
 - Adaptive launcher icon resources, including monochrome and Monet-oriented layers.
 
 ## Development
@@ -34,5 +34,5 @@ npx tauri android build --apk
 ```
 
 ## Notes
-- Dashboard URLs and controller credentials are currently stored in browser/WebView local storage and included in backup data. Treat backups as sensitive. Secure native storage is not yet implemented.
+- Dashboard URLs and controller credentials are currently stored in browser/WebView local storage and included in backup data. Backup Base64 encoding is not encryption; treat backups as sensitive. Secure native storage is not yet implemented.
 - The Android CI workflow generates and verifies the APK launcher resources and signs APK artifacts.
