@@ -124,10 +124,12 @@ const expandedDevices = ref<string[]>(devices.value.map(d => d.groupKey))
 const pendingDeviceGroupId = ref<string | null>(null)
 
 const draggedDashboardId = ref<number | null>(null)
-function dragDashboardStart(id:number, event:DragEvent) { draggedDashboardId.value=id; if(event.dataTransfer) { event.dataTransfer.effectAllowed='move'; event.dataTransfer.setData('text/plain',String(id)) } }
+const suppressDashboardClick = ref(false)
+function dragDashboardStart(id:number, event:DragEvent) { draggedDashboardId.value=id; suppressDashboardClick.value=true; if(event.dataTransfer) { event.dataTransfer.effectAllowed='move'; event.dataTransfer.setData('text/plain',String(id)) } }
 function dragDashboardOver(event:DragEvent) { event.preventDefault(); if(event.dataTransfer) event.dataTransfer.dropEffect='move' }
 function dropDashboard(target:Profile, event:DragEvent) { event.preventDefault(); const sourceId=draggedDashboardId.value ?? Number(event.dataTransfer?.getData('text/plain')); draggedDashboardId.value=null; if(!sourceId || sourceId===target.id) return; const group=profiles.value.filter(p=>deviceKey(p)===deviceKey(target)); const from=group.findIndex(p=>p.id===sourceId), to=group.findIndex(p=>p.id===target.id); if(from<0||to<0) return; const reordered=[...group]; const [moving]=reordered.splice(from,1); reordered.splice(to,0,moving); let i=0; profiles.value=profiles.value.map(p=>deviceKey(p)===deviceKey(target)?reordered[i++]:p) }
-function endDashboardDrag() { draggedDashboardId.value=null }
+function endDashboardDrag() { draggedDashboardId.value=null; window.setTimeout(()=>{ suppressDashboardClick.value=false }, 250) }
+function openDashboardFromTile(profile: Profile) { if(suppressDashboardClick.value) { suppressDashboardClick.value=false; return }; openDashboard(profile) }
 
 function toggleDevice(groupKey: string) { expandedDevices.value = expandedDevices.value.includes(groupKey) ? expandedDevices.value.filter(x => x !== groupKey) : [...expandedDevices.value, groupKey] }
 const showDeviceEdit = ref(false)
@@ -356,7 +358,7 @@ onUnmounted(() => {
           <Transition name="device-expand">
           <div v-if="expandedDevices.includes(device.groupKey)" class="device-dashboards">
             <div class="dashboard-grid" :class="'dashboard-count-' + device.dashboards.length">
-              <button v-for="dashboard in device.dashboards" :key="dashboard.id" :class="{ dragging: draggedDashboardId === dashboard.id }" class="dashboard-tile" type="button" draggable="true" :aria-label="'Open ' + dashboard.name + ' dashboard'" @dragstart="dragDashboardStart(dashboard.id, $event)" @dragover="dragDashboardOver" @drop="dropDashboard(dashboard, $event)" @dragend="endDashboardDrag" @click="openDashboard(dashboard)"><span class="tile-open-indicator"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></span><strong>{{ dashboard.name }}</strong><span class="tile-url">{{ dashboard.panelUrl }}</span></button>
+              <button v-for="dashboard in device.dashboards" :key="dashboard.id" :class="{ dragging: draggedDashboardId === dashboard.id }" class="dashboard-tile" type="button" draggable="true" :aria-label="'Open ' + dashboard.name + ' dashboard'" @dragstart="dragDashboardStart(dashboard.id, $event)" @dragover="dragDashboardOver" @drop="dropDashboard(dashboard, $event)" @dragend="endDashboardDrag" @click="openDashboardFromTile(dashboard)"><span class="tile-open-indicator"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></span><strong>{{ dashboard.name }}</strong><span class="tile-url">{{ dashboard.panelUrl }}</span></button>
             </div>
             <button class="dashboard-tile add-dashboard-tile" type="button" @click="prepareAddDashboard(device)"><span class="tile-icon">＋</span><strong>Add dashboard</strong><span class="tile-url">Add another panel to this device</span></button>
           </div>
