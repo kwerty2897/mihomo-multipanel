@@ -235,6 +235,10 @@ function validateQuickTemplateIds(value: unknown, templates: PanelTemplate[]): s
   const candidate = Array.isArray(value) ? value.filter((id): id is string => typeof id === 'string' && validIds.has(id)) : defaultQuickTemplateIds.filter(id => validIds.has(id))
   return Array.from(new Set(candidate))
 }
+function restoreQuickTemplateDefaults() {
+  if (!window.confirm('Restore the default quick install shortcuts?')) return
+  quickTemplateIds.value = defaultQuickTemplateIds.filter(id => panelTemplates.value.some(t => t.id === id))
+}
 function addQuickTemplate() {
   if (quickTemplateToAdd.value && !quickTemplateIds.value.includes(quickTemplateToAdd.value) && panelTemplates.value.some(t => t.id === quickTemplateToAdd.value)) quickTemplateIds.value.push(quickTemplateToAdd.value)
   quickTemplateToAdd.value = ''
@@ -461,7 +465,7 @@ onUnmounted(() => {
         <p class="hint">Templates use %host, %port and %secret placeholders. Choose a template when adding a connection.</p>
         <button class="secondary template-reset-button" type="button" @click="resetTemplatesToDefaults">Reset to defaults</button>
         <div class="quick-template-editor">
-          <strong>Quick install shortcuts</strong><p class="hint">Choose which templates appear as quick buttons when adding or editing a connection.</p>
+          <strong>Quick install shortcuts</strong><p class="hint">Choose which templates appear as quick buttons when adding or editing a connection.</p><button class="secondary template-reset-button" type="button" @click="restoreQuickTemplateDefaults">Restore quick shortcuts to defaults</button>
           <div v-for="(id, index) in quickTemplateIds" :key="id" class="animation-setting template-row">
             <div class="animation-setting-copy"><strong>{{ panelTemplates.find(t => t.id === id)?.name || id }}</strong><span>{{ panelTemplates.find(t => t.id === id)?.url || '' }}</span></div>
             <button class="secondary" type="button" :disabled="index === 0" @click="moveQuickTemplate(id, -1)">↑</button><button class="secondary" type="button" :disabled="index === quickTemplateIds.length - 1" @click="moveQuickTemplate(id, 1)">↓</button><button class="secondary" type="button" @click="removeQuickTemplate(id)">Remove</button>
