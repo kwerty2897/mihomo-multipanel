@@ -173,8 +173,8 @@ function addProfile() {
   profiles.value.push(item); activeId.value = item.id; pendingDeviceGroupId.value = null
   name.value = ''; host.value = ''; port.value = '9090'; secret.value = ''; mihomoUrl.value = ''; manualPanelUrl.value = ''; selectedTemplateId.value = ''; showAdd.value = false
 }
-function encodeSecret(value: string) { return btoa(unescape(encodeURIComponent(value))) }
-function decodeSecret(value: string) { return decodeURIComponent(escape(atob(value))) }
+function encodeSecret(value: string) { return btoa(Array.from(new TextEncoder().encode(value), byte => String.fromCharCode(byte)).join('')) }
+function decodeSecret(value: string) { const bytes = Uint8Array.from(atob(value), char => char.charCodeAt(0)); return new TextDecoder('utf-8', { fatal: true }).decode(bytes) }
 function exportSettings() {
   const payload = { settings: { theme: theme.value, animations: animationsEnabled.value, hidePanelToolbar: hidePanelToolbar.value, interceptPanelBack: interceptPanelBack.value, panelTemplates: panelTemplates.value }, profiles: profiles.value.map(p => ({ ...p, secret: encodeSecret(p.secret || '') })), profileSecretsEncoded: true }
   const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(payload))))
