@@ -105,7 +105,6 @@ const mihomoUrl = ref('')
 const manualPanelUrl = ref('')
 const editTemplatePickerOpen = ref(false)
 function scrollInputIntoView(event: FocusEvent) { window.setTimeout(() => (event.target as HTMLElement)?.scrollIntoView({ block: 'center', behavior: 'smooth' }), 250) }
-function selectQuickTemplate(key: 'yacd' | 'zash' | 'metacubexd') { const t = panelTemplates.value.find(t => t.name.toLowerCase().includes(key === 'metacubexd' ? 'metacube' : key) || t.url.toLowerCase().includes(key === 'metacubexd' ? 'metacubexd' : key)); if (t) selectedTemplateId.value = t.id }
 const livePanelUrl = computed(() => { const t = panelTemplates.value.find(t => t.id === selectedTemplateId.value); return t ? renderTemplate(t.url) : '' })
 const selectedTemplate = computed(() => panelTemplates.value.find(t => t.id === selectedTemplateId.value) || null)
 const editSaveDisabled = computed(() => selectedTemplate.value ? !controllerFromFields() : !normalizeUrl(manualPanelUrl.value))
