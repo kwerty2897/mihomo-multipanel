@@ -238,7 +238,8 @@ jobs:
                   applyStatusBarTheme("system")
               }}
           }}
-          print(f"Configured native mixed-content policy in {activity}")
+          """)
+          print(f"Configured native status bar and mixed-content policy in {activity}")
           PY
           grep -q 'MIXED_CONTENT_ALWAYS_ALLOW' "$(find src-tauri/gen/android -name MainActivity.kt -print -quit)"
 
