@@ -297,29 +297,16 @@ function handleAndroidBack() {
   }
   if (panelOpen.value) { closePanel(); return }
 }
-// Keep a browser-history entry while a dashboard is open so Android Back closes the panel instead of exiting.
+// Inform the native Android activity of panel state; native Back is routed to the app handler.
 watch(panelOpen, open => {
   const bridge = (window as Window & { AndroidSystemBars?: { setPanelOpen?: (open: boolean) => void } }).AndroidSystemBars
   bridge?.setPanelOpen?.(open)
-  if (open) {
-    if (!history.state?.multipanelPanel) history.pushState({ ...(history.state || {}), multipanelPanel: true }, '')
-  } else if (history.state?.multipanelPanel) {
-    history.back()
-  }
 })
-function handlePopState() {
-  if (panelOpen.value) {
-    panelOpen.value = false
-    panelLoading.value = false
-  }
-}
 onMounted(() => {
-  window.addEventListener('popstate', handlePopState)
   window.addEventListener('android-back', handleAndroidBack)
 })
 onUnmounted(() => {
   systemThemeQuery.removeEventListener('change', handleSystemThemeChange)
-  window.removeEventListener('popstate', handlePopState)
   window.removeEventListener('android-back', handleAndroidBack)
   document.body.style.overflow = ''
   document.body.style.touchAction = ''
