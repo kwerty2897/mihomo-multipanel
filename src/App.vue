@@ -219,6 +219,7 @@ async function importSettings(event: Event) {
   const input = event.target as HTMLInputElement
   const file = input.files?.[0]
   if (!file) return
+  if (file.size > 10 * 1024 * 1024) { importMessage.value = 'Backup file is too large (10 MB limit).'; input.value = ''; return }
   try {
     const data: unknown = JSON.parse(await file.text())
     if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error('Invalid backup file.')
