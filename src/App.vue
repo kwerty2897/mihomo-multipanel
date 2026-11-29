@@ -331,7 +331,7 @@ function resetTemplatesToDefaults() {
   templateUrl.value = ''
   importMessage.value = 'Default templates restored.'
 }
-function deleteTemplate(id: string) { panelTemplates.value = panelTemplates.value.filter(t => t.id !== id); if (selectedTemplateId.value === id) selectedTemplateId.value = panelTemplates.value[0]?.id || '' }
+function deleteTemplate(id: string) { panelTemplates.value = panelTemplates.value.filter(t => t.id !== id); quickTemplateIds.value = quickTemplateIds.value.filter(x => x !== id); if (selectedTemplateId.value === id) selectedTemplateId.value = panelTemplates.value[0]?.id || '' }
 function removeProfile(id: number) {
   profiles.value = profiles.value.filter(p => p.id !== id)
   if (activeId.value === id) {
