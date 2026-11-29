@@ -189,10 +189,13 @@ function isValidProfile(item: unknown): item is Profile {
   if (!Number.isSafeInteger(p.id) || typeof p.name !== 'string' || typeof p.controller !== 'string' || typeof p.panelUrl !== 'string') return false
   if (!normalizeUrl(p.controller) || !normalizeUrl(p.panelUrl)) return false
   if (p.deviceGroupId !== undefined && typeof p.deviceGroupId !== 'string') return false
+  if (p.deviceName !== undefined && typeof p.deviceName !== 'string') return false
+  if (p.panelTemplateId !== undefined && typeof p.panelTemplateId !== 'string') return false
   if (p.host !== undefined && typeof p.host !== 'string') return false
   if (p.port !== undefined && typeof p.port !== 'string') return false
   if (p.secret !== undefined && typeof p.secret !== 'string') return false
   if (p.mihomoUrl !== undefined && typeof p.mihomoUrl !== 'string') return false
+  if (p.lastOpenedAt !== undefined && typeof p.lastOpenedAt !== 'number') return false
   return true
 }
 function isValidTemplateUrl(value: string) {
