@@ -258,6 +258,7 @@ function reloadPanel() {
 function saveTemplate() {
   const n = templateName.value.trim(), u = templateUrl.value.trim()
   if (!n || !isValidTemplateUrl(u)) { importMessage.value = 'Template URL must be a valid HTTP or HTTPS URL.'; return }
+  if (panelTemplates.value.some(t => t.name.trim().toLowerCase() === n.toLowerCase() && t.id !== editingTemplateId.value)) { importMessage.value = 'A template with this name already exists.'; return }
   if (editingTemplateId.value) {
     const i = panelTemplates.value.findIndex(t => t.id === editingTemplateId.value)
     if (i >= 0) panelTemplates.value[i] = { id: editingTemplateId.value, name: n, url: u }
