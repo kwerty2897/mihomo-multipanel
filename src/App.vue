@@ -13,11 +13,11 @@ const savedSettings = (() => {
     return value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : {}
   } catch { return {} }
 })()
-const theme = ref<Theme>(['system', 'light', 'dark'].includes(savedSettings.theme) ? savedSettings.theme : 'system')
+const theme = ref<Theme>(typeof savedSettings.theme === 'string' && ['system', 'light', 'dark'].includes(savedSettings.theme) ? savedSettings.theme as Theme : 'system')
 const animationsEnabled = ref(savedSettings.animations !== false)
 const hidePanelToolbar = ref(savedSettings.hidePanelToolbar === true)
 const interceptPanelBack = ref(savedSettings.interceptPanelBack === true)
-const panelTemplates = ref<PanelTemplate[]>(Array.isArray(savedSettings.panelTemplates) && savedSettings.panelTemplates.length ? savedSettings.panelTemplates : DEFAULT_TEMPLATES)
+const panelTemplates = ref<PanelTemplate[]>(Array.isArray(savedSettings.panelTemplates) && savedSettings.panelTemplates.length ? savedSettings.panelTemplates as PanelTemplate[] : DEFAULT_TEMPLATES)
 const selectedTemplateId = ref('')
 const templatePickerOpen = ref(false)
 const revealSecret = ref(false)
