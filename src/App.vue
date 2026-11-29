@@ -8,7 +8,10 @@ const STORAGE_KEY = 'mihomo-multipanel-profiles-v1'
 const SETTINGS_KEY = 'mihomo-multipanel-settings-v1'
 type Theme = 'system' | 'light' | 'dark'
 const savedSettings = (() => {
-  try { return JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}') } catch { return {} }
+  try {
+    const value: unknown = JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}')
+    return value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : {}
+  } catch { return {} }
 })()
 const theme = ref<Theme>(['system', 'light', 'dark'].includes(savedSettings.theme) ? savedSettings.theme : 'system')
 const animationsEnabled = ref(savedSettings.animations !== false)
