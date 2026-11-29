@@ -202,8 +202,8 @@ function isValidProfile(item: unknown): item is Profile {
   if (p.host !== undefined && typeof p.host !== 'string') return false
   if (p.port !== undefined && typeof p.port !== 'string') return false
   if (p.secret !== undefined && typeof p.secret !== 'string') return false
-  if (p.mihomoUrl !== undefined && typeof p.mihomoUrl !== 'string') return false
-  if (p.lastOpenedAt !== undefined && typeof p.lastOpenedAt !== 'number') return false
+  if (p.mihomoUrl !== undefined && (typeof p.mihomoUrl !== 'string' || (p.mihomoUrl.trim() !== '' && !normalizeUrl(p.mihomoUrl)))) return false
+  if (p.lastOpenedAt !== undefined && (typeof p.lastOpenedAt !== 'number' || !Number.isFinite(p.lastOpenedAt))) return false
   return true
 }
 function isValidTemplateUrl(value: string) {
