@@ -152,6 +152,7 @@ function saveEdit() {
   editingId.value = null
   pendingDeviceGroupId.value = null
 }
+function nextProfileId() { const used = new Set(profiles.value.map(p => p.id)); let id = Date.now(); while (used.has(id) || !Number.isSafeInteger(id)) id++; return id }
 function addProfile() {
   const selected = panelTemplates.value.find(t => t.id === selectedTemplateId.value)
   const p = normalizeUrl(selected ? renderTemplate(selected.url) : manualPanelUrl.value)
@@ -159,7 +160,7 @@ function addProfile() {
   if (!baseController || !p) return
   const controller = normalizeUrl(mihomoUrl.value) || baseController
   const parsed = (() => { try { return new URL(baseController) } catch { return null } })()
-  const item: Profile = { id: Date.now(), deviceGroupId: pendingDeviceGroupId.value || ('device-' + Date.now()), name: name.value.trim() || controller, controller, panelUrl: p, panelTemplateId: selected?.id || '', host: host.value.trim() || parsed?.hostname || '', port: port.value.trim() || parsed?.port || '9090', secret: secret.value, mihomoUrl: normalizeUrl(mihomoUrl.value) || '' }
+  const item: Profile = { id: nextProfileId(), deviceGroupId: pendingDeviceGroupId.value || ('device-' + Date.now()), name: name.value.trim() || controller, controller, panelUrl: p, panelTemplateId: selected?.id || '', host: host.value.trim() || parsed?.hostname || '', port: port.value.trim() || parsed?.port || '9090', secret: secret.value, mihomoUrl: normalizeUrl(mihomoUrl.value) || '' }
   profiles.value.push(item); activeId.value = item.id; pendingDeviceGroupId.value = null
   name.value = ''; host.value = ''; port.value = '9090'; secret.value = ''; mihomoUrl.value = ''; manualPanelUrl.value = ''; selectedTemplateId.value = ''; showAdd.value = false
 }
