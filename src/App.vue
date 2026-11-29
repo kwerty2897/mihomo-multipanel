@@ -207,11 +207,14 @@ function isValidTemplateUrl(value: string) {
 function validateTemplates(value: unknown): PanelTemplate[] {
   if (!Array.isArray(value)) return DEFAULT_TEMPLATES
   const ids = new Set<string>()
+  const names = new Set<string>()
   return value.filter((item): item is PanelTemplate => {
     if (!item || typeof item !== 'object') return false
     const t = item as Partial<PanelTemplate>
-    if (typeof t.id !== 'string' || !t.id.trim() || typeof t.name !== 'string' || !t.name.trim() || typeof t.url !== 'string' || !isValidTemplateUrl(t.url) || ids.has(t.id)) return false
+    const normalizedName = typeof t.name === 'string' ? t.name.trim().toLowerCase() : ''
+    if (typeof t.id !== 'string' || !t.id.trim() || !normalizedName || typeof t.url !== 'string' || !isValidTemplateUrl(t.url) || ids.has(t.id) || names.has(normalizedName)) return false
     ids.add(t.id)
+    names.add(normalizedName)
     return true
   })
 }
