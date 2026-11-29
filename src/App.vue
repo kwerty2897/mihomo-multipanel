@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, ref, watch, onMounted, onUnmounted } from 'vue'
 
 type Profile = { id: number; name: string; deviceName?: string; deviceGroupId?: string; controller: string; panelUrl: string; panelTemplateId?: string; host?: string; port?: string; secret?: string; mihomoUrl?: string; lastOpenedAt?: number }
 type PanelTemplate = { id: string; name: string; url: string }
@@ -61,9 +61,10 @@ function applyAndroidPalette() {
 }
 applyAndroidPalette()
 const systemThemeQuery = window.matchMedia('(prefers-color-scheme: dark)')
-systemThemeQuery.addEventListener('change', () => {
+function handleSystemThemeChange() {
   if (theme.value === 'system') document.documentElement.setAttribute('data-theme', systemThemeQuery.matches ? 'dark' : 'light')
-})
+}
+systemThemeQuery.addEventListener('change', handleSystemThemeChange)
 function loadSavedProfiles(): Profile[] {
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
@@ -239,13 +240,23 @@ watch(panelOpen, open => {
     history.back()
   }
 })
-window.addEventListener('popstate', event => {
+function handlePopState() {
   if (panelOpen.value) {
     panelOpen.value = false
     panelLoading.value = false
   }
+}
+onMounted(() => {
+  window.addEventListener('popstate', handlePopState)
+  window.addEventListener('android-back', handleAndroidBack)
 })
-window.addEventListener('android-back', handleAndroidBack)
+onUnmounted(() => {
+  systemThemeQuery.removeEventListener('change', handleSystemThemeChange)
+  window.removeEventListener('popstate', handlePopState)
+  window.removeEventListener('android-back', handleAndroidBack)
+  document.body.style.overflow = ''
+  document.body.style.touchAction = ''
+})
 </script>
 
 <template>
