@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 
-type Profile = { id: number; name: string; deviceName?: string; controller: string; panelUrl: string; panelTemplateId?: string; host?: string; port?: string; secret?: string; mihomoUrl?: string; lastOpenedAt?: number }
+type Profile = { id: number; name: string; deviceName?: string; deviceGroupId?: string; controller: string; panelUrl: string; panelTemplateId?: string; host?: string; port?: string; secret?: string; mihomoUrl?: string; lastOpenedAt?: number }
 type PanelTemplate = { id: string; name: string; url: string }
 const DEFAULT_TEMPLATES: PanelTemplate[] = [{ id: 'yacd', name: 'YACD', url: 'https://yacd.metacubex.one/?hostname=%host&port=%port&secret=%secret' }, { id: 'zash', name: 'Zash', url: 'https://board.zash.run.place/#/setup?hostname=%host&port=%port&secret=%secret' }, { id: 'metacubexd', name: 'MetaCubeXD', url: 'https://metacubex.github.io/metacubexd/#/setup?hostname=%host&port=%port&secret=%secret' }]
 const STORAGE_KEY = 'mihomo-multipanel-profiles-v1'
@@ -93,7 +93,8 @@ const livePanelUrl = computed(() => { const t = panelTemplates.value.find(t => t
 function renderTemplate(template: string) { return template.replace(/%host/g, encodeURIComponent(host.value.trim())).replace(/%port/g, encodeURIComponent(port.value.trim())).replace(/%secret/g, encodeURIComponent(secret.value)) }
 function controllerFromFields() { const h = host.value.trim().replace(/^https?:\/\//, '').replace(/\/$/, ''); const pt = port.value.trim(); if (!h || !/^\d{1,5}$/.test(pt) || Number(pt) < 1 || Number(pt) > 65535) return ''; return normalizeUrl('http://' + h + ':' + pt) }
 const current = computed(() => profiles.value.find(p => p.id === activeId.value) ?? null)
-const devices = computed(() => { const groups = new Map<string, Profile[]>(); for (const p of profiles.value) { const key = p.controller; if (!groups.has(key)) groups.set(key, []); groups.get(key)!.push(p) } return Array.from(groups.entries()).map(([controller, dashboards]) => ({ controller, name: dashboards[0]?.deviceName || dashboards[0]?.name || controller, dashboards })) })
+const deviceKey = (p: Profile) => p.deviceGroupId || p.controller
+const devices = computed(() => { const groups = new Map<string, Profile[]>(); for (const p of profiles.value) { const key = deviceKey(p); if (!groups.has(key)) groups.set(key, []); groups.get(key)!.push(p) } return Array.from(groups.entries()).map(([groupKey, dashboards]) => ({ groupKey, controller: dashboards[0]?.controller || groupKey, name: dashboards[0]?.deviceName || dashboards[0]?.name || dashboards[0]?.controller || groupKey, dashboards })) })
 const deviceSearch = ref('')
 const searchableItemCount = computed(() => devices.value.reduce((n, d) => n + d.dashboards.length, 0))
 const showDeviceSearch = computed(() => devices.value.length >= 3 || searchableItemCount.value >= 6)
@@ -106,25 +107,26 @@ const filteredDevices = computed(() => {
     return dashboards.length ? [{ ...device, dashboards }] : []
   })
 })
-const expandedDevices = ref<string[]>(devices.value.map(d => d.controller))
+const expandedDevices = ref<string[]>(devices.value.map(d => d.groupKey))
+const pendingDeviceGroupId = ref<string | null>(null)
 
 const draggedDashboardId = ref<number | null>(null)
 function dragDashboardStart(id:number, event:DragEvent) { draggedDashboardId.value=id; if(event.dataTransfer) { event.dataTransfer.effectAllowed='move'; event.dataTransfer.setData('text/plain',String(id)) } }
 function dragDashboardOver(event:DragEvent) { event.preventDefault(); if(event.dataTransfer) event.dataTransfer.dropEffect='move' }
-function dropDashboard(target:Profile, event:DragEvent) { event.preventDefault(); const sourceId=draggedDashboardId.value ?? Number(event.dataTransfer?.getData('text/plain')); draggedDashboardId.value=null; if(!sourceId || sourceId===target.id) return; const group=profiles.value.filter(p=>p.controller===target.controller); const from=group.findIndex(p=>p.id===sourceId), to=group.findIndex(p=>p.id===target.id); if(from<0||to<0) return; const reordered=[...group]; const [moving]=reordered.splice(from,1); reordered.splice(to,0,moving); let i=0; profiles.value=profiles.value.map(p=>p.controller===target.controller?reordered[i++]:p) }
+function dropDashboard(target:Profile, event:DragEvent) { event.preventDefault(); const sourceId=draggedDashboardId.value ?? Number(event.dataTransfer?.getData('text/plain')); draggedDashboardId.value=null; if(!sourceId || sourceId===target.id) return; const group=profiles.value.filter(p=>deviceKey(p)===deviceKey(target)); const from=group.findIndex(p=>p.id===sourceId), to=group.findIndex(p=>p.id===target.id); if(from<0||to<0) return; const reordered=[...group]; const [moving]=reordered.splice(from,1); reordered.splice(to,0,moving); let i=0; profiles.value=profiles.value.map(p=>deviceKey(p)===deviceKey(target)?reordered[i++]:p) }
 function endDashboardDrag() { draggedDashboardId.value=null }
 
-function toggleDevice(controller: string) { expandedDevices.value = expandedDevices.value.includes(controller) ? expandedDevices.value.filter(x => x !== controller) : [...expandedDevices.value, controller] }
+function toggleDevice(groupKey: string) { expandedDevices.value = expandedDevices.value.includes(groupKey) ? expandedDevices.value.filter(x => x !== groupKey) : [...expandedDevices.value, groupKey] }
 const showDeviceEdit = ref(false)
 const editingDeviceController = ref('')
 const deviceEditName = ref('')
-function prepareEditDevice(device: {controller:string;name:string}) { editingDeviceController.value=device.controller; deviceEditName.value=device.name; showDeviceEdit.value=true }
-function saveDeviceName() { const n=deviceEditName.value.trim(); if(!n) return; profiles.value=profiles.value.map(p=>p.controller===editingDeviceController.value?{...p,deviceName:n}:p); showDeviceEdit.value=false }
-function prepareEditDashboard(profile: Profile) { editingId.value=profile.id; name.value=profile.name; host.value=profile.host || (() => { try { return new URL(profile.controller).hostname } catch { return profile.controller } })(); port.value=profile.port || (() => { try { return new URL(profile.controller).port || '9090' } catch { return '9090' } })(); secret.value=profile.secret || ''; mihomoUrl.value=profile.mihomoUrl || ''; manualPanelUrl.value=profile.panelUrl; selectedTemplateId.value=profile.panelTemplateId || ''; showDeviceEdit.value=false; showEdit.value=true }
-function deleteDevice(controller:string) { if(!window.confirm('Delete this device and all its dashboards?')) return; const removed=profiles.value.filter(p=>p.controller===controller); profiles.value=profiles.value.filter(p=>p.controller!==controller); if(removed.some(p=>p.id===activeId.value)){closePanel();activeId.value=profiles.value[0]?.id??null} expandedDevices.value=expandedDevices.value.filter(x=>x!==controller) }
+function prepareEditDevice(device: {groupKey:string;name:string}) { editingDeviceController.value=device.groupKey; deviceEditName.value=device.name; showDeviceEdit.value=true }
+function saveDeviceName() { const n=deviceEditName.value.trim(); if(!n) return; profiles.value=profiles.value.map(p=>deviceKey(p)===editingDeviceController.value?{...p,deviceName:n}:p); showDeviceEdit.value=false }
+function prepareEditDashboard(profile: Profile) { pendingDeviceGroupId.value = deviceKey(profile); editingId.value=profile.id; name.value=profile.name; host.value=profile.host || (() => { try { return new URL(profile.controller).hostname } catch { return profile.controller } })(); port.value=profile.port || (() => { try { return new URL(profile.controller).port || '9090' } catch { return '9090' } })(); secret.value=profile.secret || ''; mihomoUrl.value=profile.mihomoUrl || ''; manualPanelUrl.value=profile.panelUrl; selectedTemplateId.value=profile.panelTemplateId || ''; showDeviceEdit.value=false; showEdit.value=true }
+function deleteDevice(groupKey:string) { if(!window.confirm('Delete this device and all its dashboards?')) return; const removed=profiles.value.filter(p=>deviceKey(p)===groupKey); profiles.value=profiles.value.filter(p=>deviceKey(p)!==groupKey); if(removed.some(p=>p.id===activeId.value)){closePanel();activeId.value=profiles.value[0]?.id??null} expandedDevices.value=expandedDevices.value.filter(x=>x!==groupKey) }
 function openDashboard(profile: Profile) { activeId.value = profile.id; panelLoading.value = true; panelOpen.value = true }
-function prepareAddDevice() { name.value = ""; host.value = "127.0.0.1"; port.value = "9090"; selectedTemplateId.value = panelTemplates.value[0]?.id || ""; secret.value = ""; mihomoUrl.value = ""; manualPanelUrl.value = ""; showAdd.value = true }
-function prepareAddDashboard(device: { name: string; dashboards: Profile[] }) { name.value = device.name; host.value = device.dashboards[0]?.host || ""; port.value = device.dashboards[0]?.port || "9090"; secret.value = device.dashboards[0]?.secret || ""; mihomoUrl.value = device.dashboards[0]?.mihomoUrl || ""; selectedTemplateId.value = panelTemplates.value[0]?.id || ""; manualPanelUrl.value = ""; showAdd.value = true }
+function prepareAddDevice() { pendingDeviceGroupId.value = "device-" + Date.now() + "-" + Math.random().toString(36).slice(2,8); name.value = ""; host.value = "127.0.0.1"; port.value = "9090"; selectedTemplateId.value = panelTemplates.value[0]?.id || ""; secret.value = ""; mihomoUrl.value = ""; manualPanelUrl.value = ""; showAdd.value = true }
+function prepareAddDashboard(device: { groupKey:string; name: string; dashboards: Profile[] }) { pendingDeviceGroupId.value = device.groupKey; name.value = device.name; host.value = device.dashboards[0]?.host || ""; port.value = device.dashboards[0]?.port || "9090"; secret.value = device.dashboards[0]?.secret || ""; mihomoUrl.value = device.dashboards[0]?.mihomoUrl || ""; selectedTemplateId.value = panelTemplates.value[0]?.id || ""; manualPanelUrl.value = ""; showAdd.value = true }
 
 function normalizeUrl(value: string) {
   const v = value.trim()
@@ -141,9 +143,10 @@ function saveEdit() {
   const controller = normalizeUrl(mihomoUrl.value) || baseController
   let parsed: URL
   try { parsed = new URL(baseController) } catch { return }
-  profiles.value[index] = { ...profiles.value[index], name: name.value.trim() || controller, controller, panelUrl: panel, panelTemplateId: selected?.id || '', host: host.value.trim() || parsed.hostname, port: port.value.trim() || parsed.port || '9090', secret: secret.value, mihomoUrl: normalizeUrl(mihomoUrl.value) || '' }
+  profiles.value[index] = { ...profiles.value[index], deviceGroupId: profiles.value[index].deviceGroupId || pendingDeviceGroupId.value || undefined, name: name.value.trim() || controller, controller, panelUrl: panel, panelTemplateId: selected?.id || '', host: host.value.trim() || parsed.hostname, port: port.value.trim() || parsed.port || '9090', secret: secret.value, mihomoUrl: normalizeUrl(mihomoUrl.value) || '' }
   showEdit.value = false
   editingId.value = null
+  pendingDeviceGroupId.value = null
 }
 function addProfile() {
   const selected = panelTemplates.value.find(t => t.id === selectedTemplateId.value)
@@ -152,8 +155,8 @@ function addProfile() {
   if (!baseController || !p) return
   const controller = normalizeUrl(mihomoUrl.value) || baseController
   const parsed = (() => { try { return new URL(baseController) } catch { return null } })()
-  const item: Profile = { id: Date.now(), name: name.value.trim() || controller, controller, panelUrl: p, panelTemplateId: selected?.id || '', host: host.value.trim() || parsed?.hostname || '', port: port.value.trim() || parsed?.port || '9090', secret: secret.value, mihomoUrl: normalizeUrl(mihomoUrl.value) || '' }
-  profiles.value.push(item); activeId.value = item.id
+  const item: Profile = { id: Date.now(), deviceGroupId: pendingDeviceGroupId.value || ('device-' + Date.now()), name: name.value.trim() || controller, controller, panelUrl: p, panelTemplateId: selected?.id || '', host: host.value.trim() || parsed?.hostname || '', port: port.value.trim() || parsed?.port || '9090', secret: secret.value, mihomoUrl: normalizeUrl(mihomoUrl.value) || '' }
+  profiles.value.push(item); activeId.value = item.id; pendingDeviceGroupId.value = null
   name.value = ''; host.value = ''; port.value = '9090'; secret.value = ''; mihomoUrl.value = ''; manualPanelUrl.value = ''; selectedTemplateId.value = ''; showAdd.value = false
 }
 function exportSettings() {
@@ -259,8 +262,8 @@ window.addEventListener('android-back', handleAndroidBack)
       <div v-if="showDeviceSearch" class="device-search"><span class="device-search-icon">⌕</span><input v-model="deviceSearch" type="search" aria-label="Search devices and dashboards" placeholder="Search devices or dashboards"/><button v-if="deviceSearch" type="button" aria-label="Clear search" @click="deviceSearch = ''">×</button></div>
       <div v-if="devices.length && deviceSearch && !filteredDevices.length" class="search-empty"><strong>No matches</strong><span>Try another device or dashboard name.</span></div>
       <div v-if="devices.length" class="device-list">
-        <article v-for="device in filteredDevices" :key="device.controller" class="device-card">
-          <div class="device-heading-row"><button class="device-heading" type="button" :aria-expanded="expandedDevices.includes(device.controller)" @click="toggleDevice(device.controller)"><div class="device-copy"><strong>{{ device.name }}</strong><span>{{ device.controller }}</span><small>{{ device.dashboards.length }} dashboard{{ device.dashboards.length === 1 ? "" : "s" }}</small></div><span class="device-chevron"><svg viewBox="0 0 24 24" aria-hidden="true" :class="{ expanded: expandedDevices.includes(device.controller) }"><path d="m9 18 6-6-6-6"/></svg></span></button><div class="device-actions"><button type="button" aria-label="Rename device" title="Rename device" @click="prepareEditDevice(device)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/></svg></button><button type="button" aria-label="Delete device" title="Delete device" @click="deleteDevice(device.controller)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2m-11 0 1 14h12l1-14M10 10v6m4-6v6"/></svg></button></div></div>
+        <article v-for="device in filteredDevices" :key="device.groupKey" class="device-card">
+          <div class="device-heading-row"><button class="device-heading" type="button" :aria-expanded="expandedDevices.includes(device.groupKey)" @click="toggleDevice(device.groupKey)"><div class="device-copy"><strong>{{ device.name }}</strong><span>{{ device.controller }}</span><small>{{ device.dashboards.length }} dashboard{{ device.dashboards.length === 1 ? "" : "s" }}</small></div><span class="device-chevron"><svg viewBox="0 0 24 24" aria-hidden="true" :class="{ expanded: expandedDevices.includes(device.controller) }"><path d="m9 18 6-6-6-6"/></svg></span></button><div class="device-actions"><button type="button" aria-label="Rename device" title="Rename device" @click="prepareEditDevice(device)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/></svg></button><button type="button" aria-label="Delete device" title="Delete device" @click="deleteDevice(device.groupKey)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2m-11 0 1 14h12l1-14M10 10v6m4-6v6"/></svg></button></div></div>
           <Transition name="device-expand">
           <div v-if="expandedDevices.includes(device.controller)" class="device-dashboards">
             <div class="dashboard-grid" :class="'dashboard-count-' + device.dashboards.length">
@@ -336,7 +339,7 @@ window.addEventListener('android-back', handleAndroidBack)
     </div>
 
 
-    <div v-if="showDeviceEdit" class="modal-backdrop" @click.self="showDeviceEdit=false"><section class="modal card device-management-modal"><div class="section-heading"><div><span class="eyebrow">DEVICE</span><h2>Edit device</h2></div><button class="close" @click="showDeviceEdit=false">×</button></div><label for="device-name-edit">Device name</label><input id="device-name-edit" v-model="deviceEditName" placeholder="Home, VPS, Router…"/><label>Connections</label><div class="device-connection-edit-list"><div v-for="profile in profiles.filter(p => p.controller === editingDeviceController)" :key="profile.id" class="device-connection-edit-row"><div><strong>{{ profile.name }}</strong><span>{{ profile.panelUrl }}</span></div><button type="button" @click="prepareEditDashboard(profile)">Edit connection</button></div></div><div class="modal-actions"><button class="secondary" @click="showDeviceEdit=false">Cancel</button><button @click="saveDeviceName" :disabled="!deviceEditName.trim()">Save name</button></div></section></div>
+    <div v-if="showDeviceEdit" class="modal-backdrop" @click.self="showDeviceEdit=false"><section class="modal card device-management-modal"><div class="section-heading"><div><span class="eyebrow">DEVICE</span><h2>Edit device</h2></div><button class="close" @click="showDeviceEdit=false">×</button></div><label for="device-name-edit">Device name</label><input id="device-name-edit" v-model="deviceEditName" placeholder="Home, VPS, Router…"/><label>Connections</label><div class="device-connection-edit-list"><div v-for="profile in profiles.filter(p => deviceKey(p) === editingDeviceController)" :key="profile.id" class="device-connection-edit-row"><div><strong>{{ profile.name }}</strong><span>{{ profile.panelUrl }}</span></div><button type="button" @click="prepareEditDashboard(profile)">Edit connection</button></div></div><div class="modal-actions"><button class="secondary" @click="showDeviceEdit=false">Cancel</button><button @click="saveDeviceName" :disabled="!deviceEditName.trim()">Save name</button></div></section></div>
     <div v-if="showEdit" class="modal-backdrop" @click.self="showEdit = false">
       <section class="modal card">
         <div class="section-heading"><div><span class="eyebrow">CONNECTION</span><h2>Edit controller</h2></div><button class="close" @click="showEdit = false">×</button></div>
