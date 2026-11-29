@@ -233,6 +233,7 @@ jobs:
 
               override fun onWebViewCreate(webView: WebView) {{
                   super.onWebViewCreate(webView)
+                  this@MainActivity.webView = webView
                   webView.settings.mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
                   webView.addJavascriptInterface(AndroidSystemBars(), "AndroidSystemBars")
                   applyStatusBarTheme("system")
