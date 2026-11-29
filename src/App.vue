@@ -251,8 +251,10 @@ async function importSettings(event: Event) {
     if (new Set(restored.map(p => p.id)).size !== restored.length) throw new Error('Backup contains duplicate connection IDs.')
     const settings = backup.settings && typeof backup.settings === 'object' ? backup.settings as Record<string, unknown> : {}
     if (!window.confirm('Import ' + restored.length + ' connection(s) and settings? This will replace current saved data.')) return
+    closePanel()
     profiles.value = restored
     activeId.value = restored[0]?.id ?? null
+    expandedDevices.value = Array.from(new Set(restored.map(deviceKey)))
     const importedTheme = settings.theme
     theme.value = ['system', 'light', 'dark'].includes(String(importedTheme)) ? importedTheme as Theme : 'system'
     animationsEnabled.value = settings.animations !== false
