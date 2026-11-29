@@ -207,6 +207,18 @@ jobs:
           import android.content.res.Configuration
 
           class MainActivity : TauriActivity() {{
+              private var webView: WebView? = null
+              private var backInterceptEnabled = false
+              private var panelOpen = false
+
+              override fun onBackPressed() {{
+                  if (backInterceptEnabled && panelOpen) {{
+                      webView?.evaluateJavascript("window.dispatchEvent(new Event('android-back'))", null)
+                      return
+                  }}
+                  super.onBackPressed()
+              }}
+
               private fun applyStatusBarTheme(theme: String) {{
                   val isLight = when (theme) {{
                       "light" -> true
@@ -228,6 +240,14 @@ jobs:
                   @JavascriptInterface
                   fun setTheme(theme: String) {{
                       runOnUiThread {{ applyStatusBarTheme(theme) }}
+                  }}
+                  @JavascriptInterface
+                  fun setBackInterceptEnabled(enabled: Boolean) {{
+                      runOnUiThread {{ backInterceptEnabled = enabled }}
+                  }}
+                  @JavascriptInterface
+                  fun setPanelOpen(open: Boolean) {{
+                      runOnUiThread {{ panelOpen = open }}
                   }}
               }}
 
