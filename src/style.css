@@ -100,8 +100,8 @@ input,textarea,select,[contenteditable="true"]{-webkit-user-select:text;user-sel
 .panel-toolbar-title{min-width:0;flex:1;display:flex;flex-direction:column;gap:3px}
 .panel-toolbar-title strong{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .panel-toolbar-title span{font-size:10px;color:#a6a2b1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.panel-frame{display:block;width:100%;height:calc(100% - 58px);flex:1;border:0;background:#fff}
-.panel-loading{position:absolute;top:58px;left:0;right:0;z-index:1;padding:8px;text-align:center;background:#282532;color:#d8d0e8;font-size:12px}
+.panel-frame{display:block;width:100%;height:100%;flex:1;border:0;background:#fff}
+.panel-loading{position:absolute;top:58px;left:0;right:0;z-index:1;padding:8px;text-align:center;background:#282532;color:#d8d0e8;font-size:12px;pointer-events:none}
 @media(prefers-color-scheme:light){
  .panel-toolbar{background:#fff;border-color:#e2deea}
  .panel-toolbar-button{background:#f1edf7;border-color:#ddd7e7;color:#393343}
@@ -132,7 +132,8 @@ input,textarea,select,[contenteditable="true"]{-webkit-user-select:text;user-sel
 /* Safe areas for transparent Android system bars */
 .shell{padding-top:calc(28px + env(safe-area-inset-top));padding-bottom:calc(36px + env(safe-area-inset-bottom))}
 .panel-toolbar{height:calc(58px + env(safe-area-inset-top));min-height:calc(58px + env(safe-area-inset-top));padding-top:env(safe-area-inset-top)}
-.panel-frame{height:calc(100% - 58px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+.panel-viewer{padding-bottom:env(safe-area-inset-bottom)}
+.panel-frame{height:100%;min-height:0}
 .panel-loading{top:calc(58px + env(safe-area-inset-top))}
 
 
