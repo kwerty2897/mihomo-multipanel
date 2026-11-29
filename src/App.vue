@@ -189,15 +189,20 @@ function isValidProfile(item: unknown): item is Profile {
   if (p.mihomoUrl !== undefined && typeof p.mihomoUrl !== 'string') return false
   return true
 }
+function isValidTemplateUrl(value: string) {
+  const sample = value.trim().replace(/%host/g, '192.0.2.1').replace(/%port/g, '9090').replace(/%secret/g, 'sample-secret')
+  try { const u = new URL(sample); return ['http:', 'https:'].includes(u.protocol) && !!u.hostname } catch { return false }
+}
 function validateTemplates(value: unknown): PanelTemplate[] {
   if (!Array.isArray(value)) return DEFAULT_TEMPLATES
-  const valid = value.filter((item): item is PanelTemplate => {
+  const ids = new Set<string>()
+  return value.filter((item): item is PanelTemplate => {
     if (!item || typeof item !== 'object') return false
     const t = item as Partial<PanelTemplate>
-    return typeof t.id === 'string' && !!t.id.trim() && typeof t.name === 'string' && !!t.name.trim() && typeof t.url === 'string' && !!t.url.trim()
+    if (typeof t.id !== 'string' || !t.id.trim() || typeof t.name !== 'string' || !t.name.trim() || typeof t.url !== 'string' || !isValidTemplateUrl(t.url) || ids.has(t.id)) return false
+    ids.add(t.id)
+    return true
   })
-  const ids = new Set<string>()
-  return valid.filter(t => !ids.has(t.id) && !!ids.add(t.id))
 }
 async function importSettings(event: Event) {
   const input = event.target as HTMLInputElement
@@ -241,7 +246,20 @@ function reloadPanel() {
   const frame = document.querySelector<HTMLIFrameElement>('.panel-frame')
   if (frame) frame.src = current.value.panelUrl
 }
-function saveTemplate() { const n = templateName.value.trim(); const u = templateUrl.value.trim(); if (!n || !u) return; if (editingTemplateId.value) { const i = panelTemplates.value.findIndex(t => t.id === editingTemplateId.value); if (i >= 0) panelTemplates.value[i] = { id: editingTemplateId.value, name: n, url: u }; } else panelTemplates.value.push({ id: 'custom-' + Date.now(), name: n, url: u }); templateName.value = ''; templateUrl.value = ''; editingTemplateId.value = '' }
+function saveTemplate() {
+  const n = templateName.value.trim(), u = templateUrl.value.trim()
+  if (!n || !isValidTemplateUrl(u)) { importMessage.value = 'Template URL must be a valid HTTP or HTTPS URL.'; return }
+  if (editingTemplateId.value) {
+    const i = panelTemplates.value.findIndex(t => t.id === editingTemplateId.value)
+    if (i >= 0) panelTemplates.value[i] = { id: editingTemplateId.value, name: n, url: u }
+  } else {
+    let id = 'custom-' + Date.now()
+    while (panelTemplates.value.some(t => t.id === id)) id += '-1'
+    panelTemplates.value.push({ id, name: n, url: u })
+  }
+  importMessage.value = ''
+  templateName.value = ''; templateUrl.value = ''; editingTemplateId.value = ''
+}
 function editTemplate(t: PanelTemplate) { editingTemplateId.value = t.id; templateName.value = t.name; templateUrl.value = t.url }
 function deleteTemplate(id: string) { panelTemplates.value = panelTemplates.value.filter(t => t.id !== id); if (selectedTemplateId.value === id) selectedTemplateId.value = panelTemplates.value[0]?.id || '' }
 function removeProfile(id: number) {
