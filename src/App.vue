@@ -48,7 +48,7 @@ const importMessage = ref('')
 const profileStorageWarning = ref('')
 const settingsStorageWarning = ref('')
 watch([theme, animationsEnabled, hidePanelToolbar, interceptPanelBack, panelTemplates, quickTemplateIds], ([themeValue, animationsValue, toolbarValue, backValue, templatesValue]) => {
-  try { localStorage.setItem(SETTINGS_KEY, JSON.stringify({ theme: themeValue, animations: animationsValue, hidePanelToolbar: toolbarValue, interceptPanelBack: backValue, panelTemplates: templatesValue, quickTemplateIds: quickTemplateIds.value })); settingsStorageWarning.value = '' } catch { settingsStorageWarning.value = 'Settings could not be saved locally. Storage may be full or unavailable.' }
+  if (!settingsStorageBlocked.value) { try { localStorage.setItem(SETTINGS_KEY, JSON.stringify({ theme: themeValue, animations: animationsValue, hidePanelToolbar: toolbarValue, interceptPanelBack: backValue, panelTemplates: templatesValue, quickTemplateIds: quickTemplateIds.value })); settingsStorageWarning.value = '' } catch { settingsStorageWarning.value = 'Settings could not be saved locally. Storage may be full or unavailable.' } }
   const root = document.documentElement
   root.setAttribute('data-theme', themeValue === 'system' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : themeValue)
   root.setAttribute('data-animations', animationsValue ? 'on' : 'off')
@@ -80,16 +80,16 @@ function loadSavedProfiles(): Profile[] {
     const raw = localStorage.getItem(STORAGE_KEY)
     if (!raw) return []
     const parsed: unknown = JSON.parse(raw)
-    if (!Array.isArray(parsed)) { profileStorageWarning.value = 'Stored connections data is invalid. Import a backup if available.'; return [] }
+    if (!Array.isArray(parsed)) { profileStorageBlocked.value = true; profileStorageWarning.value = 'Stored connections data is invalid. It will not be overwritten automatically; import a backup.'; return [] }
     const ids = new Set<number>()
     const valid = parsed.filter((item): item is Profile => {
       if (!isValidProfile(item) || ids.has(item.id)) return false
       ids.add(item.id)
       return true
     })
-    if (valid.length !== parsed.length) profileStorageWarning.value = 'Some stored connections were invalid and skipped. Import a backup if available.'
+    if (valid.length !== parsed.length) { profileStorageBlocked.value = true; profileStorageWarning.value = 'Some stored connections are invalid. They will not be overwritten automatically; import a backup.' }
     return valid
-  } catch { profileStorageWarning.value = 'Stored connections could not be read. Import a backup if available.'; return [] }
+  } catch { profileStorageBlocked.value = true; profileStorageWarning.value = 'Stored connections could not be read. They will not be overwritten automatically; import a backup.'; return [] }
 }
 const profiles = ref<Profile[]>(loadSavedProfiles())
 const activeId = ref<number | null>(profiles.value[0]?.id ?? null)
