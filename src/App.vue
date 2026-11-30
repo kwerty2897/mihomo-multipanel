@@ -20,6 +20,7 @@ const panelTemplates = ref<PanelTemplate[]>(validateTemplates(savedSettings.pane
 const defaultQuickTemplateIds = ['yacd', 'zash', 'metacubexd']
 const quickTemplateIds = ref<string[]>(validateQuickTemplateIds(savedSettings.quickTemplateIds, panelTemplates.value, defaultQuickTemplateIds))
 const quickTemplateToAdd = ref('')
+const quickTemplatePickerOpen = ref(false)
 const selectedTemplateId = ref('')
 const templatePickerOpen = ref(false)
 const revealSecret = ref(false)
@@ -431,7 +432,7 @@ onUnmounted(() => {
           </div>
         </div><div v-else class="quick-shortcut-empty">No shortcuts yet. Add one below to make template selection faster.</div>
         <div class="quick-shortcut-add">
-          <label for="quick-template-select">Select template to add</label><select id="quick-template-select" v-model="quickTemplateToAdd" class="app-select"><option value="">Choose a dashboard template…</option><option v-for="t in panelTemplates.filter(t => !quickTemplateIds.includes(t.id))" :key="t.id" :value="t.id">{{ t.name }}</option></select>
+          <label>Select template to add</label><div class="quick-template-picker"><button class="quick-template-picker-trigger" type="button" :aria-expanded="quickTemplatePickerOpen" @click="quickTemplatePickerOpen = !quickTemplatePickerOpen"><span>{{ panelTemplates.find(t => t.id === quickTemplateToAdd)?.name || 'Choose a dashboard template…' }}</span><span class="picker-chevron">{{ quickTemplatePickerOpen ? '⌃' : '⌄' }}</span></button><div v-if="quickTemplatePickerOpen" class="quick-template-picker-menu"><div class="template-picker-menu-heading">Available templates</div><button v-for="t in panelTemplates.filter(t => !quickTemplateIds.includes(t.id))" :key="t.id" type="button" class="template-picker-option template-picker-option-rich" @click="quickTemplateToAdd = t.id; quickTemplatePickerOpen = false"><span class="template-option-icon">▤</span><span class="template-option-copy"><strong>{{ t.name }}</strong><small>Add this template to quick shortcuts</small></span></button></div></div>
           <button class="quick-add-action" type="button" :disabled="!quickTemplateToAdd" @click="addQuickTemplate"><span>＋</span> Add shortcut</button>
           <p v-if="!panelTemplates.some(t => !quickTemplateIds.includes(t.id))" class="hint">All available templates are already in your shortcuts.</p>
         </div>
