@@ -9,6 +9,7 @@ const profile: Profile = { id: 1, name: 'Router', controller: 'http://192.168.1.
 
 describe('normalizeUrl', () => {
   it('adds http to bare hosts and trims trailing slash', () => { expect(normalizeUrl(' 192.168.1.1:9090/ ')).toBe('http://192.168.1.1:9090') })
+  it('preserves trailing slash on non-root paths', () => { expect(normalizeUrl('https://example.test/dashboard/')).toBe('https://example.test/dashboard/') })
   it('accepts http and https, rejects other schemes and malformed values', () => {
     expect(normalizeUrl('https://example.test/')).toBe('https://example.test')
     expect(normalizeUrl('javascript:alert(1)')).toBe('')
