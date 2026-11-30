@@ -6,12 +6,15 @@ import { parseBackup, encodeSecret } from './utils/backup'
 const DEFAULT_TEMPLATES: PanelTemplate[] = [{ id: 'yacd', name: 'YACD', url: 'https://yacd.metacubex.one/?hostname=%host&port=%port&secret=%secret' }, { id: 'zash', name: 'Zash', url: 'https://board.zash.run.place/#/setup?hostname=%host&port=%port&secret=%secret' }, { id: 'metacubexd', name: 'MetaCubeXD', url: 'https://metacubex.github.io/metacubexd/#/setup?hostname=%host&port=%port&secret=%secret' }]
 const STORAGE_KEY = 'mihomo-multipanel-profiles-v1'
 const SETTINGS_KEY = 'mihomo-multipanel-settings-v1'
+const settingsStorageBlocked = ref(false)
 type Theme = 'system' | 'light' | 'dark'
 const savedSettings = (() => {
   try {
     const value: unknown = JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}')
-    return value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : {}
-  } catch { return {} }
+    if (value && typeof value === 'object' && !Array.isArray(value)) return value as Record<string, unknown>
+    settingsStorageBlocked.value = true
+    return {}
+  } catch { settingsStorageBlocked.value = true; return {} }
 })()
 const theme = ref<Theme>(typeof savedSettings.theme === 'string' && ['system', 'light', 'dark'].includes(savedSettings.theme) ? savedSettings.theme as Theme : 'system')
 const animationsEnabled = ref(savedSettings.animations !== false)
@@ -46,7 +49,8 @@ const greeting = computed(() => { const hour = new Date().getHours(); return hou
 const importInput = ref<HTMLInputElement | null>(null)
 const importMessage = ref('')
 const profileStorageWarning = ref('')
-const settingsStorageWarning = ref('')
+const settingsStorageWarning = ref(settingsStorageBlocked.value ? 'Stored settings could not be read. They will not be overwritten automatically; import a backup.' : '')
+const profileStorageBlocked = ref(false)
 watch([theme, animationsEnabled, hidePanelToolbar, interceptPanelBack, panelTemplates, quickTemplateIds], ([themeValue, animationsValue, toolbarValue, backValue, templatesValue]) => {
   if (!settingsStorageBlocked.value) { try { localStorage.setItem(SETTINGS_KEY, JSON.stringify({ theme: themeValue, animations: animationsValue, hidePanelToolbar: toolbarValue, interceptPanelBack: backValue, panelTemplates: templatesValue, quickTemplateIds: quickTemplateIds.value })); settingsStorageWarning.value = '' } catch { settingsStorageWarning.value = 'Settings could not be saved locally. Storage may be full or unavailable.' } }
   const root = document.documentElement
@@ -94,6 +98,7 @@ function loadSavedProfiles(): Profile[] {
 const profiles = ref<Profile[]>(loadSavedProfiles())
 const activeId = ref<number | null>(profiles.value[0]?.id ?? null)
 watch(profiles, value => {
+  if (profileStorageBlocked.value) return
   try { localStorage.setItem(STORAGE_KEY, JSON.stringify(value)); profileStorageWarning.value = '' } catch { profileStorageWarning.value = 'Connections could not be saved locally. Storage may be full or unavailable.' }
 }, { deep: true })
 const showAdd = ref(false)
