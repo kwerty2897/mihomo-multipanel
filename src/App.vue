@@ -317,22 +317,18 @@ function removeProfile(id: number) {
 }
 
 function handleAndroidBack() {
+  // Dismiss nested pickers before their containing modal.
+  if (quickTemplatePickerOpen.value) { quickTemplatePickerOpen.value = false; return }
+  if (themeMenuOpen.value) { themeMenuOpen.value = false; return }
+  if (editTemplatePickerOpen.value) { editTemplatePickerOpen.value = false; return }
+  if (templatePickerOpen.value) { templatePickerOpen.value = false; return }
   if (showAbout.value) { showAbout.value = false; return }
   if (showQuickSettings.value) { showQuickSettings.value = false; return }
   if (showTemplateSettings.value) { showTemplateSettings.value = false; return }
   if (showDeviceEdit.value) { showDeviceEdit.value = false; return }
-  if (showSettings.value) {
-    if (themeMenuOpen.value) { themeMenuOpen.value = false; return }
-    showSettings.value = false; return
-  }
-  if (showEdit.value) {
-    if (editTemplatePickerOpen.value) { editTemplatePickerOpen.value = false; return }
-    showEdit.value = false; return
-  }
-  if (showAdd.value) {
-    if (templatePickerOpen.value) { templatePickerOpen.value = false; return }
-    showAdd.value = false; return
-  }
+  if (showSettings.value) { showSettings.value = false; return }
+  if (showEdit.value) { showEdit.value = false; return }
+  if (showAdd.value) { showAdd.value = false; return }
   if (panelOpen.value) { closePanel(); return }
 }
 // Inform the native Android activity of panel state; native Back is routed to the app handler.
