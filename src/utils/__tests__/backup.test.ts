@@ -13,7 +13,7 @@ describe('backup parsing', () => {
     expect(parseBackup({ app: 'mihomo-multipanel', version: 1, ...payload }, templates, ['yacd']).profiles[0].secret).toBe('секрет')
   })
   it('decodes v3 profile secrets and normalizes settings', () => {
-    const inner = { ...payload, profiles: [{ ...profile, secret: encodeSecret(profile.secret) }], profileSecretsEncoded: true }
+    const inner = { ...payload, profiles: [{ ...profile, secret: encodeSecret(profile.secret ?? '') }], profileSecretsEncoded: true }
     const result = parseBackup(wrap(3, inner), templates, ['yacd'])
     expect(result.profiles[0].secret).toBe('секрет')
     expect(result.settings.theme).toBe('dark')
