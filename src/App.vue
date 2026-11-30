@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch, onMounted, onUnmounted } from 'vue'
 import { isValidProfile, isValidTemplateUrl, normalizeUrl, validateQuickTemplateIds, validateTemplates, type Profile, type PanelTemplate } from './utils/validation'
+import { parseBackup, encodeSecret } from './utils/backup'
 
 const DEFAULT_TEMPLATES: PanelTemplate[] = [{ id: 'yacd', name: 'YACD', url: 'https://yacd.metacubex.one/?hostname=%host&port=%port&secret=%secret' }, { id: 'zash', name: 'Zash', url: 'https://board.zash.run.place/#/setup?hostname=%host&port=%port&secret=%secret' }, { id: 'metacubexd', name: 'MetaCubeXD', url: 'https://metacubex.github.io/metacubexd/#/setup?hostname=%host&port=%port&secret=%secret' }]
 const STORAGE_KEY = 'mihomo-multipanel-profiles-v1'
@@ -195,8 +196,6 @@ function addProfile() {
   profiles.value.push(item); activeId.value = item.id; if (!expandedDevices.value.includes(item.deviceGroupId!)) expandedDevices.value.push(item.deviceGroupId!); pendingDeviceGroupId.value = null
   name.value = ''; host.value = ''; port.value = '9090'; secret.value = ''; mihomoUrl.value = ''; manualPanelUrl.value = ''; selectedTemplateId.value = ''; showAdd.value = false
 }
-function encodeSecret(value: string) { return btoa(Array.from(new TextEncoder().encode(value), byte => String.fromCharCode(byte)).join('')) }
-function decodeSecret(value: string) { const bytes = Uint8Array.from(atob(value), char => char.charCodeAt(0)); return new TextDecoder('utf-8', { fatal: true }).decode(bytes) }
 function exportSettings() {
   const payload = { settings: { theme: theme.value, animations: animationsEnabled.value, hidePanelToolbar: hidePanelToolbar.value, interceptPanelBack: interceptPanelBack.value, panelTemplates: panelTemplates.value, quickTemplateIds: quickTemplateIds.value }, profiles: profiles.value.map(p => ({ ...p, secret: encodeSecret(p.secret || '') })), profileSecretsEncoded: true }
   const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(payload))))
@@ -227,26 +226,9 @@ async function importSettings(event: Event) {
   if (!file) return
   if (file.size > 10 * 1024 * 1024) { importMessage.value = 'Backup file is too large (10 MB limit).'; input.value = ''; return }
   try {
-    const data: unknown = JSON.parse(await file.text())
-    if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error('Invalid backup file.')
-    const outer = data as { app?: unknown; version?: unknown; profiles?: unknown; settings?: unknown; secret?: unknown }
-    if (outer.app !== 'mihomo-multipanel') throw new Error('Unsupported backup format.')
-    let backup: { profiles?: unknown; settings?: unknown; profileSecretsEncoded?: unknown }
-    if (outer.version === 1) backup = outer
-    else if ((outer.version === 2 || outer.version === 3) && typeof outer.secret === 'string') {
-      let decoded: string
-      try { decoded = decodeSecret(outer.secret) } catch { throw new Error('Backup data is corrupted.') }
-      try { backup = JSON.parse(decoded) } catch { throw new Error('Backup data is corrupted.') }
-    } else throw new Error('Unsupported backup format.')
-    if (!backup || typeof backup !== 'object' || !Array.isArray(backup.profiles)) throw new Error('Backup contains no valid connection list.')
-    let profileData: unknown[] = backup.profiles
-    if (outer.version === 3 || backup.profileSecretsEncoded === true) {
-      try { profileData = profileData.map(item => { if (!item || typeof item !== 'object' || Array.isArray(item)) throw new Error(); const p = item as Record<string, unknown>; return { ...p, secret: typeof p.secret === 'string' ? decodeSecret(p.secret) : '' } }) } catch { throw new Error('Backup contains invalid encoded secrets.') }
-    }
-    const restored = profileData.filter(isValidProfile)
-    if (restored.length !== profileData.length) throw new Error('Backup contains invalid connection entries.')
-    if (new Set(restored.map(p => p.id)).size !== restored.length) throw new Error('Backup contains duplicate connection IDs.')
-    const settings = backup.settings && typeof backup.settings === 'object' ? backup.settings as Record<string, unknown> : {}
+    const parsed = parseBackup(JSON.parse(await file.text()), DEFAULT_TEMPLATES, defaultQuickTemplateIds)
+    const restored = parsed.profiles
+    const settings = parsed.settings
     if (!window.confirm('Import ' + restored.length + ' connection(s) and settings? This will replace current saved data.')) return
     closePanel()
     profiles.value = restored
