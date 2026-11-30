@@ -20,6 +20,8 @@ describe('profile validation', () => {
   it('accepts a valid profile', () => { expect(isValidProfile(profile)).toBe(true) })
   it('rejects invalid IDs, urls, and optional field types', () => {
     expect(isValidProfile({ ...profile, id: 1.5 })).toBe(false)
+    expect(isValidProfile({ ...profile, id: 0 })).toBe(false)
+    expect(isValidProfile({ ...profile, id: -1 })).toBe(false)
     expect(isValidProfile({ ...profile, panelUrl: 'javascript:alert(1)' })).toBe(false)
     expect(isValidProfile({ ...profile, secret: 5 })).toBe(false)
     expect(isValidProfile({ ...profile, mihomoUrl: 'ftp://example.test' })).toBe(false)
