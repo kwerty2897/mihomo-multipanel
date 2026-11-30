@@ -18,7 +18,7 @@ const hidePanelToolbar = ref(savedSettings.hidePanelToolbar === true)
 const interceptPanelBack = ref(savedSettings.interceptPanelBack === true)
 const panelTemplates = ref<PanelTemplate[]>(validateTemplates(savedSettings.panelTemplates, DEFAULT_TEMPLATES))
 const defaultQuickTemplateIds = ['yacd', 'zash', 'metacubexd']
-const quickTemplateIds = ref<string[]>(validateQuickTemplateIds(savedSettings.quickTemplateIds, panelTemplates.value))
+const quickTemplateIds = ref<string[]>(validateQuickTemplateIds(savedSettings.quickTemplateIds, panelTemplates.value, defaultQuickTemplateIds))
 const quickTemplateToAdd = ref('')
 const selectedTemplateId = ref('')
 const templatePickerOpen = ref(false)
@@ -220,20 +220,6 @@ function moveQuickTemplate(id: string, direction: number) {
   if (index < 0 || target < 0 || target >= quickTemplateIds.value.length) return
   const list = [...quickTemplateIds.value]; [list[index], list[target]] = [list[target], list[index]]; quickTemplateIds.value = list
 }
-function validateTemplates(value: unknown): PanelTemplate[] {
-  if (!Array.isArray(value)) return DEFAULT_TEMPLATES
-  const ids = new Set<string>()
-  const names = new Set<string>()
-  return value.filter((item): item is PanelTemplate => {
-    if (!item || typeof item !== 'object') return false
-    const t = item as Partial<PanelTemplate>
-    const normalizedName = typeof t.name === 'string' ? t.name.trim().toLowerCase() : ''
-    if (typeof t.id !== 'string' || !t.id.trim() || !normalizedName || typeof t.url !== 'string' || !isValidTemplateUrl(t.url) || ids.has(t.id) || names.has(normalizedName)) return false
-    ids.add(t.id)
-    names.add(normalizedName)
-    return true
-  })
-}
 async function importSettings(event: Event) {
   const input = event.target as HTMLInputElement
   const file = input.files?.[0]
@@ -270,8 +256,8 @@ async function importSettings(event: Event) {
     animationsEnabled.value = settings.animations !== false
     hidePanelToolbar.value = settings.hidePanelToolbar === true
     interceptPanelBack.value = settings.interceptPanelBack === true
-    panelTemplates.value = validateTemplates(settings.panelTemplates)
-    quickTemplateIds.value = validateQuickTemplateIds(settings.quickTemplateIds, panelTemplates.value)
+    panelTemplates.value = validateTemplates(settings.panelTemplates, DEFAULT_TEMPLATES)
+    quickTemplateIds.value = validateQuickTemplateIds(settings.quickTemplateIds, panelTemplates.value, defaultQuickTemplateIds)
     importMessage.value = 'Backup imported successfully.'
   } catch (error) { importMessage.value = error instanceof Error ? error.message : 'Could not import backup.' }
   finally { input.value = '' }
