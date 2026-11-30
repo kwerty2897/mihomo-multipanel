@@ -1,8 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch, onMounted, onUnmounted } from 'vue'
+import { isValidProfile, isValidTemplateUrl, normalizeUrl, validateQuickTemplateIds, validateTemplates, type Profile, type PanelTemplate } from './utils/validation'
 
-type Profile = { id: number; name: string; deviceName?: string; deviceGroupId?: string; controller: string; panelUrl: string; panelTemplateId?: string; host?: string; port?: string; secret?: string; mihomoUrl?: string }
-type PanelTemplate = { id: string; name: string; url: string }
 const DEFAULT_TEMPLATES: PanelTemplate[] = [{ id: 'yacd', name: 'YACD', url: 'https://yacd.metacubex.one/?hostname=%host&port=%port&secret=%secret' }, { id: 'zash', name: 'Zash', url: 'https://board.zash.run.place/#/setup?hostname=%host&port=%port&secret=%secret' }, { id: 'metacubexd', name: 'MetaCubeXD', url: 'https://metacubex.github.io/metacubexd/#/setup?hostname=%host&port=%port&secret=%secret' }]
 const STORAGE_KEY = 'mihomo-multipanel-profiles-v1'
 const SETTINGS_KEY = 'mihomo-multipanel-settings-v1'
@@ -17,7 +16,7 @@ const theme = ref<Theme>(typeof savedSettings.theme === 'string' && ['system', '
 const animationsEnabled = ref(savedSettings.animations !== false)
 const hidePanelToolbar = ref(savedSettings.hidePanelToolbar === true)
 const interceptPanelBack = ref(savedSettings.interceptPanelBack === true)
-const panelTemplates = ref<PanelTemplate[]>(validateTemplates(savedSettings.panelTemplates))
+const panelTemplates = ref<PanelTemplate[]>(validateTemplates(savedSettings.panelTemplates, DEFAULT_TEMPLATES))
 const defaultQuickTemplateIds = ['yacd', 'zash', 'metacubexd']
 const quickTemplateIds = ref<string[]>(validateQuickTemplateIds(savedSettings.quickTemplateIds, panelTemplates.value))
 const quickTemplateToAdd = ref('')
@@ -168,11 +167,6 @@ function openDashboard(profile: Profile) { activeId.value = profile.id; panelLoa
 function prepareAddDevice() { pendingDeviceGroupId.value = "device-" + Date.now() + "-" + Math.random().toString(36).slice(2,8); name.value = ""; host.value = "127.0.0.1"; port.value = "9090"; selectedTemplateId.value = panelTemplates.value[0]?.id || ""; secret.value = ""; mihomoUrl.value = ""; manualPanelUrl.value = ""; showAdd.value = true }
 function prepareAddDashboard(device: { groupKey:string; name: string; dashboards: Profile[] }) { pendingDeviceGroupId.value = device.groupKey; name.value = device.name; host.value = device.dashboards[0]?.host || ""; port.value = device.dashboards[0]?.port || "9090"; secret.value = device.dashboards[0]?.secret || ""; mihomoUrl.value = device.dashboards[0]?.mihomoUrl || ""; selectedTemplateId.value = panelTemplates.value[0]?.id || ""; manualPanelUrl.value = ""; showAdd.value = true }
 
-function normalizeUrl(value: string) {
-  const v = value.trim()
-  if (!v) return ''
-  try { const u = new URL(v.includes('://') ? v : 'http://' + v); if (!['http:', 'https:'].includes(u.protocol)) return ''; return u.toString().replace(/\/$/, '') } catch { return '' }
-}
 function saveEdit() {
   const selected = panelTemplates.value.find(t => t.id === selectedTemplateId.value)
   const panel = normalizeUrl(selected ? renderTemplate(selected.url) : manualPanelUrl.value)
@@ -211,29 +205,6 @@ function exportSettings() {
   const link = document.createElement('a'); link.href = url; link.download = 'mihomo-multipanel-backup-' + new Date().toISOString().slice(0, 10) + '.json'
   document.body.appendChild(link); link.click(); link.remove(); window.setTimeout(() => URL.revokeObjectURL(url), 1000)
   importMessage.value = 'Backup exported.'
-}
-function isValidProfile(item: unknown): item is Profile {
-  if (!item || typeof item !== 'object') return false
-  const p = item as Partial<Profile>
-  if (!Number.isSafeInteger(p.id) || typeof p.name !== 'string' || typeof p.controller !== 'string' || typeof p.panelUrl !== 'string') return false
-  if (!normalizeUrl(p.controller) || !normalizeUrl(p.panelUrl)) return false
-  if (p.deviceGroupId !== undefined && typeof p.deviceGroupId !== 'string') return false
-  if (p.deviceName !== undefined && typeof p.deviceName !== 'string') return false
-  if (p.panelTemplateId !== undefined && typeof p.panelTemplateId !== 'string') return false
-  if (p.host !== undefined && typeof p.host !== 'string') return false
-  if (p.port !== undefined && typeof p.port !== 'string') return false
-  if (p.secret !== undefined && typeof p.secret !== 'string') return false
-  if (p.mihomoUrl !== undefined && (typeof p.mihomoUrl !== 'string' || (p.mihomoUrl.trim() !== '' && !normalizeUrl(p.mihomoUrl)))) return false
-  return true
-}
-function isValidTemplateUrl(value: string) {
-  const sample = value.trim().replace(/%host/g, '192.0.2.1').replace(/%port/g, '9090').replace(/%secret/g, 'sample-secret')
-  try { const u = new URL(sample); return ['http:', 'https:'].includes(u.protocol) && !!u.hostname } catch { return false }
-}
-function validateQuickTemplateIds(value: unknown, templates: PanelTemplate[]): string[] {
-  const validIds = new Set(templates.map(t => t.id))
-  const candidate = Array.isArray(value) ? value.filter((id): id is string => typeof id === 'string' && validIds.has(id)) : defaultQuickTemplateIds.filter(id => validIds.has(id))
-  return Array.from(new Set(candidate))
 }
 function restoreQuickTemplateDefaults() {
   if (!window.confirm('Restore the default quick install shortcuts?')) return
