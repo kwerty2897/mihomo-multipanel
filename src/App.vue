@@ -82,9 +82,9 @@ watch([theme, animationsEnabled, hidePanelToolbar, interceptPanelBack, panelTemp
   nativeBridge.send({ action: 'setBackInterceptEnabled', enabled: backValue })
 }, { deep: true, immediate: true })
 const nativeBridge = (() => {
-  const bridge = (window as Window & { MultiPanelNative?: { postMessage: (message: string) => void; addEventListener?: (type: string, listener: (event: MessageEvent) => void) => void } }).MultiPanelNative
+  const bridge = (window as Window & { MultiPanelNative?: { postMessage: (message: string) => void; onmessage?: ((event: MessageEvent) => void) | null } }).MultiPanelNative
   const pending = new Map<string, (palette: string) => void>()
-  bridge?.addEventListener?.('message', event => {
+  if (bridge) bridge.onmessage = event => {
     try {
       const response = JSON.parse(String(event.data)) as { id?: string; palette?: string }
       if (response.id && pending.has(response.id)) {
@@ -92,7 +92,7 @@ const nativeBridge = (() => {
         pending.delete(response.id)
       }
     } catch { /* ignore malformed native responses */ }
-  })
+  }
   return {
     send(message: Record<string, unknown>) {
       try { bridge?.postMessage(JSON.stringify(message)) } catch { /* native bridge unavailable */ }
