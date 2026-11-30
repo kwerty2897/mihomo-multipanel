@@ -7,14 +7,18 @@
     "dev": "vite",
     "build": "vue-tsc -b && vite build",
     "preview": "vite preview",
-    "tauri": "tauri"
+    "tauri": "tauri",
+    "test": "vitest run"
   },
-  "dependencies": {"vue": "^3.5.13"},
+  "dependencies": {
+    "vue": "^3.5.13"
+  },
   "devDependencies": {
     "@tauri-apps/cli": "^2.9.5",
     "@vitejs/plugin-vue": "^5.2.1",
     "typescript": "~5.7.2",
     "vite": "^6.0.7",
-    "vue-tsc": "^2.2.0"
+    "vue-tsc": "^2.2.0",
+    "vitest": "^2.1.9"
   }
 }
