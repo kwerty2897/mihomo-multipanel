@@ -80,6 +80,9 @@ jobs:
             npm install
           fi
 
+      - name: Run regression tests
+        run: npm test
+
       - name: Generate Android project
         run: |
           rm -rf src-tauri/gen/android
