@@ -1,0 +1,49 @@
+import { describe, expect, it } from 'vitest'
+import { isValidProfile, isValidTemplateUrl, normalizeUrl, validateQuickTemplateIds, validateTemplates, type Profile, type PanelTemplate } from '../utils/validation'
+
+const defaults: PanelTemplate[] = [
+  { id: 'yacd', name: 'YACD', url: 'https://example.test/?host=%host&secret=%secret' },
+  { id: 'zash', name: 'Zash', url: 'https://example.test/#/setup?host=%host' },
+]
+const profile: Profile = { id: 1, name: 'Router', controller: 'http://192.168.1.1:9090', panelUrl: 'https://dashboard.test', secret: 'abc' }
+
+describe('normalizeUrl', () => {
+  it('adds http to bare hosts and trims trailing slash', () => { expect(normalizeUrl(' 192.168.1.1:9090/ ')).toBe('http://192.168.1.1:9090') })
+  it('accepts http and https, rejects other schemes and malformed values', () => {
+    expect(normalizeUrl('https://example.test/')).toBe('https://example.test')
+    expect(normalizeUrl('javascript:alert(1)')).toBe('')
+    expect(normalizeUrl('not a url')).toBe('')
+    expect(normalizeUrl('')).toBe('')
+  })
+})
+describe('profile validation', () => {
+  it('accepts a valid profile', () => { expect(isValidProfile(profile)).toBe(true) })
+  it('rejects invalid IDs, urls, and optional field types', () => {
+    expect(isValidProfile({ ...profile, id: 1.5 })).toBe(false)
+    expect(isValidProfile({ ...profile, panelUrl: 'javascript:alert(1)' })).toBe(false)
+    expect(isValidProfile({ ...profile, secret: 5 })).toBe(false)
+    expect(isValidProfile({ ...profile, mihomoUrl: 'ftp://example.test' })).toBe(false)
+    expect(isValidProfile([])).toBe(false)
+    expect(isValidProfile(null)).toBe(false)
+  })
+})
+describe('template validation', () => {
+  it('supports HTTP(S) templates and placeholders', () => {
+    expect(isValidTemplateUrl('https://example.test/?host=%host&port=%port&secret=%secret')).toBe(true)
+    expect(isValidTemplateUrl('http://example.test')).toBe(true)
+    expect(isValidTemplateUrl('javascript:alert(1)')).toBe(false)
+    expect(isValidTemplateUrl('not a url')).toBe(false)
+  })
+  it('filters malformed and duplicate templates and names', () => {
+    expect(validateTemplates([
+      defaults[0], { ...defaults[0], id: 'duplicate-id' }, { ...defaults[1], name: ' yAcD ' },
+      { id: '', name: 'Invalid', url: 'https://example.test' }, { id: 'bad', name: 'Bad', url: 'javascript:alert(1)' },
+    ], defaults)).toEqual([defaults[0]])
+  })
+  it('uses defaults when persisted value is not an array', () => { expect(validateTemplates(null, defaults)).toBe(defaults) })
+})
+describe('quick shortcut validation', () => {
+  it('filters unknown IDs and duplicates while preserving order', () => { expect(validateQuickTemplateIds(['zash', 'unknown', 'zash', 'yacd'], defaults, ['yacd'])).toEqual(['zash', 'yacd']) })
+  it('falls back to available defaults', () => { expect(validateQuickTemplateIds(undefined, defaults, ['yacd', 'missing'])).toEqual(['yacd']) })
+  it('allows intentionally empty shortcuts', () => { expect(validateQuickTemplateIds([], defaults, ['yacd'])).toEqual([]) })
+})
