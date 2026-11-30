@@ -22,6 +22,23 @@ const hidePanelToolbar = ref(savedSettings.hidePanelToolbar === true)
 const interceptPanelBack = ref(savedSettings.interceptPanelBack === true)
 const panelTemplates = ref<PanelTemplate[]>(validateTemplates(savedSettings.panelTemplates, DEFAULT_TEMPLATES))
 const defaultQuickTemplateIds = ['yacd', 'zash', 'metacubexd']
+// Protect against silently replacing partially corrupted settings with normalized defaults.
+const knownSettingsAreValid = (() => {
+  if ('theme' in savedSettings && !['system', 'light', 'dark'].includes(String(savedSettings.theme))) return false
+  for (const key of ['animations', 'hidePanelToolbar', 'interceptPanelBack']) if (key in savedSettings && typeof savedSettings[key] !== 'boolean') return false
+  if ('panelTemplates' in savedSettings) {
+    if (!Array.isArray(savedSettings.panelTemplates)) return false
+    const normalized = validateTemplates(savedSettings.panelTemplates, DEFAULT_TEMPLATES)
+    if (JSON.stringify(normalized) !== JSON.stringify(savedSettings.panelTemplates)) return false
+  }
+  if ('quickTemplateIds' in savedSettings) {
+    const normalized = validateQuickTemplateIds(savedSettings.quickTemplateIds, validateTemplates(savedSettings.panelTemplates, DEFAULT_TEMPLATES), defaultQuickTemplateIds)
+    if (!Array.isArray(savedSettings.quickTemplateIds) || JSON.stringify(normalized) !== JSON.stringify(savedSettings.quickTemplateIds)) return false
+  }
+  return true
+})()
+if (!knownSettingsAreValid) settingsStorageBlocked.value = true
+
 const quickTemplateIds = ref<string[]>(validateQuickTemplateIds(savedSettings.quickTemplateIds, panelTemplates.value, defaultQuickTemplateIds))
 const quickTemplateToAdd = ref('')
 const quickTemplatePickerOpen = ref(false)
