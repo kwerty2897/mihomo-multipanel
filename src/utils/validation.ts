@@ -4,7 +4,7 @@ export type PanelTemplate = { id: string; name: string; url: string }
 export function normalizeUrl(value: string) {
   const v = value.trim()
   if (!v) return ''
-  try { const u = new URL(v.includes('://') ? v : 'http://' + v); if (!['http:', 'https:'].includes(u.protocol)) return ''; return u.toString().replace(/\/$/, '') } catch { return '' }
+  try { const u = new URL(v.includes('://') ? v : 'http://' + v); if (!['http:', 'https:'].includes(u.protocol)) return ''; if (u.pathname === '/' && !u.search && !u.hash) return u.origin; return u.toString() } catch { return '' }
 }
 export function isValidProfile(item: unknown): item is Profile {
   if (!item || typeof item !== 'object' || Array.isArray(item)) return false
