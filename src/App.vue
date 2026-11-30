@@ -236,6 +236,10 @@ async function importSettings(event: Event) {
     const settings = parsed.settings
     if (!window.confirm('Import ' + restored.length + ' connection(s) and settings? This will replace current saved data.')) return
     closePanel()
+    profileStorageBlocked.value = false
+    settingsStorageBlocked.value = false
+    profileStorageWarning.value = ''
+    settingsStorageWarning.value = ''
     profiles.value = restored
     activeId.value = restored[0]?.id ?? null
     expandedDevices.value = Array.from(new Set(restored.map(deviceKey)))
