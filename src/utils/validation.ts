@@ -27,13 +27,15 @@ export function isValidTemplateUrl(value: string) {
 export function validateTemplates(value: unknown, defaults: PanelTemplate[]): PanelTemplate[] {
   if (!Array.isArray(value)) return defaults
   const ids = new Set<string>(), names = new Set<string>()
-  return value.filter((item): item is PanelTemplate => {
+  const validated = value.filter((item): item is PanelTemplate => {
     if (!item || typeof item !== 'object' || Array.isArray(item)) return false
     const t = item as Partial<PanelTemplate>
     const normalizedName = typeof t.name === 'string' ? t.name.trim().toLowerCase() : ''
     if (typeof t.id !== 'string' || !t.id.trim() || !normalizedName || typeof t.url !== 'string' || !isValidTemplateUrl(t.url) || ids.has(t.id) || names.has(normalizedName)) return false
     ids.add(t.id); names.add(normalizedName); return true
   })
+  // If a non-empty template list is entirely invalid, recover with known-safe defaults.
+  return value.length > 0 && validated.length === 0 ? defaults : validated
 }
 export function validateQuickTemplateIds(value: unknown, templates: PanelTemplate[], defaultIds: string[]): string[] {
   const validIds = new Set(templates.map(t => t.id))
