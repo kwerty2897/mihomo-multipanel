@@ -9,7 +9,7 @@ export function normalizeUrl(value: string) {
 export function isValidProfile(item: unknown): item is Profile {
   if (!item || typeof item !== 'object' || Array.isArray(item)) return false
   const p = item as Partial<Profile>
-  if (!Number.isSafeInteger(p.id) || typeof p.name !== 'string' || typeof p.controller !== 'string' || typeof p.panelUrl !== 'string') return false
+  if (!Number.isSafeInteger(p.id) || (p.id as number) <= 0 || typeof p.name !== 'string' || typeof p.controller !== 'string' || typeof p.panelUrl !== 'string') return false
   if (!normalizeUrl(p.controller) || !normalizeUrl(p.panelUrl)) return false
   if (p.deviceGroupId !== undefined && typeof p.deviceGroupId !== 'string') return false
   if (p.deviceName !== undefined && typeof p.deviceName !== 'string') return false
