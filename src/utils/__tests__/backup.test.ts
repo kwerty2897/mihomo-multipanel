@@ -19,6 +19,19 @@ describe('backup parsing', () => {
     expect(result.settings.theme).toBe('dark')
     expect(result.settings.animations).toBe(false)
   })
+  it('accepts v2 envelopes with unencoded profile secrets', () => {
+    const result = parseBackup(wrap(2, payload), templates, ['yacd'])
+    expect(result.profiles[0].secret).toBe('секрет')
+  })
+  it('normalizes invalid settings without rejecting valid profiles', () => {
+    const inner = { profiles: [profile], settings: { theme: 'invalid', animations: 'yes', hidePanelToolbar: 1, panelTemplates: [{ id: 'bad', name: 'Bad', url: 'javascript:alert(1)' }], quickTemplateIds: ['missing'] } }
+    const result = parseBackup(wrap(2, inner), templates, ['yacd'])
+    expect(result.settings.theme).toBe('system')
+    expect(result.settings.animations).toBe(true)
+    expect(result.settings.hidePanelToolbar).toBe(false)
+    expect(result.settings.panelTemplates).toEqual(templates)
+    expect(result.settings.quickTemplateIds).toEqual(['yacd'])
+  })
   it('rejects duplicate profile IDs', () => {
     expect(() => parseBackup({ app: 'mihomo-multipanel', version: 1, profiles: [profile, profile] }, templates, ['yacd'])).toThrow('duplicate connection IDs')
   })
