@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isValidProfile, isValidTemplateUrl, normalizeUrl, validateQuickTemplateIds, validateTemplates, type Profile, type PanelTemplate } from '../utils/validation'
+import { isValidProfile, isValidTemplateUrl, normalizeUrl, validateQuickTemplateIds, validateTemplates, type Profile, type PanelTemplate } from '../validation'
 
 const defaults: PanelTemplate[] = [
   { id: 'yacd', name: 'YACD', url: 'https://example.test/?host=%host&secret=%secret' },
