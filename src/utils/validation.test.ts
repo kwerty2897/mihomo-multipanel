@@ -30,9 +30,11 @@ describe('template and shortcut validation', () => {
       { id: 'custom', name: 'Another', url: 'https://b.example' },
       { id: 'other', name: 'custom', url: 'https://c.example' },
     ]
+    const original = structuredClone(input)
     const result = validateTemplates(input, defaults)
     expect(result).toHaveLength(1)
     expect(result[0]).toEqual({ id: 'custom', name: 'Custom', url: 'https://a.example/?host=%host' })
+    expect(input).toEqual(original) // validation must not mutate stored/imported data
   })
   it('recovers defaults when every provided template is invalid', () => {
     expect(validateTemplates([{ id: '', name: '', url: 'javascript:bad' }], defaults)).toEqual(defaults)
