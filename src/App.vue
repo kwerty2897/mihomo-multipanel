@@ -231,7 +231,12 @@ function exportSettings() {
   const payload = { settings: { theme: theme.value, animations: animationsEnabled.value, hidePanelToolbar: hidePanelToolbar.value, interceptPanelBack: interceptPanelBack.value, panelTemplates: panelTemplates.value, quickTemplateIds: quickTemplateIds.value }, profiles: profiles.value.map(p => ({ ...p, secret: encodeSecret(p.secret || '') })), profileSecretsEncoded: true }
   const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(payload))))
   const backup = { app: 'mihomo-multipanel', version: 3, exportedAt: new Date().toISOString(), secret: encoded }
-  const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' })
+  const contents = JSON.stringify(backup, null, 2)
+  if (new Blob([contents]).size > 10 * 1024 * 1024) {
+    importMessage.value = 'Backup is too large to restore in this app (10 MB limit). Remove some connections or templates and try again.'
+    return
+  }
+  const blob = new Blob([contents], { type: 'application/json' })
   const url = URL.createObjectURL(blob)
   const link = document.createElement('a'); link.href = url; link.download = 'mihomo-multipanel-backup-' + new Date().toISOString().slice(0, 10) + '.json'
   document.body.appendChild(link); link.click(); link.remove(); window.setTimeout(() => URL.revokeObjectURL(url), 1000)
