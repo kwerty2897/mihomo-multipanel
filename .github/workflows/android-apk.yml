@@ -183,12 +183,29 @@ jobs:
           print("HTTP traffic and network permissions configured.")
           PY
 
-      - name: Configure native WebView HTTP support
+      - name: Configure secure Android WebView messaging
         run: |
           set -euo pipefail
           python3 <<'PY'
           from pathlib import Path
           import re
+
+          gradle_files = list(Path("src-tauri/gen/android/app").glob("build.gradle")) + list(Path("src-tauri/gen/android/app").glob("build.gradle.kts"))
+          if len(gradle_files) != 1:
+              raise SystemExit(f"Expected one app Gradle file, found {len(gradle_files)}")
+          gradle = gradle_files[0]
+          text = gradle.read_text()
+          dependency = 'implementation("androidx.webkit:webkit:1.14.0")'
+          if gradle.name.endswith(".kts"):
+              if dependency not in text:
+                  text = re.sub(r'(dependencies\\s*\\{)', r'\\1\\n    '+dependency, text, count=1)
+          else:
+              groovy_dependency = "implementation 'androidx.webkit:webkit:1.14.0'"
+              if groovy_dependency not in text:
+                  text = re.sub(r'(dependencies\\s*\\{)', r'\\1\\n    '+groovy_dependency, text, count=1)
+          if "androidx.webkit:webkit:1.14.0" not in text:
+              raise SystemExit("Failed to add AndroidX WebKit dependency")
+          gradle.write_text(text)
 
           candidates = list(Path("src-tauri/gen/android").rglob("MainActivity.kt"))
           if len(candidates) != 1:
@@ -205,9 +222,11 @@ jobs:
 
           import android.webkit.WebView
           import android.webkit.WebSettings
-          import android.webkit.JavascriptInterface
           import android.os.Build
           import android.content.res.Configuration
+          import androidx.webkit.WebViewCompat
+          import androidx.webkit.WebViewFeature
+          import org.json.JSONObject
 
           class MainActivity : TauriActivity() {{
               private var webView: WebView? = null
@@ -234,73 +253,74 @@ jobs:
                       flags = if (isLight) flags or android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR else flags and android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR.inv()
                       window.decorView.systemUiVisibility = flags
                   }}
-                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {{
-                      window.isStatusBarContrastEnforced = false
-                  }}
+                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) window.isStatusBarContrastEnforced = false
               }}
 
-              private inner class AndroidSystemBars {{
-                  @JavascriptInterface
-                  fun setTheme(theme: String) {{
-                      runOnUiThread {{ applyStatusBarTheme(theme) }}
-                  }}
-                  @JavascriptInterface
-                  fun getPalette(): String {{
-                      if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return ""
-                      try {{
-                          val wm = getSystemService(android.app.WallpaperManager::class.java)
-                          val colors = wm?.getWallpaperColors(android.app.WallpaperManager.FLAG_SYSTEM) ?: return ""
-                          val primary = colors.primaryColor.toArgb()
-                          val secondary = (colors.secondaryColor ?: colors.primaryColor).toArgb()
-                          fun blend(base: Int, overlay: Int, ratio: Float): Int {{
-                              val r = (android.graphics.Color.red(base) * (1-ratio) + android.graphics.Color.red(overlay) * ratio).toInt()
-                              val g = (android.graphics.Color.green(base) * (1-ratio) + android.graphics.Color.green(overlay) * ratio).toInt()
-                              val b = (android.graphics.Color.blue(base) * (1-ratio) + android.graphics.Color.blue(overlay) * ratio).toInt()
-                              return android.graphics.Color.rgb(r,g,b)
-                          }}
-                          fun hex(c: Int) = String.format("#%06X", 0xFFFFFF and c)
-                          val lightSurface = android.graphics.Color.rgb(245,243,248)
-                          val darkSurface = android.graphics.Color.rgb(26,25,33)
-                          val lightContainer = blend(lightSurface, primary, .12f)
-                          val darkContainer = blend(darkSurface, primary, .32f)
-                          val obj = org.json.JSONObject()
-                          obj.put("primary", hex(primary))
-                          obj.put("on-primary", "#FFFFFF")
-                          obj.put("secondary", hex(secondary))
-                          obj.put("primaryContainer", hex(if ((resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES) darkContainer else lightContainer))
-                          obj.put("on-container", hex(if ((resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES) android.graphics.Color.WHITE else android.graphics.Color.rgb(35,32,42)))
-                          obj.put("container", hex(darkContainer))
-                          obj.put("surface", hex(darkSurface))
-                          obj.put("outline", hex(blend(darkSurface, primary, .24f)))
-                          obj.put("light-primary", hex(blend(android.graphics.Color.WHITE, primary, .72f)))
-                          obj.put("light-container", hex(lightContainer))
-                          obj.put("light-on-primary", "#FFFFFF")
-                          return obj.toString()
-                      }} catch (_: Exception) {{ return "" }}
-                  }}
-                  @JavascriptInterface
-                  fun setBackInterceptEnabled(enabled: Boolean) {{
-                      runOnUiThread {{ backInterceptEnabled = enabled }}
-                  }}
-                  @JavascriptInterface
-                  fun setPanelOpen(open: Boolean) {{
-                      runOnUiThread {{ panelOpen = open }}
-                  }}
+              private fun getWallpaperPalette(): String {{
+                  if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return ""
+                  return try {{
+                      val wm = getSystemService(android.app.WallpaperManager::class.java)
+                      val colors = wm?.getWallpaperColors(android.app.WallpaperManager.FLAG_SYSTEM) ?: return ""
+                      val primary = colors.primaryColor.toArgb()
+                      val secondary = (colors.secondaryColor ?: colors.primaryColor).toArgb()
+                      fun blend(base: Int, overlay: Int, ratio: Float): Int {{
+                          val r = (android.graphics.Color.red(base) * (1-ratio) + android.graphics.Color.red(overlay) * ratio).toInt()
+                          val g = (android.graphics.Color.green(base) * (1-ratio) + android.graphics.Color.green(overlay) * ratio).toInt()
+                          val b = (android.graphics.Color.blue(base) * (1-ratio) + android.graphics.Color.blue(overlay) * ratio).toInt()
+                          return android.graphics.Color.rgb(r,g,b)
+                      }}
+                      fun hex(c: Int) = String.format("#%06X", 0xFFFFFF and c)
+                      val lightSurface = android.graphics.Color.rgb(245,243,248)
+                      val darkSurface = android.graphics.Color.rgb(26,25,33)
+                      val lightContainer = blend(lightSurface, primary, .12f)
+                      val darkContainer = blend(darkSurface, primary, .32f)
+                      val obj = JSONObject()
+                      obj.put("primary", hex(primary))
+                      obj.put("on-primary", "#FFFFFF")
+                      obj.put("secondary", hex(secondary))
+                      obj.put("primaryContainer", hex(if ((resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES) darkContainer else lightContainer))
+                      obj.put("on-container", hex(if ((resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES) android.graphics.Color.WHITE else android.graphics.Color.rgb(35,32,42)))
+                      obj.put("container", hex(darkContainer))
+                      obj.put("surface", hex(darkSurface))
+                      obj.put("outline", hex(blend(darkSurface, primary, .24f)))
+                      obj.put("light-primary", hex(blend(android.graphics.Color.WHITE, primary, .72f)))
+                      obj.put("light-container", hex(lightContainer))
+                      obj.put("light-on-primary", "#FFFFFF")
+                      obj.toString()
+                  }} catch (_: Exception) {{ "" }}
               }}
 
               override fun onWebViewCreate(webView: WebView) {{
                   super.onWebViewCreate(webView)
                   this@MainActivity.webView = webView
                   webView.settings.mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
-                  webView.addJavascriptInterface(AndroidSystemBars(), "AndroidSystemBars")
+                  if (WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {{
+                      WebViewCompat.addWebMessageListener(webView, "MultiPanelNative", setOf("http://tauri.localhost")) {{ _, message, sourceOrigin, isMainFrame, replyProxy ->
+                          if (!isMainFrame || sourceOrigin.toString() != "http://tauri.localhost") return@addWebMessageListener
+                          try {{
+                              val request = JSONObject(message.data ?: return@addWebMessageListener)
+                              when (request.optString("action")) {{
+                                  "setTheme" -> runOnUiThread {{ applyStatusBarTheme(request.optString("theme", "system")) }}
+                                  "setBackInterceptEnabled" -> runOnUiThread {{ backInterceptEnabled = request.optBoolean("enabled", false) }}
+                                  "setPanelOpen" -> runOnUiThread {{ panelOpen = request.optBoolean("open", false) }}
+                                  "getPalette" -> {{
+                                      val response = JSONObject()
+                                      response.put("id", request.optString("id"))
+                                      response.put("palette", getWallpaperPalette())
+                                      replyProxy.postMessage(response.toString())
+                                  }}
+                              }}
+                          }} catch (_: Exception) {{ }}
+                      }}
+                  }}
                   applyStatusBarTheme("system")
               }}
           }}
           """)
-          print(f"Configured native status bar and mixed-content policy in {activity}")
+          print(f"Configured origin-restricted WebMessageListener in {activity}")
           PY
-          grep -q 'MIXED_CONTENT_ALWAYS_ALLOW' "$(find src-tauri/gen/android -name MainActivity.kt -print -quit)"
-
+          grep -q 'androidx.webkit:webkit:1.14.0' src-tauri/gen/android/app/build.gradle* || grep -q 'androidx.webkit:webkit:1.14.0' src-tauri/gen/android/app/build.gradle.kts
+          grep -q 'WebViewFeature.WEB_MESSAGE_LISTENER' "$(find src-tauri/gen/android -name MainActivity.kt -print -quit)"
       - name: Generate application icons
         run: npx tauri icon src-tauri/icons/icon.svg
 
