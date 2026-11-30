@@ -40,5 +40,7 @@ export function validateTemplates(value: unknown, defaults: PanelTemplate[]): Pa
 export function validateQuickTemplateIds(value: unknown, templates: PanelTemplate[], defaultIds: string[]): string[] {
   const validIds = new Set(templates.map(t => t.id))
   const candidate = Array.isArray(value) ? value.filter((id): id is string => typeof id === 'string' && validIds.has(id)) : defaultIds.filter(id => validIds.has(id))
-  return Array.from(new Set(candidate))
+  // Recover defaults if a non-empty imported shortcut list contains no valid IDs.
+  const recovered = Array.isArray(value) && value.length > 0 && candidate.length === 0 ? defaultIds.filter(id => validIds.has(id)) : candidate
+  return Array.from(new Set(recovered))
 }
