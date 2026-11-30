@@ -30,9 +30,11 @@ export function validateTemplates(value: unknown, defaults: PanelTemplate[]): Pa
   const validated = value.filter((item): item is PanelTemplate => {
     if (!item || typeof item !== 'object' || Array.isArray(item)) return false
     const t = item as Partial<PanelTemplate>
+    const id = typeof t.id === 'string' ? t.id.trim() : ''
     const normalizedName = typeof t.name === 'string' ? t.name.trim().toLowerCase() : ''
-    if (typeof t.id !== 'string' || !t.id.trim() || !normalizedName || typeof t.url !== 'string' || !isValidTemplateUrl(t.url) || ids.has(t.id) || names.has(normalizedName)) return false
-    ids.add(t.id); names.add(normalizedName); return true
+    const url = typeof t.url === 'string' ? t.url.trim() : ''
+    if (!id || !normalizedName || !url || !isValidTemplateUrl(url) || ids.has(id) || names.has(normalizedName)) return false
+    ids.add(id); names.add(normalizedName); Object.assign(item, { id, name: normalizedName ? t.name!.trim() : t.name, url }); return true
   })
   // If a non-empty template list is entirely invalid, recover with known-safe defaults.
   return value.length > 0 && validated.length === 0 ? defaults : validated
