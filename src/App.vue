@@ -79,6 +79,7 @@ watch([theme, animationsEnabled, hidePanelToolbar, interceptPanelBack, panelTemp
   root.setAttribute('data-animations', animationsValue ? 'on' : 'off')
   const systemBars = (window as Window & { AndroidSystemBars?: { setTheme: (theme: string) => void } }).AndroidSystemBars
   systemBars?.setTheme(themeValue)
+  applyAndroidPalette()
   const backBridge = (window as Window & { AndroidSystemBars?: { setBackInterceptEnabled?: (enabled: boolean) => void } }).AndroidSystemBars
   backBridge?.setBackInterceptEnabled?.(backValue)
 }, { deep: true, immediate: true })
@@ -97,7 +98,10 @@ function applyAndroidPalette() {
 applyAndroidPalette()
 const systemThemeQuery = window.matchMedia('(prefers-color-scheme: dark)')
 function handleSystemThemeChange() {
-  if (theme.value === 'system') document.documentElement.setAttribute('data-theme', systemThemeQuery.matches ? 'dark' : 'light')
+  if (theme.value === 'system') {
+    document.documentElement.setAttribute('data-theme', systemThemeQuery.matches ? 'dark' : 'light')
+    applyAndroidPalette()
+  }
 }
 systemThemeQuery.addEventListener('change', handleSystemThemeChange)
 function loadSavedProfiles(): Profile[] {
