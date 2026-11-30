@@ -245,6 +245,40 @@ jobs:
                       runOnUiThread {{ applyStatusBarTheme(theme) }}
                   }}
                   @JavascriptInterface
+                  fun getPalette(): String {{
+                      if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return ""
+                      try {{
+                          val wm = getSystemService(android.app.WallpaperManager::class.java)
+                          val colors = wm?.getWallpaperColors(android.app.WallpaperManager.FLAG_SYSTEM) ?: return ""
+                          val primary = colors.primaryColor.toArgb()
+                          val secondary = (colors.secondaryColor ?: colors.primaryColor).toArgb()
+                          fun blend(base: Int, overlay: Int, ratio: Float): Int {{
+                              val r = (android.graphics.Color.red(base) * (1-ratio) + android.graphics.Color.red(overlay) * ratio).toInt()
+                              val g = (android.graphics.Color.green(base) * (1-ratio) + android.graphics.Color.green(overlay) * ratio).toInt()
+                              val b = (android.graphics.Color.blue(base) * (1-ratio) + android.graphics.Color.blue(overlay) * ratio).toInt()
+                              return android.graphics.Color.rgb(r,g,b)
+                          }}
+                          fun hex(c: Int) = String.format("#%06X", 0xFFFFFF and c)
+                          val lightSurface = android.graphics.Color.rgb(245,243,248)
+                          val darkSurface = android.graphics.Color.rgb(26,25,33)
+                          val lightContainer = blend(lightSurface, primary, .12f)
+                          val darkContainer = blend(darkSurface, primary, .32f)
+                          val obj = org.json.JSONObject()
+                          obj.put("primary", hex(primary))
+                          obj.put("on-primary", "#FFFFFF")
+                          obj.put("secondary", hex(secondary))
+                          obj.put("primaryContainer", hex(if ((resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES) darkContainer else lightContainer))
+                          obj.put("on-container", hex(if ((resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES) android.graphics.Color.WHITE else android.graphics.Color.rgb(35,32,42)))
+                          obj.put("container", hex(darkContainer))
+                          obj.put("surface", hex(darkSurface))
+                          obj.put("outline", hex(blend(darkSurface, primary, .24f)))
+                          obj.put("light-primary", hex(blend(android.graphics.Color.WHITE, primary, .72f)))
+                          obj.put("light-container", hex(lightContainer))
+                          obj.put("light-on-primary", "#FFFFFF")
+                          return obj.toString()
+                      }} catch (_: Exception) {{ return "" }}
+                  }}
+                  @JavascriptInterface
                   fun setBackInterceptEnabled(enabled: Boolean) {{
                       runOnUiThread {{ backInterceptEnabled = enabled }}
                   }}
