@@ -173,10 +173,11 @@ const pendingDeviceGroupId = ref<string | null>(null)
 
 const draggedDashboardId = ref<number | null>(null)
 const suppressDashboardClick = ref(false)
-function dragDashboardStart(id:number, event:DragEvent) { draggedDashboardId.value=id; suppressDashboardClick.value=true; if(event.dataTransfer) { event.dataTransfer.effectAllowed='move'; event.dataTransfer.setData('text/plain',String(id)) } }
+let dashboardClickResetTimer: number | undefined
+function dragDashboardStart(id:number, event:DragEvent) { if (dashboardClickResetTimer !== undefined) window.clearTimeout(dashboardClickResetTimer); dashboardClickResetTimer=undefined; draggedDashboardId.value=id; suppressDashboardClick.value=true; if(event.dataTransfer) { event.dataTransfer.effectAllowed='move'; event.dataTransfer.setData('text/plain',String(id)) } }
 function dragDashboardOver(event:DragEvent) { event.preventDefault(); if(event.dataTransfer) event.dataTransfer.dropEffect='move' }
 function dropDashboard(target:Profile, event:DragEvent) { event.preventDefault(); const sourceId=draggedDashboardId.value ?? Number(event.dataTransfer?.getData('text/plain')); draggedDashboardId.value=null; if(!sourceId || sourceId===target.id) return; const group=profiles.value.filter(p=>deviceKey(p)===deviceKey(target)); const from=group.findIndex(p=>p.id===sourceId), to=group.findIndex(p=>p.id===target.id); if(from<0||to<0) return; const reordered=[...group]; const [moving]=reordered.splice(from,1); reordered.splice(to,0,moving); let i=0; profiles.value=profiles.value.map(p=>deviceKey(p)===deviceKey(target)?reordered[i++]:p) }
-function endDashboardDrag() { draggedDashboardId.value=null; window.setTimeout(()=>{ suppressDashboardClick.value=false }, 250) }
+function endDashboardDrag() { draggedDashboardId.value=null; if (dashboardClickResetTimer !== undefined) window.clearTimeout(dashboardClickResetTimer); dashboardClickResetTimer=window.setTimeout(()=>{ suppressDashboardClick.value=false; dashboardClickResetTimer=undefined }, 250) }
 function openDashboardFromTile(profile: Profile) { if(suppressDashboardClick.value) { suppressDashboardClick.value=false; return }; openDashboard(profile) }
 
 function toggleDevice(groupKey: string) { expandedDevices.value = expandedDevices.value.includes(groupKey) ? expandedDevices.value.filter(x => x !== groupKey) : [...expandedDevices.value, groupKey] }
@@ -343,6 +344,7 @@ onUnmounted(() => {
   window.removeEventListener('android-back', handleAndroidBack)
   document.body.style.overflow = ''
   document.body.style.touchAction = ''
+  if (dashboardClickResetTimer !== undefined) window.clearTimeout(dashboardClickResetTimer)
 })
 </script>
 
