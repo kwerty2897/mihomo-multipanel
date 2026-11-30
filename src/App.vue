@@ -347,6 +347,7 @@ function removeProfile(id: number) {
 
 function handleAndroidBack() {
   if (showAbout.value) { showAbout.value = false; return }
+  if (showQuickSettings.value) { showQuickSettings.value = false; return }
   if (showTemplateSettings.value) { showTemplateSettings.value = false; return }
   if (showDeviceEdit.value) { showDeviceEdit.value = false; return }
   if (showSettings.value) {
