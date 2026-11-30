@@ -1,0 +1,42 @@
+export type Profile = { id: number; name: string; deviceName?: string; deviceGroupId?: string; controller: string; panelUrl: string; panelTemplateId?: string; host?: string; port?: string; secret?: string; mihomoUrl?: string }
+export type PanelTemplate = { id: string; name: string; url: string }
+
+export function normalizeUrl(value: string) {
+  const v = value.trim()
+  if (!v) return ''
+  try { const u = new URL(v.includes('://') ? v : 'http://' + v); if (!['http:', 'https:'].includes(u.protocol)) return ''; return u.toString().replace(/\/$/, '') } catch { return '' }
+}
+export function isValidProfile(item: unknown): item is Profile {
+  if (!item || typeof item !== 'object' || Array.isArray(item)) return false
+  const p = item as Partial<Profile>
+  if (!Number.isSafeInteger(p.id) || typeof p.name !== 'string' || typeof p.controller !== 'string' || typeof p.panelUrl !== 'string') return false
+  if (!normalizeUrl(p.controller) || !normalizeUrl(p.panelUrl)) return false
+  if (p.deviceGroupId !== undefined && typeof p.deviceGroupId !== 'string') return false
+  if (p.deviceName !== undefined && typeof p.deviceName !== 'string') return false
+  if (p.panelTemplateId !== undefined && typeof p.panelTemplateId !== 'string') return false
+  if (p.host !== undefined && typeof p.host !== 'string') return false
+  if (p.port !== undefined && typeof p.port !== 'string') return false
+  if (p.secret !== undefined && typeof p.secret !== 'string') return false
+  if (p.mihomoUrl !== undefined && (typeof p.mihomoUrl !== 'string' || (p.mihomoUrl.trim() !== '' && !normalizeUrl(p.mihomoUrl)))) return false
+  return true
+}
+export function isValidTemplateUrl(value: string) {
+  const sample = value.trim().replace(/%host/g, '192.0.2.1').replace(/%port/g, '9090').replace(/%secret/g, 'sample-secret')
+  try { const u = new URL(sample); return ['http:', 'https:'].includes(u.protocol) && !!u.hostname } catch { return false }
+}
+export function validateTemplates(value: unknown, defaults: PanelTemplate[]): PanelTemplate[] {
+  if (!Array.isArray(value)) return defaults
+  const ids = new Set<string>(), names = new Set<string>()
+  return value.filter((item): item is PanelTemplate => {
+    if (!item || typeof item !== 'object' || Array.isArray(item)) return false
+    const t = item as Partial<PanelTemplate>
+    const normalizedName = typeof t.name === 'string' ? t.name.trim().toLowerCase() : ''
+    if (typeof t.id !== 'string' || !t.id.trim() || !normalizedName || typeof t.url !== 'string' || !isValidTemplateUrl(t.url) || ids.has(t.id) || names.has(normalizedName)) return false
+    ids.add(t.id); names.add(normalizedName); return true
+  })
+}
+export function validateQuickTemplateIds(value: unknown, templates: PanelTemplate[], defaultIds: string[]): string[] {
+  const validIds = new Set(templates.map(t => t.id))
+  const candidate = Array.isArray(value) ? value.filter((id): id is string => typeof id === 'string' && validIds.has(id)) : defaultIds.filter(id => validIds.has(id))
+  return Array.from(new Set(candidate))
+}
