@@ -27,15 +27,19 @@ export function isValidTemplateUrl(value: string) {
 export function validateTemplates(value: unknown, defaults: PanelTemplate[]): PanelTemplate[] {
   if (!Array.isArray(value)) return defaults
   const ids = new Set<string>(), names = new Set<string>()
-  const validated = value.filter((item): item is PanelTemplate => {
-    if (!item || typeof item !== 'object' || Array.isArray(item)) return false
+  const validated: PanelTemplate[] = []
+  for (const item of value) {
+    if (!item || typeof item !== 'object' || Array.isArray(item)) continue
     const t = item as Partial<PanelTemplate>
     const id = typeof t.id === 'string' ? t.id.trim() : ''
-    const normalizedName = typeof t.name === 'string' ? t.name.trim().toLowerCase() : ''
+    const name = typeof t.name === 'string' ? t.name.trim() : ''
     const url = typeof t.url === 'string' ? t.url.trim() : ''
-    if (!id || !normalizedName || !url || !isValidTemplateUrl(url) || ids.has(id) || names.has(normalizedName)) return false
-    ids.add(id); names.add(normalizedName); Object.assign(item, { id, name: normalizedName ? t.name!.trim() : t.name, url }); return true
-  })
+    const normalizedName = name.toLowerCase()
+    if (!id || !name || !url || !isValidTemplateUrl(url) || ids.has(id) || names.has(normalizedName)) continue
+    ids.add(id)
+    names.add(normalizedName)
+    validated.push({ id, name, url })
+  }
   // If a non-empty template list is entirely invalid, recover with known-safe defaults.
   return value.length > 0 && validated.length === 0 ? defaults : validated
 }
