@@ -77,23 +77,45 @@ watch([theme, animationsEnabled, hidePanelToolbar, interceptPanelBack, panelTemp
   const root = document.documentElement
   root.setAttribute('data-theme', themeValue === 'system' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : themeValue)
   root.setAttribute('data-animations', animationsValue ? 'on' : 'off')
-  const systemBars = (window as Window & { AndroidSystemBars?: { setTheme: (theme: string) => void } }).AndroidSystemBars
-  systemBars?.setTheme(themeValue)
+  nativeBridge.send({ action: 'setTheme', theme: themeValue })
   applyAndroidPalette()
-  const backBridge = (window as Window & { AndroidSystemBars?: { setBackInterceptEnabled?: (enabled: boolean) => void } }).AndroidSystemBars
-  backBridge?.setBackInterceptEnabled?.(backValue)
+  nativeBridge.send({ action: 'setBackInterceptEnabled', enabled: backValue })
 }, { deep: true, immediate: true })
-function applyAndroidPalette() {
-  try {
-    const bridge = (window as Window & { AndroidSystemBars?: { getPalette?: () => string } }).AndroidSystemBars
-    const raw = bridge?.getPalette?.()
-    if (!raw) return
-    const palette = JSON.parse(raw) as Record<string, string>
-    for (const [key, value] of Object.entries(palette)) {
-      if (/^#[0-9A-Fa-f]{6,8}$/.test(value)) document.documentElement.style.setProperty('--monet-' + key, value)
+const nativeBridge = (() => {
+  const bridge = (window as Window & { MultiPanelNative?: { postMessage: (message: string) => void; addEventListener?: (type: string, listener: (event: MessageEvent) => void) => void } }).MultiPanelNative
+  const pending = new Map<string, (palette: string) => void>()
+  bridge?.addEventListener?.('message', event => {
+    try {
+      const response = JSON.parse(String(event.data)) as { id?: string; palette?: string }
+      if (response.id && pending.has(response.id)) {
+        pending.get(response.id)?.(response.palette || '')
+        pending.delete(response.id)
+      }
+    } catch { /* ignore malformed native responses */ }
+  })
+  return {
+    send(message: Record<string, unknown>) {
+      try { bridge?.postMessage(JSON.stringify(message)) } catch { /* native bridge unavailable */ }
+    },
+    getPalette(callback: (raw: string) => void) {
+      if (!bridge) return
+      const id = 'palette-' + Date.now() + '-' + Math.random().toString(36).slice(2)
+      pending.set(id, callback)
+      this.send({ action: 'getPalette', id })
     }
-    document.documentElement.setAttribute('data-monet', 'on')
-  } catch { /* unavailable on older Android versions */ }
+  }
+})()
+function applyAndroidPalette() {
+  nativeBridge.getPalette(raw => {
+    try {
+      if (!raw) return
+      const palette = JSON.parse(raw) as Record<string, string>
+      for (const [key, value] of Object.entries(palette)) {
+        if (/^#[0-9A-Fa-f]{6,8}$/.test(value)) document.documentElement.style.setProperty('--monet-' + key, value)
+      }
+      document.documentElement.setAttribute('data-monet', 'on')
+    } catch { /* unavailable on older Android versions */ }
+  })
 }
 applyAndroidPalette()
 const systemThemeQuery = window.matchMedia('(prefers-color-scheme: dark)')
@@ -342,8 +364,7 @@ function handleAndroidBack() {
 }
 // Inform the native Android activity of panel state; native Back is routed to the app handler.
 watch(panelOpen, open => {
-  const bridge = (window as Window & { AndroidSystemBars?: { setPanelOpen?: (open: boolean) => void } }).AndroidSystemBars
-  bridge?.setPanelOpen?.(open)
+  nativeBridge.send({ action: 'setPanelOpen', open })
 })
 onMounted(() => {
   window.addEventListener('android-back', handleAndroidBack)
