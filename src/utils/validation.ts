@@ -7,7 +7,7 @@ export function normalizeUrl(value: string) {
   try { const u = new URL(v.includes('://') ? v : 'http://' + v); if (!['http:', 'https:'].includes(u.protocol)) return ''; if (u.pathname === '/' && !u.search && !u.hash) return u.origin; return u.toString() } catch { return '' }
 }
 function isCredentialFreeUrl(value: string) {
-  try { const u = new URL(normalizeUrl(value)); return !!u.hostname && !u.username && !u.password } catch { return false }
+  try { const raw = value.trim(); const u = new URL(raw.includes('://') ? raw : 'http://' + raw); return ['http:', 'https:'].includes(u.protocol) && !!u.hostname && !u.username && !u.password } catch { return false }
 }
 export function isValidProfile(item: unknown): item is Profile {
   if (!item || typeof item !== 'object' || Array.isArray(item)) return false
