@@ -6,7 +6,10 @@ export function normalizeUrl(value: string) {
   if (!v) return ''
   try { const u = new URL(v.includes('://') ? v : 'http://' + v); if (!['http:', 'https:'].includes(u.protocol)) return ''; if (u.pathname === '/' && !u.search && !u.hash) return u.origin; return u.toString() } catch { return '' }
 }
-function isCredentialFreeUrl(value: string) {\n  try { const u = new URL(normalizeUrl(value)); return !!u.hostname && !u.username && !u.password } catch { return false }\n}\nexport function isValidProfile(item: unknown): item is Profile {
+function isCredentialFreeUrl(value: string) {
+  try { const u = new URL(normalizeUrl(value)); return !!u.hostname && !u.username && !u.password } catch { return false }
+}
+export function isValidProfile(item: unknown): item is Profile {
   if (!item || typeof item !== 'object' || Array.isArray(item)) return false
   const p = item as Partial<Profile>
   if (!Number.isSafeInteger(p.id) || (p.id as number) <= 0 || typeof p.name !== 'string' || typeof p.controller !== 'string' || typeof p.panelUrl !== 'string') return false
