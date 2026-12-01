@@ -333,6 +333,9 @@ function editTemplate(t: PanelTemplate) { editingTemplateId.value = t.id; templa
 function resetTemplatesToDefaults() {
   if (!window.confirm('Replace all current dashboard templates with the defaults? Custom templates will be removed.')) return
   panelTemplates.value = [...DEFAULT_TEMPLATES]
+  quickTemplateIds.value = quickTemplateIds.value.filter(id => DEFAULT_TEMPLATES.some(t => t.id === id))
+  quickTemplateToAdd.value = ''
+  selectedTemplateId.value = DEFAULT_TEMPLATES[0]?.id || ''
   editingTemplateId.value = ''
   templateName.value = ''
   templateUrl.value = ''
