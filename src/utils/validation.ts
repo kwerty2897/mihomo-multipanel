@@ -4,7 +4,7 @@ export type PanelTemplate = { id: string; name: string; url: string }
 export function normalizeUrl(value: string) {
   const v = value.trim()
   if (!v) return ''
-  try { const u = new URL(v.includes('://') ? v : 'http://' + v); if (!['http:', 'https:'].includes(u.protocol)) return ''; if (u.pathname === '/' && !u.search && !u.hash) return u.origin; return u.toString() } catch { return '' }
+  try { const u = new URL(v.includes('://') ? v : 'http://' + v); if (!['http:', 'https:'].includes(u.protocol) || u.username || u.password) return ''; if (u.pathname === '/' && !u.search && !u.hash) return u.origin; return u.toString() } catch { return '' }
 }
 function isCredentialFreeUrl(value: string) {
   try { const raw = value.trim(); const u = new URL(raw.includes('://') ? raw : 'http://' + raw); return ['http:', 'https:'].includes(u.protocol) && !!u.hostname && !u.username && !u.password } catch { return false }
