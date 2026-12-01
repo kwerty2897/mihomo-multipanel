@@ -101,6 +101,8 @@ const nativeBridge = (() => {
       if (!bridge) return
       const id = 'palette-' + Date.now() + '-' + Math.random().toString(36).slice(2)
       pending.set(id, callback)
+      // Bound pending requests if the native bridge never responds.
+      window.setTimeout(() => { pending.delete(id) }, 10000)
       this.send({ action: 'getPalette', id })
     }
   }
