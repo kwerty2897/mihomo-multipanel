@@ -187,6 +187,7 @@ function safeDisplayUrl(value: string) {
 function renderTemplate(template: string) { return template.replace(/%host/g, encodeURIComponent(host.value.trim())).replace(/%port/g, encodeURIComponent(port.value.trim())).replace(/%secret/g, encodeURIComponent(secret.value)) }
 function controllerFromFields() { const raw = host.value.trim().replace(/^https?:\/\//, '').trim(); const pt = port.value.trim(); if (!raw || /[\s/?#@]/.test(raw) || !/^\d{1,5}$/.test(pt) || Number(pt) < 1 || Number(pt) > 65535) return ''; const address = raw.includes(':') && !raw.startsWith('[') ? '[' + raw + ']' : raw; try { const u = new URL('http://' + address + ':' + pt); if (!u.hostname || u.pathname !== '/' || u.search || u.hash) return ''; return u.origin } catch { return '' } }
 const current = computed(() => profiles.value.find(p => p.id === activeId.value) ?? null)
+const directHttpBlocked = computed(() => !!current.value && /^http:\/\//i.test(current.value.panelUrl) && current.value.allowInsecureHttp !== true)
 const deviceKey = (p: Profile) => p.deviceGroupId || p.controller
 const devices = computed(() => { const groups = new Map<string, Profile[]>(); for (const p of profiles.value) { const key = deviceKey(p); if (!groups.has(key)) groups.set(key, []); groups.get(key)!.push(p) } return Array.from(groups.entries()).map(([groupKey, dashboards]) => ({ groupKey, controller: dashboards[0]?.controller || groupKey, name: dashboards[0]?.deviceName || dashboards[0]?.name || dashboards[0]?.controller || groupKey, dashboards })) })
 const deviceSearch = ref('')
@@ -398,7 +399,7 @@ onUnmounted(() => {
         <button class="panel-toolbar-button" aria-label="Reload panel" @click="reloadPanel">↻</button>
       </header>
       <div v-if="panelLoading" class="panel-loading" :class="{ toolbarHidden: hidePanelToolbar }">Loading dashboard…</div>
-      <iframe :key="current.id" class="panel-frame" :src="current.panelUrl" :title="current.name + ' dashboard'" allow="clipboard-write; fullscreen" allowfullscreen @load="finishPanelLoading"></iframe>
+      <div v-if="directHttpBlocked" class="panel-loading panel-http-warning" :class="{ toolbarHidden: hidePanelToolbar }">This dashboard uses HTTP. Enable Allow insecure HTTP in this connection settings to open it.</div><iframe v-else :key="current.id" class="panel-frame" :src="current.panelUrl" :title="current.name + ' dashboard'" allow="clipboard-write; fullscreen" allowfullscreen @load="finishPanelLoading"></iframe>
     </section>
     <template v-else>
     <section id="overview" class="hero">
