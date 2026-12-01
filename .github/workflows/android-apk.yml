@@ -234,7 +234,7 @@ jobs:
               private var panelOpen = false
 
               override fun onBackPressed() {{
-                  if (panelOpen) {{
+                  if (backInterceptEnabled && panelOpen) {{
                       webView?.evaluateJavascript("window.dispatchEvent(new Event('android-back'))", null)
                       return
                   }}
@@ -295,8 +295,8 @@ jobs:
                   this@MainActivity.webView = webView
                   webView.settings.mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
                   if (WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {{
-                      WebViewCompat.addWebMessageListener(webView, "MultiPanelNative", setOf("https://tauri.localhost")) {{ _, message, sourceOrigin, isMainFrame, replyProxy ->
-                          if (!isMainFrame || sourceOrigin.toString() != "https://tauri.localhost") return@addWebMessageListener
+                      WebViewCompat.addWebMessageListener(webView, "MultiPanelNative", setOf("http://tauri.localhost")) {{ _, message, sourceOrigin, isMainFrame, replyProxy ->
+                          if (!isMainFrame || sourceOrigin.toString() != "http://tauri.localhost") return@addWebMessageListener
                           try {{
                               val request = JSONObject(message.data ?: return@addWebMessageListener)
                               when (request.optString("action")) {{
