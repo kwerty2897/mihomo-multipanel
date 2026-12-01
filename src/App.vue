@@ -72,15 +72,6 @@ const importMessage = ref('')
 const profileStorageWarning = ref('')
 const settingsStorageWarning = ref(settingsStorageBlocked.value ? 'Stored settings could not be read. They will not be overwritten automatically; import a backup.' : '')
 const profileStorageBlocked = ref(false)
-watch([theme, animationsEnabled, hidePanelToolbar, interceptPanelBack, panelTemplates, quickTemplateIds], ([themeValue, animationsValue, toolbarValue, backValue, templatesValue]) => {
-  if (!settingsStorageBlocked.value) { try { localStorage.setItem(SETTINGS_KEY, JSON.stringify({ theme: themeValue, animations: animationsValue, hidePanelToolbar: toolbarValue, interceptPanelBack: backValue, panelTemplates: templatesValue, quickTemplateIds: quickTemplateIds.value })); settingsStorageWarning.value = '' } catch { settingsStorageWarning.value = 'Settings could not be saved locally. Storage may be full or unavailable.' } }
-  const root = document.documentElement
-  root.setAttribute('data-theme', themeValue === 'system' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : themeValue)
-  root.setAttribute('data-animations', animationsValue ? 'on' : 'off')
-  nativeBridge.send({ action: 'setTheme', theme: themeValue })
-  applyAndroidPalette()
-  nativeBridge.send({ action: 'setBackInterceptEnabled', enabled: backValue })
-}, { deep: true, immediate: true })
 const nativeBridge = (() => {
   const bridge = (window as Window & { MultiPanelNative?: { postMessage: (message: string) => void; onmessage?: ((event: MessageEvent) => void) | null } }).MultiPanelNative
   const pending = new Map<string, (palette: string) => void>()
@@ -107,6 +98,16 @@ const nativeBridge = (() => {
     }
   }
 })()
+
+watch([theme, animationsEnabled, hidePanelToolbar, interceptPanelBack, panelTemplates, quickTemplateIds], ([themeValue, animationsValue, toolbarValue, backValue, templatesValue]) => {
+  if (!settingsStorageBlocked.value) { try { localStorage.setItem(SETTINGS_KEY, JSON.stringify({ theme: themeValue, animations: animationsValue, hidePanelToolbar: toolbarValue, interceptPanelBack: backValue, panelTemplates: templatesValue, quickTemplateIds: quickTemplateIds.value })); settingsStorageWarning.value = '' } catch { settingsStorageWarning.value = 'Settings could not be saved locally. Storage may be full or unavailable.' } }
+  const root = document.documentElement
+  root.setAttribute('data-theme', themeValue === 'system' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : themeValue)
+  root.setAttribute('data-animations', animationsValue ? 'on' : 'off')
+  nativeBridge.send({ action: 'setTheme', theme: themeValue })
+  applyAndroidPalette()
+  nativeBridge.send({ action: 'setBackInterceptEnabled', enabled: backValue })
+}, { deep: true, immediate: true })
 function applyAndroidPalette() {
   nativeBridge.getPalette(raw => {
     try {
