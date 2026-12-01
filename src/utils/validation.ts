@@ -6,18 +6,18 @@ export function normalizeUrl(value: string) {
   if (!v) return ''
   try { const u = new URL(v.includes('://') ? v : 'http://' + v); if (!['http:', 'https:'].includes(u.protocol)) return ''; if (u.pathname === '/' && !u.search && !u.hash) return u.origin; return u.toString() } catch { return '' }
 }
-export function isValidProfile(item: unknown): item is Profile {
+function isCredentialFreeUrl(value: string) {\n  try { const u = new URL(normalizeUrl(value)); return !!u.hostname && !u.username && !u.password } catch { return false }\n}\nexport function isValidProfile(item: unknown): item is Profile {
   if (!item || typeof item !== 'object' || Array.isArray(item)) return false
   const p = item as Partial<Profile>
   if (!Number.isSafeInteger(p.id) || (p.id as number) <= 0 || typeof p.name !== 'string' || typeof p.controller !== 'string' || typeof p.panelUrl !== 'string') return false
-  if (!normalizeUrl(p.controller) || !normalizeUrl(p.panelUrl)) return false
+  if (!isCredentialFreeUrl(p.controller) || !isCredentialFreeUrl(p.panelUrl)) return false
   if (p.deviceGroupId !== undefined && typeof p.deviceGroupId !== 'string') return false
   if (p.deviceName !== undefined && typeof p.deviceName !== 'string') return false
   if (p.panelTemplateId !== undefined && typeof p.panelTemplateId !== 'string') return false
   if (p.host !== undefined && typeof p.host !== 'string') return false
   if (p.port !== undefined && typeof p.port !== 'string') return false
   if (p.secret !== undefined && typeof p.secret !== 'string') return false
-  if (p.mihomoUrl !== undefined && (typeof p.mihomoUrl !== 'string' || (p.mihomoUrl.trim() !== '' && !normalizeUrl(p.mihomoUrl)))) return false
+  if (p.mihomoUrl !== undefined && (typeof p.mihomoUrl !== 'string' || (p.mihomoUrl.trim() !== '' && !isCredentialFreeUrl(p.mihomoUrl)))) return false
   return true
 }
 export function isValidTemplateUrl(value: string) {
