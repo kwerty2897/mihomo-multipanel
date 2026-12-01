@@ -165,7 +165,7 @@ const editSaveDisabled = computed(() => selectedTemplate.value ? !controllerFrom
 const addSaveDisabled = computed(() => selectedTemplate.value ? !controllerFromFields() : !normalizeUrl(manualPanelUrl.value))
 function safeDisplayUrl(value: string) {
   const sensitiveKey = /secret|token|password|api[_-]?key|auth|credential|access[_-]?key/i
-  const maskQuery = (query: string) => query.replace(/([?&#;](?:secret|token|password|api[_-]?key|auth|credential|access[_-]?key)=)[^&#;]*/gi, '$1••••••')
+  const maskQuery = (query: string) => query.replace(/([?&#;][^=&#;]*(?:secret|token|password|api[_-]?key|auth|credential|access[_-]?key)[^=&#;]*=)[^&#;]*/gi, '$1••••••')
   try {
     const url = new URL(value)
     if (url.username || url.password) { url.username = '••••'; url.password = '••••' }
