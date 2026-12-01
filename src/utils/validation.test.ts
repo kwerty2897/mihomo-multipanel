@@ -6,6 +6,8 @@ describe('URL validation', () => {
   it('normalizes bare controller addresses and rejects unsafe protocols', () => {
     expect(normalizeUrl('127.0.0.1:9090')).toBe('http://127.0.0.1:9090')
     expect(normalizeUrl('javascript:alert(1)')).toBe('')
+    expect(normalizeUrl('https://user:pass@controller.example')).toBe('')
+    expect(normalizeUrl('http://user@127.0.0.1:9090')).toBe('')
     expect(normalizeUrl('')).toBe('')
   })
   it('validates dashboard templates with placeholders', () => {
