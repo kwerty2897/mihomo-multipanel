@@ -12,6 +12,7 @@ describe('URL validation', () => {
     expect(isValidTemplateUrl('https://panel.example/?host=%host&port=%port&secret=%secret')).toBe(true)
     expect(isValidTemplateUrl('javascript:alert(1)')).toBe(false)
     expect(isValidTemplateUrl('not a url')).toBe(false)
+    expect(isValidTemplateUrl('https://user:pass@panel.example')).toBe(false)
   })
 })
 describe('profile validation', () => {
