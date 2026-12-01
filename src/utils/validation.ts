@@ -1,4 +1,4 @@
-export type Profile = { id: number; name: string; deviceName?: string; deviceGroupId?: string; controller: string; panelUrl: string; panelTemplateId?: string; host?: string; port?: string; secret?: string; mihomoUrl?: string }
+export type Profile = { id: number; name: string; deviceName?: string; deviceGroupId?: string; controller: string; panelUrl: string; panelTemplateId?: string; host?: string; port?: string; secret?: string; mihomoUrl?: string; allowInsecureHttp?: boolean }
 export type PanelTemplate = { id: string; name: string; url: string }
 
 export function normalizeUrl(value: string) {
@@ -21,6 +21,7 @@ export function isValidProfile(item: unknown): item is Profile {
   if (p.port !== undefined && typeof p.port !== 'string') return false
   if (p.secret !== undefined && typeof p.secret !== 'string') return false
   if (p.mihomoUrl !== undefined && (typeof p.mihomoUrl !== 'string' || (p.mihomoUrl.trim() !== '' && !isCredentialFreeUrl(p.mihomoUrl)))) return false
+  if (p.allowInsecureHttp !== undefined && typeof p.allowInsecureHttp !== 'boolean') return false
   return true
 }
 export function isValidTemplateUrl(value: string) {
