@@ -20,7 +20,7 @@ describe('profile validation', () => {
     const valid = { id: 1, name: 'Panel', controller: '127.0.0.1:9090', panelUrl: 'https://panel.example' }
     expect(isValidProfile(valid)).toBe(true)
     expect(isValidProfile({ ...valid, id: 0 })).toBe(false)
-    expect(isValidProfile({ ...valid, mihomoUrl: 'javascript:alert(1)' })).toBe(false)
+    expect(isValidProfile({ ...valid, mihomoUrl: 'javascript:alert(1)' })).toBe(false)\n    expect(isValidProfile({ ...valid, panelUrl: 'https://user:pass@panel.example' })).toBe(false)\n    expect(isValidProfile({ ...valid, controller: 'https://user:pass@controller.example' })).toBe(false)\n    expect(isValidProfile({ ...valid, mihomoUrl: 'https://user:pass@controller.example' })).toBe(false)
     expect(isValidProfile(null)).toBe(false)
   })
 })
