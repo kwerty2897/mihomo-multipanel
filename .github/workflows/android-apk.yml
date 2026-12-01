@@ -234,7 +234,7 @@ jobs:
               private var panelOpen = false
 
               override fun onBackPressed() {{
-                  if (backInterceptEnabled && panelOpen) {{
+                  if (panelOpen) {{
                       webView?.evaluateJavascript("window.dispatchEvent(new Event('android-back'))", null)
                       return
                   }}
