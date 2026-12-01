@@ -22,7 +22,7 @@ export function isValidProfile(item: unknown): item is Profile {
 }
 export function isValidTemplateUrl(value: string) {
   const sample = value.trim().replace(/%host/g, '192.0.2.1').replace(/%port/g, '9090').replace(/%secret/g, 'sample-secret')
-  try { const u = new URL(sample); return ['http:', 'https:'].includes(u.protocol) && !!u.hostname } catch { return false }
+  try { const u = new URL(sample); return ['http:', 'https:'].includes(u.protocol) && !!u.hostname && !u.username && !u.password } catch { return false }
 }
 export function validateTemplates(value: unknown, defaults: PanelTemplate[]): PanelTemplate[] {
   if (!Array.isArray(value)) return defaults
