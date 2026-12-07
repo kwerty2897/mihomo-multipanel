@@ -400,20 +400,145 @@ onUnmounted(() => {
         <button class="panel-toolbar-button" aria-label="Reload panel" @click="reloadPanel">↻</button>
       </header>
       <div v-if="panelLoading" class="panel-loading" :class="{ toolbarHidden: hidePanelToolbar }">Loading dashboard…</div>
-      <div v-if="directHttpBlocked" class="panel-loading panel-http-warning" :class="{ toolbarHidden: hidePanelToolbar }">HTTP dashboards are supported.</div><iframe v-else :key="current.id" class="panel-frame" :src="current.panelUrl" :title="current.name + ' dashboard'" allow="clipboard-write; fullscreen" allowfullscreen @load="finishPanelLoading"></iframe>
+      <div v-if="directHttpBlocked" class="panel-loading panel-http-warning" :class="{ toolbarHidden: hidePanelToolbar }">This dashboard uses HTTP. Enable Allow insecure HTTP in this connection settings to open it.</div><iframe v-else :key="current.id" class="panel-frame" :src="current.panelUrl" :title="current.name + ' dashboard'" allow="clipboard-write; fullscreen" allowfullscreen @load="finishPanelLoading"></iframe>
     </section>
     <template v-else>
     <section id="overview" class="hero">
       <div class="hero-top"><h1><em>{{ greeting }}</em></h1><button class="settings-button" aria-label="Settings" title="Settings" @click="showSettings = true">⚙</button></div>
     </section>
     <section id="connections" class="connection card device-hub">
-      <div class="modal-actions"><button class="secondary" @click="showEdit = false">Cancel</button><button @click="saveEdit" :disabled="editSaveDisabled">Save</button><button class="secondary" @click="removeProfile(editingId!); showEdit = false">Delete</button></div>
+      <div class="section-heading"><div><span class="eyebrow">DEVICES</span><h2>Your devices</h2></div></div>
+      <div v-if="showDeviceSearch" class="device-search"><span class="device-search-icon">⌕</span><input v-model="deviceSearch" type="search" aria-label="Search devices and dashboards" placeholder="Search devices or dashboards"/><button v-if="deviceSearch" type="button" aria-label="Clear search" @click="deviceSearch = ''">×</button></div>
+      <div v-if="devices.length && deviceSearch && !filteredDevices.length" class="search-empty"><strong>No matches</strong><span>Try another device or dashboard name.</span></div>
+      <div v-if="devices.length" class="device-list">
+        <article v-for="device in filteredDevices" :key="device.groupKey" class="device-card">
+          <div class="device-heading-row"><button class="device-heading" type="button" :aria-expanded="expandedDevices.includes(device.groupKey)" @click="toggleDevice(device.groupKey)"><div class="device-copy"><strong>{{ device.name }}</strong><span>{{ safeDisplayUrl(device.controller) }}</span><small>{{ device.dashboards.length }} dashboard{{ device.dashboards.length === 1 ? "" : "s" }}</small></div><span class="device-chevron"><svg viewBox="0 0 24 24" aria-hidden="true" :class="{ expanded: expandedDevices.includes(device.groupKey) }"><path d="m9 18 6-6-6-6"/></svg></span></button><div class="device-actions"><button type="button" aria-label="Rename device" title="Rename device" @click="prepareEditDevice(device)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/></svg></button><button type="button" aria-label="Delete device" title="Delete device" @click="deleteDevice(device.groupKey)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2m-11 0 1 14h12l1-14M10 10v6m4-6v6"/></svg></button></div></div>
+          <Transition name="device-expand">
+          <div v-if="expandedDevices.includes(device.groupKey)" class="device-dashboards">
+            <div class="dashboard-grid" :class="'dashboard-count-' + device.dashboards.length">
+              <button v-for="dashboard in device.dashboards" :key="dashboard.id" :class="{ dragging: draggedDashboardId === dashboard.id }" class="dashboard-tile" type="button" draggable="true" :aria-label="'Open ' + dashboard.name + ' dashboard'" @dragstart="dragDashboardStart(dashboard.id, $event)" @dragover="dragDashboardOver" @drop="dropDashboard(dashboard, $event)" @dragend="endDashboardDrag" @click="openDashboardFromTile(dashboard)"><span class="tile-open-indicator"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></span><strong>{{ dashboard.name }}</strong><span class="tile-url">{{ safeDisplayUrl(dashboard.panelUrl) }}</span></button>
+            </div>
+            <button class="dashboard-tile add-dashboard-tile" type="button" @click="prepareAddDashboard(device)"><span class="tile-icon">＋</span><strong>Add dashboard</strong><span class="tile-url">Add another panel to this device</span></button>
+          </div>
+          </Transition>
+        </article>
+      </div>
+      <div v-else class="empty-state"><div class="empty-state-icon"><span>◇</span><span>⌁</span><span>▦</span></div><h3>Nothing connected yet</h3><p>Add your first Mihomo device to keep its dashboards together in one place.</p><button class="add-button empty-add-button" @click="prepareAddDevice"><span class="plus">＋</span> Add your first device</button></div>
+      <button v-if="devices.length" class="add-button" @click="prepareAddDevice"><span class="plus">＋</span> Add device</button>
+    </section>    <footer>EARLY PROTOTYPE</footer>
+    </template>
+
+    <Transition name="settings-exit">
+    <div v-if="showSettings" class="modal-backdrop" @click.self="showSettings = false">
+      <section class="modal card settings-modal">
+        <div class="section-heading"><div><span class="eyebrow">PREFERENCES & BACKUP</span><h2>Settings</h2></div><button class="close" aria-label="Close settings" @click="showSettings = false">×</button></div>
+        <label for="theme-choice">Appearance</label>
+        <div class="theme-picker">
+          <button id="theme-choice" class="theme-picker-trigger" type="button" :aria-expanded="themeMenuOpen" aria-haspopup="listbox" @click="themeMenuOpen = !themeMenuOpen">
+            <span>{{ themeLabels[theme] }}</span><span class="theme-picker-chevron" :class="{ open: themeMenuOpen }">⌄</span>
+          </button>
+          <div v-if="themeMenuOpen" class="theme-picker-menu" role="listbox" aria-label="Appearance">
+            <button v-for="option in (['system', 'light', 'dark'] as Theme[])" :key="option" class="theme-picker-option" type="button" role="option" :aria-selected="theme === option" @click="theme = option; themeMenuOpen = false">
+              <span>{{ themeLabels[option] }}</span><span v-if="theme === option" class="theme-picker-check">✓</span>
+            </button>
+          </div>
+        </div>
+        <div class="animation-setting">
+          <div class="animation-setting-copy"><strong>Interface animations</strong><span>Subtle transitions and button feedback</span></div>
+          <button class="switch" type="button" role="switch" :aria-checked="animationsEnabled" :class="{ enabled: animationsEnabled }" @click="animationsEnabled = !animationsEnabled"><span></span></button>
+        </div>
+        <div class="settings-divider"></div>
+        <div class="animation-setting">
+          <div class="animation-setting-copy"><strong>Hide dashboard toolbar</strong><span>Hide the in-app back and reload buttons while viewing a panel</span></div>
+          <button class="switch" type="button" role="switch" :aria-checked="hidePanelToolbar" :class="{ enabled: hidePanelToolbar }" @click="hidePanelToolbar = !hidePanelToolbar"><span></span></button>
+        </div>
+        <div class="settings-divider"></div>
+        <div class="animation-setting"><div class="animation-setting-copy"><strong>Override dashboard Back gesture</strong><span>Make Android Back close the dashboard instead of navigating inside it</span></div><button class="switch" type="button" role="switch" :aria-checked="interceptPanelBack" :class="{ enabled: interceptPanelBack }" @click="interceptPanelBack = !interceptPanelBack"><span></span></button></div>
+        <div class="settings-divider"></div>
+        <button class="settings-subsection" type="button" @click="showQuickSettings = true"><div class="settings-subsection-copy"><strong>Quick install shortcuts</strong><span>{{ quickTemplateIds.length }} shortcuts · Choose templates shown when adding connections</span></div><span class="settings-subsection-arrow">›</span></button>
+        <div class="settings-divider"></div>
+        <button class="settings-subsection" type="button" @click="showTemplateSettings = true"><div class="settings-subsection-copy"><strong>Dashboard templates</strong><span>Manage, edit and add dashboard URL templates</span></div><span class="settings-subsection-arrow">›</span></button>
+        <div class="settings-divider"></div>
+        <div class="backup-title">Backup & restore</div>
+        <p v-if="profileStorageWarning || settingsStorageWarning" class="import-message" role="alert">{{ [profileStorageWarning, settingsStorageWarning].filter(Boolean).join(' ') }} Export a backup to avoid losing changes.</p>
+        <p class="hint">Export or restore all saved controller connections, panel URLs and appearance settings in one JSON file.</p>
+        <button class="backup-button" @click="exportSettings">Export settings</button>
+        <button class="backup-button secondary-backup" @click="importInput?.click()">Import settings</button>
+        <input ref="importInput" class="file-input" type="file" accept=".json,application/json" @change="importSettings" />
+        <p v-if="importMessage" class="import-message" role="status">{{ importMessage }}</p>
+        <p class="hint security-note">The backup contains your saved addresses. Keep the file private if it includes internal network details.</p>
+        <div class="settings-divider"></div>
+        <button class="about-button" @click="showAbout = true">About</button>
+      </section>
+    </div>
+    </Transition>
+
+    <div v-if="showQuickSettings" class="modal-backdrop" @click.self="showQuickSettings = false">
+      <section class="modal card settings-modal quick-settings-modal">
+        <div class="section-heading"><div><span class="eyebrow">CUSTOMIZE</span><h2>Quick install shortcuts</h2></div><button class="close" aria-label="Close quick shortcuts" @click="showQuickSettings = false">×</button></div>
+        <p class="hint">These shortcuts appear above the template picker when adding or editing a connection. Arrange them in the order you prefer.</p>
+        <button class="secondary template-reset-button" type="button" @click="restoreQuickTemplateDefaults">Restore defaults</button>
+        <div v-if="quickTemplateIds.length" class="quick-shortcut-list">
+          <div v-for="(id, index) in quickTemplateIds" :key="id" class="quick-shortcut-card">
+            <div class="quick-shortcut-number">{{ index + 1 }}</div><div class="quick-shortcut-copy"><strong>{{ panelTemplates.find(t => t.id === id)?.name || id }}</strong><span>{{ panelTemplates.find(t => t.id === id)?.url || '' }}</span></div>
+            <div class="quick-shortcut-actions"><button type="button" aria-label="Move up" title="Move up" :disabled="index === 0" @click="moveQuickTemplate(id, -1)">↑</button><button type="button" aria-label="Move down" title="Move down" :disabled="index === quickTemplateIds.length - 1" @click="moveQuickTemplate(id, 1)">↓</button><button type="button" class="remove-shortcut" aria-label="Remove shortcut" title="Remove" @click="removeQuickTemplate(id)">×</button></div>
+          </div>
+        </div><div v-else class="quick-shortcut-empty">No shortcuts yet. Add one below to make template selection faster.</div>
+        <div class="quick-shortcut-add">
+          <label>Select template to add</label><div class="quick-template-picker"><button class="quick-template-picker-trigger" type="button" :aria-expanded="quickTemplatePickerOpen" @click="quickTemplatePickerOpen = !quickTemplatePickerOpen"><span>{{ panelTemplates.find(t => t.id === quickTemplateToAdd)?.name || 'Choose a dashboard template…' }}</span><span class="picker-chevron">{{ quickTemplatePickerOpen ? '⌃' : '⌄' }}</span></button><div v-if="quickTemplatePickerOpen" class="quick-template-picker-menu"><div class="template-picker-menu-heading">Available templates</div><button v-for="t in panelTemplates.filter(t => !quickTemplateIds.includes(t.id))" :key="t.id" type="button" class="template-picker-option template-picker-option-rich" @click="quickTemplateToAdd = t.id; quickTemplatePickerOpen = false"><span class="template-option-icon">▤</span><span class="template-option-copy"><strong>{{ t.name }}</strong><small>Add this template to quick shortcuts</small></span></button></div></div>
+          <button class="quick-add-action" type="button" :disabled="!quickTemplateToAdd" @click="addQuickTemplate"><span>＋</span> Add shortcut</button>
+          <p v-if="!panelTemplates.some(t => !quickTemplateIds.includes(t.id))" class="hint">All available templates are already in your shortcuts.</p>
+        </div>
+      </section>
+    </div>
+    <div v-if="showTemplateSettings" class="modal-backdrop" @click.self="showTemplateSettings = false">
+      <section class="modal card settings-modal template-settings-modal">
+        <div class="section-heading"><div><span class="eyebrow">DASHBOARD</span><h2>Dashboard templates</h2></div><button class="close" aria-label="Close template settings" @click="showTemplateSettings = false">×</button></div>
+        <p class="hint">A template connects a dashboard URL to your controller. Use placeholders <code>%host</code>, <code>%port</code> and <code>%secret</code> where connection details should be inserted.</p>
+        <button class="secondary template-reset-button" type="button" @click="resetTemplatesToDefaults">Restore built-in templates</button>
+        <div v-if="panelTemplates.length" class="template-management-list">
+          <div v-for="t in panelTemplates" :key="t.id" class="template-management-card"><div class="template-management-copy"><strong>{{ t.name }}</strong><code>{{ t.url }}</code></div><div class="template-management-actions"><button type="button" @click="editTemplate(t)">Edit</button><button type="button" class="template-remove" @click="deleteTemplate(t.id)">Remove</button></div></div>
+        </div><div v-else class="quick-shortcut-empty">No templates yet. Create one below.</div>
+        <div class="template-form-heading"><strong>{{ editingTemplateId ? 'Edit template' : 'Create a template' }}</strong><button v-if="editingTemplateId" type="button" class="template-cancel-edit" @click="editingTemplateId='';templateName='';templateUrl=''">Cancel edit</button></div>
+        <label for="template-name">Template name</label><input id="template-name" v-model="templateName" placeholder="e.g. My dashboard"/>
+        <label for="template-url">Dashboard URL template</label><textarea id="template-url" v-model="templateUrl" rows="3" placeholder="https://example.com/?hostname=%host&port=%port&secret=%secret"></textarea>
+        <p class="hint template-placeholder-help">Use placeholders in the URL to insert controller details automatically. They can be anywhere in the URL.</p>
+        <div class="modal-actions"><button class="secondary" @click="editingTemplateId='';templateName='';templateUrl=''">{{ editingTemplateId ? 'Cancel' : 'Clear form' }}</button><button @click="saveTemplate" :disabled="!templateName.trim() || !templateUrl.trim()">{{ editingTemplateId ? 'Save changes' : 'Create template' }}</button></div>
+      </section>
+    </div>
+
+    <div v-if="showAbout" class="modal-backdrop about-backdrop" @click.self="showAbout = false">
+      <section class="modal card about-modal">
+        <div class="section-heading"><div><span class="eyebrow">APPLICATION</span><h2>About</h2></div><button class="close" aria-label="Close about" @click="showAbout = false">×</button></div>
+        <div class="about-brand"><div class="about-logo" aria-label="Mihomo MultiPanel app icon"><svg viewBox="0 0 512 512" role="img" aria-hidden="true"><g transform="translate(92 92) scale(.64)"><path fill="currentColor" d="M256 64 432 160 432 352 256 448 80 352 80 160Z"/><g fill="none" stroke="#fff" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"><path d="M256 64 432 160 432 352 256 448 80 352 80 160Z"/></g></g></svg></div><div><strong>Mihomo MultiPanel</strong><span>Version 0.1.0</span></div></div>
+        <p class="hint about-description">A simple hub for managing Mihomo controllers and web dashboards.</p>
+        <a class="about-link" href="https://github.com/kwerty2897/mihomo-multipanel" target="_blank" rel="noreferrer">GitHub project <span>↗</span></a>
+        <p class="about-footer">Made for the Mihomo community.</p>
+      </section>
+    </div>
+
+
+    <div v-if="showDeviceEdit" class="modal-backdrop" @click.self="showDeviceEdit=false"><section class="modal card device-management-modal"><div class="section-heading"><div><span class="eyebrow">DEVICE</span><h2>Edit device</h2></div><button class="close" @click="showDeviceEdit=false">×</button></div><label for="device-name-edit">Device name</label><input id="device-name-edit" v-model="deviceEditName" placeholder="Home, VPS, Router…"/><label>Connections</label><div class="device-connection-edit-list"><div v-for="profile in profiles.filter(p => deviceKey(p) === editingDeviceController)" :key="profile.id" class="device-connection-edit-row"><div><strong>{{ profile.name }}</strong><span>{{ safeDisplayUrl(profile.panelUrl) }}</span></div><button type="button" @click="prepareEditDashboard(profile)">Edit connection</button></div></div><div class="modal-actions"><button class="secondary" @click="showDeviceEdit=false">Cancel</button><button class="device-name-save" @click="saveDeviceName" :disabled="!deviceEditName.trim()">Save name</button></div></section></div>
+    <div v-if="showEdit" class="modal-backdrop" @click.self="showEdit = false">
+      <section class="modal card">
+        <div class="section-heading"><div><span class="eyebrow">CONNECTION</span><h2>Edit controller</h2></div><button class="close" @click="showEdit = false">×</button></div>
+        <label for="edit-profile-name">Name (optional)</label><input id="edit-profile-name" v-model="name" placeholder="Home, VPS, Router…"/>
+
+        <template v-if="selectedTemplate"><label for="edit-host">Host / IP</label><input id="edit-host" v-model="host" placeholder="192.168.1.1" autocapitalize="none" spellcheck="false" @focus="scrollInputIntoView"/><label for="edit-port">Port</label><input id="edit-port" v-model="port" inputmode="numeric" placeholder="9090" @focus="scrollInputIntoView"/><label for="edit-secret">Secret (optional)</label><div class="secret-input-wrap"><input id="edit-secret" v-model="secret" :type="revealSecret ? 'text' : 'password'" autocapitalize="none" spellcheck="false" @focus="scrollInputIntoView"/><button type="button" class="secret-toggle" @click="revealSecret = !revealSecret">{{ revealSecret ? 'Hide' : 'Show' }}</button></div><label for="edit-mihomo-url">Mihomo URL (optional)</label><input id="edit-mihomo-url" v-model="mihomoUrl" placeholder="http://192.168.1.1:9090" autocapitalize="none" spellcheck="false" @focus="scrollInputIntoView"/><p class="hint">Use this if Mihomo is managed through another dashboard or its API is exposed at a different address.</p></template><template v-else><label for="edit-manual-panel-url">Dashboard URL</label><input id="edit-manual-panel-url" v-model="manualPanelUrl" placeholder="https://dashboard.example" autocapitalize="none" spellcheck="false" @focus="scrollInputIntoView"/><p class="hint">Configure the connection manually inside the dashboard.</p></template>
+                <div class="quick-template-presets" v-if="quickTemplateIds.length"><span class="quick-template-label">Quick select</span><div class="quick-template-buttons"><button v-for="id in quickTemplateIds" :key="id" type="button" @click="selectedTemplateId = id">{{ panelTemplates.find(t => t.id === id)?.name || id }}</button></div></div>
+        <label>Dashboard template</label><div class="template-picker"><button type="button" class="template-picker-trigger" :aria-expanded="editTemplatePickerOpen" @click="editTemplatePickerOpen = !editTemplatePickerOpen"><span>{{ panelTemplates.find(t => t.id === selectedTemplateId)?.name || 'Not selected' }}</span><span class="picker-chevron">⌄</span></button><div v-if="editTemplatePickerOpen" class="template-picker-menu"><div class="template-picker-menu-heading">Choose a dashboard template</div><button type="button" class="template-picker-option template-picker-option-rich" @click="selectedTemplateId = ''; editTemplatePickerOpen = false"><span class="template-option-icon">○</span><span class="template-option-copy"><strong>Not selected</strong><small>Configure dashboard URL manually</small></span></button><button v-for="t in panelTemplates" :key="t.id" type="button" class="template-picker-option template-picker-option-rich" @click="selectedTemplateId = t.id; editTemplatePickerOpen = false"><span class="template-option-icon">▤</span><span class="template-option-copy"><strong>{{ t.name }}</strong><small>Use this dashboard preset</small></span><span class="template-option-check">{{ selectedTemplateId === t.id ? '✓' : '' }}</span></button></div></div>
+        <div class="animation-setting connection-http-setting"><div class="animation-setting-copy"><strong>Allow insecure HTTP</strong><span>Permit HTTP and mixed-content resources for this connection. Use only with trusted dashboards.</span></div><button class="switch" type="button" role="switch" :aria-checked="allowInsecureHttp" :class="{ enabled: allowInsecureHttp }" @click="allowInsecureHttp = !allowInsecureHttp"><span></span></button></div><div class="settings-divider"></div><div class="modal-actions"><button class="secondary" @click="showEdit = false">Cancel</button><button @click="saveEdit" :disabled="editSaveDisabled">Save</button><button class="secondary" @click="removeProfile(editingId!); showEdit = false">Delete</button></div>
       </section>
     </div>
 
     <div v-if="showAdd" class="modal-backdrop" @click.self="showAdd = false">
       <section class="modal card">
-        <div class="modal-actions"><button class="secondary" @click="showAdd = false">Cancel</button><button @click="addProfile" :disabled="addSaveDisabled">Save</button></div>
+        <div class="section-heading"><div><span class="eyebrow">NEW CONNECTION</span><h2>Add controller</h2></div><button class="close" @click="showAdd = false">×</button></div>
+        <label for="profile-name">Name (optional)</label><div class="quick-template-presets" v-if="quickTemplateIds.length"><span class="quick-template-label">Quick select</span><div class="quick-template-buttons"><button v-for="id in quickTemplateIds" :key="id" type="button" @click="selectedTemplateId = id">{{ panelTemplates.find(t => t.id === id)?.name || id }}</button></div></div><input id="profile-name" v-model="name" placeholder="Home, VPS, Router…"/>
+        <label>Dashboard template</label><div class="template-picker"><button type="button" class="template-picker-trigger" :aria-expanded="templatePickerOpen" @click="templatePickerOpen = !templatePickerOpen"><span>{{ panelTemplates.find(t => t.id === selectedTemplateId)?.name || 'Not selected' }}</span><span class="picker-chevron">⌄</span></button><div v-if="templatePickerOpen" class="template-picker-menu"><div class="template-picker-menu-heading">Choose a dashboard template</div><button type="button" class="template-picker-option template-picker-option-rich" @click="selectedTemplateId = ''; templatePickerOpen = false"><span class="template-option-icon">○</span><span class="template-option-copy"><strong>Not selected</strong><small>Configure dashboard URL manually</small></span></button><button v-for="t in panelTemplates" :key="t.id" type="button" class="template-picker-option template-picker-option-rich" @click="selectedTemplateId = t.id; templatePickerOpen = false"><span class="template-option-icon">▤</span><span class="template-option-copy"><strong>{{ t.name }}</strong><small>Use this dashboard preset</small></span><span class="template-option-check">{{ selectedTemplateId === t.id ? '✓' : '' }}</span></button></div></div>
+        <template v-if="selectedTemplate"><p class="hint live-template-url">URL preview: {{ safeDisplayUrl(livePanelUrl) }}</p><label for="add-host">Host / IP</label><input id="add-host" v-model="host" placeholder="192.168.1.1" autocapitalize="none" spellcheck="false" @focus="scrollInputIntoView"/><label for="add-port">Port</label><input id="add-port" v-model="port" inputmode="numeric" placeholder="9090" @focus="scrollInputIntoView"/><label for="add-secret">Secret (optional)</label><div class="secret-input-wrap"><input id="add-secret" v-model="secret" :type="revealSecret ? 'text' : 'password'" autocapitalize="none" spellcheck="false" @focus="scrollInputIntoView"/><button type="button" class="secret-toggle" @click="revealSecret = !revealSecret">{{ revealSecret ? 'Hide' : 'Show' }}</button></div><label for="add-mihomo-url">Mihomo URL (optional)</label><input id="add-mihomo-url" v-model="mihomoUrl" placeholder="http://192.168.1.1:9090" autocapitalize="none" spellcheck="false" @focus="scrollInputIntoView"/><p class="hint">Optional direct API address, used for availability checks if the dashboard is hosted elsewhere.</p></template>
+        <template v-else><label for="manual-panel-url">Dashboard URL</label><input id="manual-panel-url" v-model="manualPanelUrl" placeholder="https://dashboard.example" autocapitalize="none" spellcheck="false" @focus="scrollInputIntoView"/><p class="hint">The dashboard will open as entered. Configure its connection manually inside the dashboard.</p></template>
+        <div class="animation-setting connection-http-setting"><div class="animation-setting-copy"><strong>Allow insecure HTTP</strong><span>Permit HTTP and mixed-content resources for this connection. Use only with trusted dashboards.</span></div><button class="switch" type="button" role="switch" :aria-checked="allowInsecureHttp" :class="{ enabled: allowInsecureHttp }" @click="allowInsecureHttp = !allowInsecureHttp"><span></span></button></div><div class="settings-divider"></div><div class="modal-actions"><button class="secondary" @click="showAdd = false">Cancel</button><button @click="addProfile" :disabled="addSaveDisabled">Save</button></div>
       </section>
     </div>
   </main>
