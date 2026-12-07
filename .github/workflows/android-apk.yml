@@ -293,7 +293,7 @@ jobs:
               override fun onWebViewCreate(webView: WebView) {{
                   super.onWebViewCreate(webView)
                   this@MainActivity.webView = webView
-                  webView.settings.mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
+                  webView.settings.mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
                   if (WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {{
                       WebViewCompat.addWebMessageListener(webView, "MultiPanelNative", setOf("http://tauri.localhost")) {{ _, message, sourceOrigin, isMainFrame, replyProxy ->
                           if (!isMainFrame || sourceOrigin.toString() != "http://tauri.localhost") return@addWebMessageListener
@@ -303,7 +303,7 @@ jobs:
                                   "setTheme" -> runOnUiThread {{ applyStatusBarTheme(request.optString("theme", "system")) }}
                                   "setBackInterceptEnabled" -> runOnUiThread {{ backInterceptEnabled = request.optBoolean("enabled", false) }}
                                   "setPanelOpen" -> runOnUiThread {{ panelOpen = request.optBoolean("open", false) }}
-                                  "setMixedContentAllowed" -> runOnUiThread {{ webView.settings.mixedContentMode = if (request.optBoolean("enabled", false)) WebSettings.MIXED_CONTENT_ALWAYS_ALLOW else WebSettings.MIXED_CONTENT_NEVER_ALLOW }}
+                                  "setMixedContentAllowed" -> runOnUiThread {{ webView.settings.mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW }}
                                   "getPalette" -> {{
                                       val response = JSONObject()
                                       response.put("id", request.optString("id"))
