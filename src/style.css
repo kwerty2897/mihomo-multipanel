@@ -750,3 +750,58 @@ html,body,#app{width:100%;max-width:100%;overflow-x:hidden;margin:0}
   color:var(--mp-accent);
   border-color:var(--mp-accent);
 }
+
+
+/* Complete remaining fixed-color controls with the same semantic Monet roles. */
+:root[data-monet="on"] .logo,
+:root[data-monet="on"] .about-logo{
+  background:var(--mp-accent-container);
+  color:var(--mp-accent);
+  border-color:var(--mp-outline);
+}
+:root[data-monet="on"] .eyebrow,
+:root[data-monet="on"] .import-message{color:var(--mp-accent)}
+:root[data-monet="on"] .brand span,
+:root[data-monet="on"] .hero p,
+:root[data-monet="on"] .hint,
+:root[data-monet="on"] .preview p,
+:root[data-monet="on"] .empty,
+:root[data-monet="on"] footer,
+:root[data-monet="on"] .modal label,
+:root[data-monet="on"] .connection label,
+:root[data-monet="on"] .settings-modal label,
+:root[data-monet="on"] .about-brand span,
+:root[data-monet="on"] .about-footer,
+:root[data-monet="on"] .panel-toolbar-title span,
+:root[data-monet="on"] .animation-setting-copy span{
+  color:var(--mp-muted);
+}
+:root[data-monet="on"] .status,
+:root[data-monet="on"] .pill{
+  color:var(--mp-muted);
+  border-color:var(--mp-outline);
+  background:var(--mp-surface2);
+}
+:root[data-monet="on"] .input-row input{
+  color:var(--mp-text);
+  background:var(--mp-input);
+  border-color:var(--mp-outline);
+}
+:root[data-monet="on"] .settings-divider{background:var(--mp-outline)}
+:root[data-monet="on"] .modal-actions .secondary,
+:root[data-monet="on"] .secondary-backup,
+:root[data-monet="on"] .about-button,
+:root[data-monet="on"] .template-reset-button,
+:root[data-monet="on"] .template-cancel-edit,
+:root[data-monet="on"] .quick-template-buttons button,
+:root[data-monet="on"] .quick-shortcut-actions button,
+:root[data-monet="on"] .template-management-actions button,
+:root[data-monet="on"] .device-actions button{
+  color:var(--mp-neutral-on);
+  background:var(--mp-neutral);
+  border-color:var(--mp-outline);
+}
+:root[data-monet="on"] .about-link{
+  color:var(--mp-accent);
+  border-color:var(--mp-outline);
+}
