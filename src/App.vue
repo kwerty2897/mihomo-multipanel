@@ -382,6 +382,11 @@ function removeProfile(id: number) {
   }
 }
 
+function closeQuickSettings() {
+  showQuickSettings.value = false
+  quickTemplatePickerOpen.value = false
+}
+
 function handleAndroidBack() {
   // Only dismiss a picker when its owning overlay is visible.
   if (showQuickSettings.value && quickTemplatePickerOpen.value) { quickTemplatePickerOpen.value = false; return }
@@ -389,7 +394,7 @@ function handleAndroidBack() {
   if (showEdit.value && editTemplatePickerOpen.value) { editTemplatePickerOpen.value = false; return }
   if (showAdd.value && templatePickerOpen.value) { templatePickerOpen.value = false; return }
   if (showAbout.value) { showAbout.value = false; return }
-  if (showQuickSettings.value) { showQuickSettings.value = false; quickTemplatePickerOpen.value = false; return }
+  if (showQuickSettings.value) { closeQuickSettings(); return }
   if (showTemplateSettings.value) { showTemplateSettings.value = false; return }
   if (showDeviceEdit.value) { showDeviceEdit.value = false; return }
   if (showSettings.value) { showSettings.value = false; themeMenuOpen.value = false; return }
@@ -504,9 +509,9 @@ onUnmounted(() => {
     </div>
     </Transition>
 
-    <div v-if="showQuickSettings" class="modal-backdrop" @click.self="showQuickSettings = false">
+    <div v-if="showQuickSettings" class="modal-backdrop" @click.self="closeQuickSettings">
       <section class="modal card settings-modal quick-settings-modal">
-        <div class="section-heading"><div><span class="eyebrow">CUSTOMIZE</span><h2>Quick install shortcuts</h2></div><button class="close" aria-label="Close quick shortcuts" @click="showQuickSettings = false">×</button></div>
+        <div class="section-heading"><div><span class="eyebrow">CUSTOMIZE</span><h2>Quick install shortcuts</h2></div><button class="close" aria-label="Close quick shortcuts" @click="closeQuickSettings">×</button></div>
         <p class="hint">These shortcuts appear above the template picker when adding or editing a connection. Arrange them in the order you prefer.</p>
         <button class="secondary template-reset-button" type="button" @click="restoreQuickTemplateDefaults">Restore defaults</button>
         <div v-if="quickTemplateIds.length" class="quick-shortcut-list">
