@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { computed, ref, watch, onMounted, onUnmounted } from 'vue'
-import { isValidProfile, isValidTemplateUrl, normalizeUrl, validateQuickTemplateIds, validateTemplates, type Profile, type PanelTemplate } from './utils/validation'
+import { isValidProfile, isValidTemplateUrl, normalizeUrl, validateTemplates, type Profile, type PanelTemplate } from './utils/validation'
 import { getDeviceGroupKey, groupProfiles } from './utils/deviceGroups'
 import { parseBackup, encodeSecret } from './utils/backup'
 
-const DEFAULT_TEMPLATES: PanelTemplate[] = [{ id: 'yacd', name: 'YACD', url: 'https://yacd.metacubex.one/?hostname=%host&port=%port&secret=%secret' }, { id: 'zash', name: 'Zash', url: 'https://board.zash.run.place/#/setup?hostname=%host&port=%port&secret=%secret' }, { id: 'metacubexd', name: 'MetaCubeXD', url: 'https://metacubex.github.io/metacubexd/#/setup?hostname=%host&port=%port&secret=%secret' }]
+const DEFAULT_TEMPLATES: PanelTemplate[] = [{ id: 'yacd', name: 'YACD', url: 'https://yacd.metacubex.one/?hostname=%host&port=%port&secret=%secret' }, { id: 'zash', name: 'Zash', url: 'https://board.zash.run.place/#/setup?hostname=%host&port=%port&secret=%secret' }, { id: 'metacubexd', name: 'MetaCubeXD', url: 'https://metacubex.github.io/metacubexd/#/setup?%httphostname=%host&port=%port&secret=%secret' }]
+const defaultQuickTemplateIds = ['yacd', 'zash', 'metacubexd']
 const STORAGE_KEY = 'mihomo-multipanel-profiles-v1'
 const SETTINGS_KEY = 'mihomo-multipanel-settings-v1'
 const settingsStorageBlocked = ref(false)
@@ -22,7 +23,6 @@ const animationsEnabled = ref(savedSettings.animations !== false)
 const hidePanelToolbar = ref(savedSettings.hidePanelToolbar === true)
 const interceptPanelBack = ref(savedSettings.interceptPanelBack !== false)
 const panelTemplates = ref<PanelTemplate[]>(validateTemplates(savedSettings.panelTemplates, DEFAULT_TEMPLATES))
-const defaultQuickTemplateIds = ['yacd', 'zash', 'metacubexd']
 // Protect against silently replacing partially corrupted settings with normalized defaults.
 const knownSettingsAreValid = (() => {
   if ('theme' in savedSettings && !['system', 'light', 'dark'].includes(String(savedSettings.theme))) return false
@@ -32,17 +32,10 @@ const knownSettingsAreValid = (() => {
     const normalized = validateTemplates(savedSettings.panelTemplates, DEFAULT_TEMPLATES)
     if (JSON.stringify(normalized) !== JSON.stringify(savedSettings.panelTemplates)) return false
   }
-  if ('quickTemplateIds' in savedSettings) {
-    const normalized = validateQuickTemplateIds(savedSettings.quickTemplateIds, validateTemplates(savedSettings.panelTemplates, DEFAULT_TEMPLATES), defaultQuickTemplateIds)
-    if (!Array.isArray(savedSettings.quickTemplateIds) || JSON.stringify(normalized) !== JSON.stringify(savedSettings.quickTemplateIds)) return false
-  }
   return true
 })()
 if (!knownSettingsAreValid) settingsStorageBlocked.value = true
 
-const quickTemplateIds = ref<string[]>(validateQuickTemplateIds(savedSettings.quickTemplateIds, panelTemplates.value, defaultQuickTemplateIds))
-const quickTemplateToAdd = ref('')
-const quickTemplatePickerOpen = ref(false)
 const selectedTemplateId = ref('')
 const templatePickerOpen = ref(false)
 const revealSecret = ref(false)
@@ -59,7 +52,6 @@ function finishPanelLoading() { clearPanelLoadingTimer(); panelLoading.value = f
 const showSettings = ref(false)
 const showAbout = ref(false)
 const showTemplateSettings = ref(false)
-const showQuickSettings = ref(false)
 watch(showSettings, value => {
   document.body.style.overflow = value ? 'hidden' : ''
   document.body.style.touchAction = value ? 'none' : ''
@@ -100,8 +92,8 @@ const nativeBridge = (() => {
   }
 })()
 
-watch([theme, animationsEnabled, hidePanelToolbar, interceptPanelBack, panelTemplates, quickTemplateIds], ([themeValue, animationsValue, toolbarValue, backValue, templatesValue]) => {
-  if (!settingsStorageBlocked.value) { try { localStorage.setItem(SETTINGS_KEY, JSON.stringify({ theme: themeValue, animations: animationsValue, hidePanelToolbar: toolbarValue, interceptPanelBack: backValue, panelTemplates: templatesValue, quickTemplateIds: quickTemplateIds.value })); settingsStorageWarning.value = '' } catch { settingsStorageWarning.value = 'Settings could not be saved locally. Storage may be full or unavailable.' } }
+watch([theme, animationsEnabled, hidePanelToolbar, interceptPanelBack, panelTemplates], ([themeValue, animationsValue, toolbarValue, backValue, templatesValue]) => {
+  if (!settingsStorageBlocked.value) { try { localStorage.setItem(SETTINGS_KEY, JSON.stringify({ theme: themeValue, animations: animationsValue, hidePanelToolbar: toolbarValue, interceptPanelBack: backValue, panelTemplates: templatesValue })); settingsStorageWarning.value = '' } catch { settingsStorageWarning.value = 'Settings could not be saved locally. Storage may be full or unavailable.' } }
   const root = document.documentElement
   root.setAttribute('data-theme', themeValue === 'system' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : themeValue)
   root.setAttribute('data-animations', animationsValue ? 'on' : 'off')
@@ -161,6 +153,7 @@ const host = ref('')
 const port = ref('9090')
 const secret = ref('')
 const mihomoUrl = ref('')
+const backendProtocol = ref<'http' | 'https'>('http')
 const manualPanelUrl = ref('')
 const editTemplatePickerOpen = ref(false)
 function scrollInputIntoView(event: FocusEvent) { window.setTimeout(() => (event.target as HTMLElement)?.scrollIntoView({ block: 'center', behavior: 'smooth' }), 250) }
@@ -186,8 +179,8 @@ function safeDisplayUrl(value: string) {
     return maskQuery(value).replace(/(#[^?]*\?[^#]*)/g, match => maskQuery(match))
   }
 }
-function renderTemplate(template: string) { return template.replace(/%host/g, encodeURIComponent(host.value.trim())).replace(/%port/g, encodeURIComponent(port.value.trim())).replace(/%secret/g, encodeURIComponent(secret.value)) }
-function controllerFromFields() { const raw = host.value.trim().replace(/^https?:\/\//, '').trim(); const pt = port.value.trim(); if (!raw || /[\s/?#@]/.test(raw) || !/^\d{1,5}$/.test(pt) || Number(pt) < 1 || Number(pt) > 65535) return ''; const address = raw.includes(':') && !raw.startsWith('[') ? '[' + raw + ']' : raw; try { const u = new URL('http://' + address + ':' + pt); if (!u.hostname || u.pathname !== '/' || u.search || u.hash) return ''; return u.origin } catch { return '' } }
+function renderTemplate(template: string) { return template.replace(/%http/g, backendProtocol.value === 'http' ? 'http=true&' : '').replace(/%host/g, encodeURIComponent(host.value.trim())).replace(/%port/g, encodeURIComponent(port.value.trim())).replace(/%secret/g, encodeURIComponent(secret.value)) }
+function controllerFromFields() { const raw = host.value.trim().replace(/^https?:\/\//, '').trim(); const pt = port.value.trim(); if (!raw || /[\s/?#@]/.test(raw) || !/^\d{1,5}$/.test(pt) || Number(pt) < 1 || Number(pt) > 65535) return ''; const address = raw.includes(':') && !raw.startsWith('[') ? '[' + raw + ']' : raw; try { const u = new URL(backendProtocol.value + '://' + address + ':' + pt); if (!u.hostname || u.pathname !== '/' || u.search || u.hash) return ''; return u.origin } catch { return '' } }
 const current = computed(() => profiles.value.find(p => p.id === activeId.value) ?? null)
 const deviceKey = getDeviceGroupKey
 const devices = computed(() => groupProfiles(profiles.value))
@@ -241,14 +234,14 @@ function toggleDevice(groupKey: string) { expandedDevices.value = expandedDevice
 const showDeviceEdit = ref(false)
 const editingDeviceController = ref('')
 const deviceEditName = ref('')
-const appOverlayOpen = computed(() => showSettings.value || showAbout.value || showTemplateSettings.value || showQuickSettings.value || showDeviceEdit.value || showEdit.value || showAdd.value)
+const appOverlayOpen = computed(() => showSettings.value || showAbout.value || showTemplateSettings.value || showDeviceEdit.value || showEdit.value || showAdd.value)
 function prepareEditDevice(device: {groupKey:string;name:string}) { editingDeviceController.value=device.groupKey; deviceEditName.value=device.name; showDeviceEdit.value=true }
 function saveDeviceName() { const n=deviceEditName.value.trim(); if(!n) return; profiles.value=profiles.value.map(p=>deviceKey(p)===editingDeviceController.value?{...p,deviceName:n}:p); showDeviceEdit.value=false }
-function prepareEditDashboard(profile: Profile) { editTemplatePickerOpen.value = false; templatePickerOpen.value = false; quickTemplatePickerOpen.value = false; pendingDeviceGroupId.value = deviceKey(profile); editingId.value=profile.id; name.value=profile.name; host.value=profile.host || (() => { try { return new URL(profile.controller).hostname } catch { return profile.controller } })(); port.value=profile.port || (() => { try { return new URL(profile.controller).port || '9090' } catch { return '9090' } })(); secret.value=profile.secret || ''; mihomoUrl.value=profile.mihomoUrl || ''; manualPanelUrl.value=profile.panelUrl; selectedTemplateId.value=profile.panelTemplateId || ''; showDeviceEdit.value=false; showEdit.value=true }
+function prepareEditDashboard(profile: Profile) { backendProtocol.value = (() => { try { return new URL(profile.controller).protocol === 'https:' ? 'https' : 'http' } catch { return 'http' } })(); editTemplatePickerOpen.value = false; templatePickerOpen.value = false; pendingDeviceGroupId.value = deviceKey(profile); editingId.value=profile.id; name.value=profile.name; host.value=profile.host || (() => { try { return new URL(profile.controller).hostname } catch { return profile.controller } })(); port.value=profile.port || (() => { try { return new URL(profile.controller).port || '9090' } catch { return '9090' } })(); secret.value=profile.secret || ''; mihomoUrl.value=profile.mihomoUrl || ''; manualPanelUrl.value=profile.panelUrl; selectedTemplateId.value=profile.panelTemplateId || ''; showDeviceEdit.value=false; showEdit.value=true }
 function deleteDevice(groupKey:string) { if(!window.confirm('Delete this device and all its dashboards?')) return; const removed=profiles.value.filter(p=>deviceKey(p)===groupKey); profiles.value=profiles.value.filter(p=>deviceKey(p)!==groupKey); if(removed.some(p=>p.id===activeId.value)){closePanel();activeId.value=profiles.value[0]?.id??null} expandedDevices.value=expandedDevices.value.filter(x=>x!==groupKey) }
 function openDashboard(profile: Profile) { activeId.value = profile.id; startPanelLoading(); panelOpen.value = true }
-function prepareAddDevice() { templatePickerOpen.value = false; editTemplatePickerOpen.value = false; quickTemplatePickerOpen.value = false; pendingDeviceGroupId.value = "device-" + Date.now() + "-" + Math.random().toString(36).slice(2,8); name.value = ""; host.value = "127.0.0.1"; port.value = "9090"; selectedTemplateId.value = panelTemplates.value[0]?.id || ""; secret.value = ""; mihomoUrl.value = ""; manualPanelUrl.value = ""; showAdd.value = true }
-function prepareAddDashboard(device: { groupKey:string; name: string; dashboards: Profile[] }) { templatePickerOpen.value = false; editTemplatePickerOpen.value = false; quickTemplatePickerOpen.value = false; pendingDeviceGroupId.value = device.groupKey; name.value = device.name; host.value = device.dashboards[0]?.host || ""; port.value = device.dashboards[0]?.port || "9090"; secret.value = device.dashboards[0]?.secret || ""; mihomoUrl.value = device.dashboards[0]?.mihomoUrl || ""; selectedTemplateId.value = panelTemplates.value[0]?.id || ""; manualPanelUrl.value = ""; showAdd.value = true }
+function prepareAddDevice() { backendProtocol.value = 'http'; templatePickerOpen.value = false; editTemplatePickerOpen.value = false; pendingDeviceGroupId.value = "device-" + Date.now() + "-" + Math.random().toString(36).slice(2,8); name.value = ""; host.value = "127.0.0.1"; port.value = "9090"; selectedTemplateId.value = panelTemplates.value[0]?.id || ""; secret.value = ""; mihomoUrl.value = ""; manualPanelUrl.value = ""; showAdd.value = true }
+function prepareAddDashboard(device: { groupKey:string; name: string; dashboards: Profile[] }) { backendProtocol.value = (() => { try { return new URL(device.dashboards[0]?.controller || '').protocol === 'https:' ? 'https' : 'http' } catch { return 'http' } })(); templatePickerOpen.value = false; editTemplatePickerOpen.value = false; pendingDeviceGroupId.value = device.groupKey; name.value = device.name; host.value = device.dashboards[0]?.host || ""; port.value = device.dashboards[0]?.port || "9090"; secret.value = device.dashboards[0]?.secret || ""; mihomoUrl.value = device.dashboards[0]?.mihomoUrl || ""; selectedTemplateId.value = panelTemplates.value[0]?.id || ""; manualPanelUrl.value = ""; showAdd.value = true }
 
 function saveEdit() {
   const selected = panelTemplates.value.find(t => t.id === selectedTemplateId.value)
@@ -282,7 +275,7 @@ function exportSettings() {
     importMessage.value = 'Backup export is disabled because stored data is damaged or incomplete. Import a valid backup first to avoid exporting partial data.'
     return
   }
-  const payload = { settings: { theme: theme.value, animations: animationsEnabled.value, hidePanelToolbar: hidePanelToolbar.value, interceptPanelBack: interceptPanelBack.value, panelTemplates: panelTemplates.value, quickTemplateIds: quickTemplateIds.value }, profiles: profiles.value.map(p => ({ ...p, secret: encodeSecret(p.secret || '') })), profileSecretsEncoded: true }
+  const payload = { settings: { theme: theme.value, animations: animationsEnabled.value, hidePanelToolbar: hidePanelToolbar.value, interceptPanelBack: interceptPanelBack.value, panelTemplates: panelTemplates.value }, profiles: profiles.value.map(p => ({ ...p, secret: encodeSecret(p.secret || '') })), profileSecretsEncoded: true }
   const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(payload))))
   const backup = { app: 'mihomo-multipanel', version: 3, exportedAt: new Date().toISOString(), secret: encoded }
   const contents = JSON.stringify(backup, null, 2)
@@ -295,20 +288,6 @@ function exportSettings() {
   const link = document.createElement('a'); link.href = url; link.download = 'mihomo-multipanel-backup-' + new Date().toISOString().slice(0, 10) + '.json'
   document.body.appendChild(link); link.click(); link.remove(); window.setTimeout(() => URL.revokeObjectURL(url), 1000)
   importMessage.value = 'Backup exported.'
-}
-function restoreQuickTemplateDefaults() {
-  if (!window.confirm('Restore the default quick install shortcuts?')) return
-  quickTemplateIds.value = defaultQuickTemplateIds.filter(id => panelTemplates.value.some(t => t.id === id))
-}
-function addQuickTemplate() {
-  if (quickTemplateToAdd.value && !quickTemplateIds.value.includes(quickTemplateToAdd.value) && panelTemplates.value.some(t => t.id === quickTemplateToAdd.value)) quickTemplateIds.value.push(quickTemplateToAdd.value)
-  quickTemplateToAdd.value = ''
-}
-function removeQuickTemplate(id: string) { quickTemplateIds.value = quickTemplateIds.value.filter(x => x !== id) }
-function moveQuickTemplate(id: string, direction: number) {
-  const index = quickTemplateIds.value.indexOf(id), target = index + direction
-  if (index < 0 || target < 0 || target >= quickTemplateIds.value.length) return
-  const list = [...quickTemplateIds.value]; [list[index], list[target]] = [list[target], list[index]]; quickTemplateIds.value = list
 }
 async function importSettings(event: Event) {
   const input = event.target as HTMLInputElement
@@ -334,7 +313,6 @@ async function importSettings(event: Event) {
     hidePanelToolbar.value = settings.hidePanelToolbar === true
     interceptPanelBack.value = settings.interceptPanelBack === true
     panelTemplates.value = validateTemplates(settings.panelTemplates, DEFAULT_TEMPLATES)
-    quickTemplateIds.value = validateQuickTemplateIds(settings.quickTemplateIds, panelTemplates.value, defaultQuickTemplateIds)
     importMessage.value = 'Backup imported successfully.'
   } catch (error) { importMessage.value = error instanceof Error ? error.message : 'Could not import backup.' }
   finally { input.value = '' }
@@ -365,15 +343,13 @@ function editTemplate(t: PanelTemplate) { editingTemplateId.value = t.id; templa
 function resetTemplatesToDefaults() {
   if (!window.confirm('Replace all current dashboard templates with the defaults? Custom templates will be removed.')) return
   panelTemplates.value = [...DEFAULT_TEMPLATES]
-  quickTemplateIds.value = quickTemplateIds.value.filter(id => DEFAULT_TEMPLATES.some(t => t.id === id))
-  quickTemplateToAdd.value = ''
   selectedTemplateId.value = DEFAULT_TEMPLATES[0]?.id || ''
   editingTemplateId.value = ''
   templateName.value = ''
   templateUrl.value = ''
   importMessage.value = 'Default templates restored.'
 }
-function deleteTemplate(id: string) { panelTemplates.value = panelTemplates.value.filter(t => t.id !== id); quickTemplateIds.value = quickTemplateIds.value.filter(x => x !== id); if (selectedTemplateId.value === id) selectedTemplateId.value = panelTemplates.value[0]?.id || '' }
+function deleteTemplate(id: string) { panelTemplates.value = panelTemplates.value.filter(t => t.id !== id); if (selectedTemplateId.value === id) selectedTemplateId.value = panelTemplates.value[0]?.id || '' }
 function removeProfile(id: number) {
   profiles.value = profiles.value.filter(p => p.id !== id)
   if (activeId.value === id) {
@@ -382,19 +358,12 @@ function removeProfile(id: number) {
   }
 }
 
-function closeQuickSettings() {
-  showQuickSettings.value = false
-  quickTemplatePickerOpen.value = false
-}
-
 function handleAndroidBack() {
   // Only dismiss a picker when its owning overlay is visible.
-  if (showQuickSettings.value && quickTemplatePickerOpen.value) { quickTemplatePickerOpen.value = false; return }
   if (showSettings.value && themeMenuOpen.value) { themeMenuOpen.value = false; return }
   if (showEdit.value && editTemplatePickerOpen.value) { editTemplatePickerOpen.value = false; return }
   if (showAdd.value && templatePickerOpen.value) { templatePickerOpen.value = false; return }
   if (showAbout.value) { showAbout.value = false; return }
-  if (showQuickSettings.value) { closeQuickSettings(); return }
   if (showTemplateSettings.value) { showTemplateSettings.value = false; return }
   if (showDeviceEdit.value) { showDeviceEdit.value = false; return }
   if (showSettings.value) { showSettings.value = false; themeMenuOpen.value = false; return }
@@ -429,7 +398,7 @@ onUnmounted(() => {
 
 <template>
   <main class="shell">
-    <section v-if="panelOpen && current" class="panel-viewer">
+    <section v-if="panelOpen && current" class="panel-viewer" :class="{ toolbarHidden: hidePanelToolbar }">
       <header v-if="!hidePanelToolbar" class="panel-toolbar">
         <button class="panel-toolbar-button" aria-label="Back to connections" @click="closePanel">‹</button>
         <div class="panel-toolbar-title"><strong>{{ current.name }}</strong><span>{{ safeDisplayUrl(current.panelUrl) }}</span></div>
@@ -491,8 +460,6 @@ onUnmounted(() => {
         <div class="settings-divider"></div>
         <div class="animation-setting"><div class="animation-setting-copy"><strong>Override dashboard Back gesture</strong><span>Make Android Back close the dashboard instead of navigating inside it</span></div><button class="switch" type="button" role="switch" :aria-checked="interceptPanelBack" :class="{ enabled: interceptPanelBack }" @click="interceptPanelBack = !interceptPanelBack"><span></span></button></div>
         <div class="settings-divider"></div>
-        <button class="settings-subsection" type="button" @click="showQuickSettings = true"><div class="settings-subsection-copy"><strong>Quick install shortcuts</strong><span>{{ quickTemplateIds.length }} shortcuts · Choose templates shown when adding connections</span></div><span class="settings-subsection-arrow">›</span></button>
-        <div class="settings-divider"></div>
         <button class="settings-subsection" type="button" @click="showTemplateSettings = true"><div class="settings-subsection-copy"><strong>Dashboard templates</strong><span>Manage, edit and add dashboard URL templates</span></div><span class="settings-subsection-arrow">›</span></button>
         <div class="settings-divider"></div>
         <div class="backup-title">Backup & restore</div>
@@ -509,28 +476,10 @@ onUnmounted(() => {
     </div>
     </Transition>
 
-    <div v-if="showQuickSettings" class="modal-backdrop" @click.self="closeQuickSettings">
-      <section class="modal card settings-modal quick-settings-modal">
-        <div class="section-heading"><div><span class="eyebrow">CUSTOMIZE</span><h2>Quick install shortcuts</h2></div><button class="close" aria-label="Close quick shortcuts" @click="closeQuickSettings">×</button></div>
-        <p class="hint">These shortcuts appear above the template picker when adding or editing a connection. Arrange them in the order you prefer.</p>
-        <button class="secondary template-reset-button" type="button" @click="restoreQuickTemplateDefaults">Restore defaults</button>
-        <div v-if="quickTemplateIds.length" class="quick-shortcut-list">
-          <div v-for="(id, index) in quickTemplateIds" :key="id" class="quick-shortcut-card">
-            <div class="quick-shortcut-number">{{ index + 1 }}</div><div class="quick-shortcut-copy"><strong>{{ panelTemplates.find(t => t.id === id)?.name || id }}</strong><span>{{ panelTemplates.find(t => t.id === id)?.url || '' }}</span></div>
-            <div class="quick-shortcut-actions"><button type="button" aria-label="Move up" title="Move up" :disabled="index === 0" @click="moveQuickTemplate(id, -1)">↑</button><button type="button" aria-label="Move down" title="Move down" :disabled="index === quickTemplateIds.length - 1" @click="moveQuickTemplate(id, 1)">↓</button><button type="button" class="remove-shortcut" aria-label="Remove shortcut" title="Remove" @click="removeQuickTemplate(id)">×</button></div>
-          </div>
-        </div><div v-else class="quick-shortcut-empty">No shortcuts yet. Add one below to make template selection faster.</div>
-        <div class="quick-shortcut-add">
-          <label>Select template to add</label><div class="quick-template-picker"><button class="quick-template-picker-trigger" type="button" aria-haspopup="dialog" :aria-expanded="quickTemplatePickerOpen" @click="quickTemplatePickerOpen = !quickTemplatePickerOpen"><span>{{ panelTemplates.find(t => t.id === quickTemplateToAdd)?.name || 'Choose a dashboard template…' }}</span><span class="picker-chevron">{{ quickTemplatePickerOpen ? '⌃' : '⌄' }}</span></button><div v-if="quickTemplatePickerOpen" class="template-picker-backdrop" @click.self="quickTemplatePickerOpen = false"><section class="template-picker-dialog" role="dialog" aria-modal="true" aria-label="Add quick install shortcut"><div class="template-picker-menu-heading">Available templates</div><button v-for="t in panelTemplates.filter(t => !quickTemplateIds.includes(t.id))" :key="t.id" type="button" class="template-picker-option template-picker-option-rich" @click="quickTemplateToAdd = t.id; quickTemplatePickerOpen = false"><span class="template-option-icon">▤</span><span class="template-option-copy"><strong>{{ t.name }}</strong><small>Add this template to quick shortcuts</small></span></button></section></div></div>
-          <button class="quick-add-action" type="button" :disabled="!quickTemplateToAdd" @click="addQuickTemplate"><span>＋</span> Add shortcut</button>
-          <p v-if="!panelTemplates.some(t => !quickTemplateIds.includes(t.id))" class="hint">All available templates are already in your shortcuts.</p>
-        </div>
-      </section>
-    </div>
     <div v-if="showTemplateSettings" class="modal-backdrop" @click.self="showTemplateSettings = false">
       <section class="modal card settings-modal template-settings-modal">
         <div class="section-heading"><div><span class="eyebrow">DASHBOARD</span><h2>Dashboard templates</h2></div><button class="close" aria-label="Close template settings" @click="showTemplateSettings = false">×</button></div>
-        <p class="hint">A template connects a dashboard URL to your controller. Use placeholders <code>%host</code>, <code>%port</code> and <code>%secret</code> where connection details should be inserted.</p>
+        <p class="hint">A template connects a dashboard URL to your controller. Use placeholders <code>%host</code>, <code>%port</code> and <code>%secret</code> for connection details. Use <code>%http</code> to add the HTTP backend flag when a dashboard supports it.</p>
         <button class="secondary template-reset-button" type="button" @click="resetTemplatesToDefaults">Restore built-in templates</button>
         <div v-if="panelTemplates.length" class="template-management-list">
           <div v-for="t in panelTemplates" :key="t.id" class="template-management-card"><div class="template-management-copy"><strong>{{ t.name }}</strong><code>{{ t.url }}</code></div><div class="template-management-actions"><button type="button" @click="editTemplate(t)">Edit</button><button type="button" class="template-remove" @click="deleteTemplate(t.id)">Remove</button></div></div>
@@ -560,8 +509,7 @@ onUnmounted(() => {
         <div class="section-heading"><div><span class="eyebrow">CONNECTION</span><h2>Edit controller</h2></div><button class="close" @click="showEdit = false">×</button></div>
         <label for="edit-profile-name">Name (optional)</label><input id="edit-profile-name" v-model="name" placeholder="Home, VPS, Router…"/>
 
-        <template v-if="selectedTemplate"><label for="edit-host">Host / IP</label><input id="edit-host" v-model="host" placeholder="192.168.1.1" autocapitalize="none" spellcheck="false" @focus="scrollInputIntoView"/><label for="edit-port">Port</label><input id="edit-port" v-model="port" inputmode="numeric" placeholder="9090" @focus="scrollInputIntoView"/><label for="edit-secret">Secret (optional)</label><div class="secret-input-wrap"><input id="edit-secret" v-model="secret" :type="revealSecret ? 'text' : 'password'" autocapitalize="none" spellcheck="false" @focus="scrollInputIntoView"/><button type="button" class="secret-toggle" @click="revealSecret = !revealSecret">{{ revealSecret ? 'Hide' : 'Show' }}</button></div><label for="edit-mihomo-url">Mihomo URL (optional)</label><input id="edit-mihomo-url" v-model="mihomoUrl" placeholder="http://192.168.1.1:9090" autocapitalize="none" spellcheck="false" @focus="scrollInputIntoView"/><p class="hint">Use this if Mihomo is managed through another dashboard or its API is exposed at a different address.</p></template><template v-else><label for="edit-manual-panel-url">Dashboard URL</label><input id="edit-manual-panel-url" v-model="manualPanelUrl" placeholder="https://dashboard.example" autocapitalize="none" spellcheck="false" @focus="scrollInputIntoView"/><p class="hint">Configure the connection manually inside the dashboard.</p></template>
-                <div class="quick-template-presets" v-if="quickTemplateIds.length"><span class="quick-template-label">Quick select</span><div class="quick-template-buttons"><button v-for="id in quickTemplateIds" :key="id" type="button" @click="selectedTemplateId = id">{{ panelTemplates.find(t => t.id === id)?.name || id }}</button></div></div>
+        <template v-if="selectedTemplate"><label for="edit-host">Host / IP</label><input id="edit-host" v-model="host" placeholder="192.168.1.1" autocapitalize="none" spellcheck="false" @focus="scrollInputIntoView"/><label for="edit-port">Port</label><input id="edit-port" v-model="port" inputmode="numeric" placeholder="9090" @focus="scrollInputIntoView"/><label>Backend protocol</label><div class="backend-protocol-control" role="group" aria-label="Backend protocol"><button type="button" :class="{ selected: backendProtocol === 'http' }" :aria-pressed="backendProtocol === 'http'" @click="backendProtocol = 'http'">HTTP</button><button type="button" :class="{ selected: backendProtocol === 'https' }" :aria-pressed="backendProtocol === 'https'" @click="backendProtocol = 'https'">HTTPS</button></div><p class="hint">HTTP is the default for Mihomo. Choose HTTPS only when the controller has TLS enabled.</p><label for="edit-secret">Secret (optional)</label><div class="secret-input-wrap"><input id="edit-secret" v-model="secret" :type="revealSecret ? 'text' : 'password'" autocapitalize="none" spellcheck="false" @focus="scrollInputIntoView"/><button type="button" class="secret-toggle" @click="revealSecret = !revealSecret">{{ revealSecret ? 'Hide' : 'Show' }}</button></div><label for="edit-mihomo-url">Mihomo URL (optional)</label><input id="edit-mihomo-url" v-model="mihomoUrl" placeholder="http://192.168.1.1:9090" autocapitalize="none" spellcheck="false" @focus="scrollInputIntoView"/><p class="hint">Use this if Mihomo is managed through another dashboard or its API is exposed at a different address.</p></template><template v-else><label for="edit-manual-panel-url">Dashboard URL</label><input id="edit-manual-panel-url" v-model="manualPanelUrl" placeholder="https://dashboard.example" autocapitalize="none" spellcheck="false" @focus="scrollInputIntoView"/><p class="hint">Configure the connection manually inside the dashboard.</p></template>
         <label>Dashboard template</label><div class="template-picker"><button type="button" class="template-picker-trigger" aria-haspopup="dialog" :aria-expanded="editTemplatePickerOpen" @click="editTemplatePickerOpen = !editTemplatePickerOpen"><span>{{ panelTemplates.find(t => t.id === selectedTemplateId)?.name || 'Not selected' }}</span><span class="picker-chevron">⌄</span></button><div v-if="editTemplatePickerOpen" class="template-picker-backdrop" @click.self="editTemplatePickerOpen = false"><section class="template-picker-dialog" role="dialog" aria-modal="true" aria-label="Choose a dashboard template"><div class="template-picker-menu-heading">Choose a dashboard template</div><button type="button" class="template-picker-option template-picker-option-rich" @click="selectedTemplateId = ''; editTemplatePickerOpen = false"><span class="template-option-icon">○</span><span class="template-option-copy"><strong>Not selected</strong><small>Configure dashboard URL manually</small></span></button><button v-for="t in panelTemplates" :key="t.id" type="button" class="template-picker-option template-picker-option-rich" @click="selectedTemplateId = t.id; editTemplatePickerOpen = false"><span class="template-option-icon">▤</span><span class="template-option-copy"><strong>{{ t.name }}</strong><small>Use this dashboard preset</small></span><span class="template-option-check">{{ selectedTemplateId === t.id ? '✓' : '' }}</span></button></section></div></div>
         <div class="modal-actions"><button class="secondary" @click="showEdit = false">Cancel</button><button @click="saveEdit" :disabled="editSaveDisabled">Save</button><button class="secondary" @click="removeProfile(editingId!); showEdit = false">Delete</button></div>
       </section>
@@ -570,9 +518,9 @@ onUnmounted(() => {
     <div v-if="showAdd" class="modal-backdrop" @click.self="showAdd = false">
       <section class="modal card">
         <div class="section-heading"><div><span class="eyebrow">NEW CONNECTION</span><h2>Add controller</h2></div><button class="close" @click="showAdd = false">×</button></div>
-        <label for="profile-name">Name (optional)</label><div class="quick-template-presets" v-if="quickTemplateIds.length"><span class="quick-template-label">Quick select</span><div class="quick-template-buttons"><button v-for="id in quickTemplateIds" :key="id" type="button" @click="selectedTemplateId = id">{{ panelTemplates.find(t => t.id === id)?.name || id }}</button></div></div><input id="profile-name" v-model="name" placeholder="Home, VPS, Router…"/>
+        <label for="profile-name">Name (optional)</label><input id="profile-name" v-model="name" placeholder="Home, VPS, Router…"/>
         <label>Dashboard template</label><div class="template-picker"><button type="button" class="template-picker-trigger" aria-haspopup="dialog" :aria-expanded="templatePickerOpen" @click="templatePickerOpen = !templatePickerOpen"><span>{{ panelTemplates.find(t => t.id === selectedTemplateId)?.name || 'Not selected' }}</span><span class="picker-chevron">⌄</span></button><div v-if="templatePickerOpen" class="template-picker-backdrop" @click.self="templatePickerOpen = false"><section class="template-picker-dialog" role="dialog" aria-modal="true" aria-label="Choose a dashboard template"><div class="template-picker-menu-heading">Choose a dashboard template</div><button type="button" class="template-picker-option template-picker-option-rich" @click="selectedTemplateId = ''; templatePickerOpen = false"><span class="template-option-icon">○</span><span class="template-option-copy"><strong>Not selected</strong><small>Configure dashboard URL manually</small></span></button><button v-for="t in panelTemplates" :key="t.id" type="button" class="template-picker-option template-picker-option-rich" @click="selectedTemplateId = t.id; templatePickerOpen = false"><span class="template-option-icon">▤</span><span class="template-option-copy"><strong>{{ t.name }}</strong><small>Use this dashboard preset</small></span><span class="template-option-check">{{ selectedTemplateId === t.id ? '✓' : '' }}</span></button></section></div></div>
-        <template v-if="selectedTemplate"><p class="hint live-template-url">URL preview: {{ safeDisplayUrl(livePanelUrl) }}</p><label for="add-host">Host / IP</label><input id="add-host" v-model="host" placeholder="192.168.1.1" autocapitalize="none" spellcheck="false" @focus="scrollInputIntoView"/><label for="add-port">Port</label><input id="add-port" v-model="port" inputmode="numeric" placeholder="9090" @focus="scrollInputIntoView"/><label for="add-secret">Secret (optional)</label><div class="secret-input-wrap"><input id="add-secret" v-model="secret" :type="revealSecret ? 'text' : 'password'" autocapitalize="none" spellcheck="false" @focus="scrollInputIntoView"/><button type="button" class="secret-toggle" @click="revealSecret = !revealSecret">{{ revealSecret ? 'Hide' : 'Show' }}</button></div><label for="add-mihomo-url">Mihomo URL (optional)</label><input id="add-mihomo-url" v-model="mihomoUrl" placeholder="http://192.168.1.1:9090" autocapitalize="none" spellcheck="false" @focus="scrollInputIntoView"/><p class="hint">Optional direct API address, used for availability checks if the dashboard is hosted elsewhere.</p></template>
+        <template v-if="selectedTemplate"><p class="hint live-template-url">URL preview: {{ safeDisplayUrl(livePanelUrl) }}</p><label for="add-host">Host / IP</label><input id="add-host" v-model="host" placeholder="192.168.1.1" autocapitalize="none" spellcheck="false" @focus="scrollInputIntoView"/><label for="add-port">Port</label><input id="add-port" v-model="port" inputmode="numeric" placeholder="9090" @focus="scrollInputIntoView"/><label>Backend protocol</label><div class="backend-protocol-control" role="group" aria-label="Backend protocol"><button type="button" :class="{ selected: backendProtocol === 'http' }" :aria-pressed="backendProtocol === 'http'" @click="backendProtocol = 'http'">HTTP</button><button type="button" :class="{ selected: backendProtocol === 'https' }" :aria-pressed="backendProtocol === 'https'" @click="backendProtocol = 'https'">HTTPS</button></div><p class="hint">HTTP is the default for Mihomo. Choose HTTPS only when the controller has TLS enabled.</p><label for="add-secret">Secret (optional)</label><div class="secret-input-wrap"><input id="add-secret" v-model="secret" :type="revealSecret ? 'text' : 'password'" autocapitalize="none" spellcheck="false" @focus="scrollInputIntoView"/><button type="button" class="secret-toggle" @click="revealSecret = !revealSecret">{{ revealSecret ? 'Hide' : 'Show' }}</button></div><label for="add-mihomo-url">Mihomo URL (optional)</label><input id="add-mihomo-url" v-model="mihomoUrl" placeholder="http://192.168.1.1:9090" autocapitalize="none" spellcheck="false" @focus="scrollInputIntoView"/><p class="hint">Optional direct API address, used for availability checks if the dashboard is hosted elsewhere.</p></template>
         <template v-else><label for="manual-panel-url">Dashboard URL</label><input id="manual-panel-url" v-model="manualPanelUrl" placeholder="https://dashboard.example" autocapitalize="none" spellcheck="false" @focus="scrollInputIntoView"/><p class="hint">The dashboard will open as entered. Configure its connection manually inside the dashboard.</p></template>
         <div class="modal-actions"><button class="secondary" @click="showAdd = false">Cancel</button><button @click="addProfile" :disabled="addSaveDisabled">Save</button></div>
       </section>
