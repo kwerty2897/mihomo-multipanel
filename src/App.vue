@@ -312,7 +312,7 @@ async function importSettings(event: Event) {
     animationsEnabled.value = settings.animations !== false
     hidePanelToolbar.value = settings.hidePanelToolbar === true
     interceptPanelBack.value = settings.interceptPanelBack === true
-    panelTemplates.value = validateTemplates(settings.panelTemplates, DEFAULT_TEMPLATES)
+    panelTemplates.value = migrateLegacyTemplates(settings.panelTemplates, DEFAULT_TEMPLATES)
     importMessage.value = 'Backup imported successfully.'
   } catch (error) { importMessage.value = error instanceof Error ? error.message : 'Could not import backup.' }
   finally { input.value = '' }
