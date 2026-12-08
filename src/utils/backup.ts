@@ -40,6 +40,6 @@ export function parseBackup(data: unknown, defaults: PanelTemplate[], defaultQui
   settings.theme = ['system', 'light', 'dark'].includes(String(settings.theme)) ? settings.theme : 'system'
   settings.animations = settings.animations !== false
   settings.hidePanelToolbar = settings.hidePanelToolbar === true
-  settings.interceptPanelBack = settings.interceptPanelBack === true
+  settings.interceptPanelBack = settings.interceptPanelBack !== false
   return { profiles, settings }
 }
