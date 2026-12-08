@@ -412,7 +412,7 @@ html,body,#app{width:100%;max-width:100%;overflow-x:hidden;margin:0}
 .dashboard-tile:not(.add-dashboard-tile):focus-visible{outline:2px solid var(--mp-accent);outline-offset:2px;}
 :root[data-animations="on"] .dashboard-tile:not(.add-dashboard-tile):hover{border-color:var(--mp-accent);box-shadow:0 5px 16px color-mix(in srgb,var(--mp-accent) 12%,transparent);transform:translateY(-1px);}
 :root[data-animations="on"] .dashboard-tile:not(.add-dashboard-tile):active{transform:scale(.98);}
-@media(max-width:420px){}
+
 @media(prefers-reduced-motion:reduce){.dashboard-tile{transition:none!important;}}
 
 
