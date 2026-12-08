@@ -14,5 +14,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
-      - name: Parse Android workflow YAML
-        run: ruby -e 'require "yaml"; YAML.load_file(".github/workflows/android-apk.yml"); puts "Android workflow YAML parses"'
+      - name: Inspect Android workflow structure
+        run: |
+          ruby -e 'require "yaml"; w=YAML.load_file(".github/workflows/android-apk.yml"); p w.keys; p w["jobs"]; p w[true]'
