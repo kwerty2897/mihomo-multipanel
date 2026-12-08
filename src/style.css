@@ -612,3 +612,141 @@ html,body,#app{width:100%;max-width:100%;overflow-x:hidden;margin:0}
 .quick-template-picker-trigger{width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px;border:1px solid var(--mp-outline);border-radius:14px;background:var(--mp-input);color:var(--mp-text);font:inherit;font-size:14px;text-align:left;cursor:pointer}
 .quick-template-picker-menu{position:absolute;z-index:40;top:calc(100% + 6px);left:0;right:0;max-height:min(280px,38vh);overflow-y:auto;overscroll-behavior:contain;padding:6px;border:1px solid var(--mp-outline);border-radius:16px;background:var(--mp-surface);box-shadow:var(--mp-shadow)}
 .quick-template-picker-menu .template-picker-option-rich{width:100%;cursor:pointer}
+
+
+/* Android Monet: map all five system tonal palettes to semantic app roles. */
+:root[data-theme="light"][data-monet="on"]{
+  --monet-primary:var(--monet-light-primary-palette);
+  --monet-on-primary:var(--monet-light-on-primary-palette);
+  --monet-primaryContainer:var(--monet-light-primary-container-palette);
+  --monet-container:var(--monet-light-primary-container-palette);
+  --monet-on-container:var(--monet-light-on-primary-container-palette);
+  --monet-secondary:var(--monet-light-secondary-palette);
+  --monet-tertiary:var(--monet-light-tertiary-palette);
+  --monet-surface:var(--monet-light-surface-palette);
+  --monet-outline:var(--monet-light-outline-palette);
+  --monet-light-primary:var(--monet-light-primary-palette);
+  --monet-light-container:var(--monet-light-primary-container-palette);
+  --monet-light-on-primary:var(--monet-light-on-primary-palette);
+  --mp-bg:var(--monet-light-surface-palette);
+  --mp-surface:var(--monet-light-surface-palette);
+  --mp-surface2:var(--monet-light-surface2-palette);
+  --mp-surface3:var(--monet-light-surface3-palette);
+  --mp-text:var(--monet-light-on-surface-palette);
+  --mp-muted:var(--monet-light-on-surface-variant-palette);
+  --mp-outline:var(--monet-light-outline-variant-palette);
+  --mp-input:var(--monet-light-surface2-palette);
+  --mp-accent:var(--monet-light-primary-palette);
+  --mp-accent-on:var(--monet-light-on-primary-palette);
+  --mp-accent-container:var(--monet-light-primary-container-palette);
+  --mp-neutral:var(--monet-light-secondary-container-palette);
+  --mp-neutral-on:var(--monet-light-on-secondary-container-palette);
+  --mp-danger-bg:var(--monet-light-surface3-palette);
+  --mp-danger:var(--monet-light-on-surface-variant-palette);
+}
+:root[data-theme="dark"][data-monet="on"]{
+  --monet-primary:var(--monet-dark-primary-palette);
+  --monet-on-primary:var(--monet-dark-on-primary-palette);
+  --monet-primaryContainer:var(--monet-dark-primary-container-palette);
+  --monet-container:var(--monet-dark-primary-container-palette);
+  --monet-on-container:var(--monet-dark-on-primary-container-palette);
+  --monet-secondary:var(--monet-dark-secondary-palette);
+  --monet-tertiary:var(--monet-dark-tertiary-palette);
+  --monet-surface:var(--monet-dark-surface-palette);
+  --monet-outline:var(--monet-dark-outline-palette);
+  --mp-bg:var(--monet-dark-surface-palette);
+  --mp-surface:var(--monet-dark-surface-palette);
+  --mp-surface2:var(--monet-dark-surface2-palette);
+  --mp-surface3:var(--monet-dark-surface3-palette);
+  --mp-text:var(--monet-dark-on-surface-palette);
+  --mp-muted:var(--monet-dark-on-surface-variant-palette);
+  --mp-outline:var(--monet-dark-outline-variant-palette);
+  --mp-input:var(--monet-dark-surface2-palette);
+  --mp-accent:var(--monet-dark-primary-palette);
+  --mp-accent-on:var(--monet-dark-on-primary-palette);
+  --mp-accent-container:var(--monet-dark-primary-container-palette);
+  --mp-neutral:var(--monet-dark-secondary-container-palette);
+  --mp-neutral-on:var(--monet-dark-on-secondary-container-palette);
+  --mp-danger-bg:var(--monet-dark-surface3-palette);
+  --mp-danger:var(--monet-dark-on-surface-variant-palette);
+}
+:root[data-monet="on"] body{
+  color:var(--mp-text);
+  background:radial-gradient(ellipse at 80% 0%,color-mix(in srgb,var(--mp-accent) 13%,transparent),transparent 48%),var(--mp-bg);
+}
+:root[data-monet="on"] .card,
+:root[data-monet="on"] .device-hub,
+:root[data-monet="on"] .device-card,
+:root[data-monet="on"] .panel-card,
+:root[data-monet="on"] .dashboard-tile:not(.add-dashboard-tile),
+:root[data-monet="on"] .modal,
+:root[data-monet="on"] .quick-shortcut-card,
+:root[data-monet="on"] .template-management-card{
+  color:var(--mp-text);
+  background:var(--mp-surface);
+  border-color:var(--mp-outline);
+}
+:root[data-monet="on"] .panel-card.selected{
+  color:var(--mp-text);
+  background:var(--mp-accent-container);
+  border-color:var(--mp-accent);
+}
+:root[data-monet="on"] .panel-mark,
+:root[data-monet="on"] .tile-icon,
+:root[data-monet="on"] .quick-shortcut-number{
+  color:var(--mp-accent);
+  background:var(--mp-accent-container);
+  border-color:var(--mp-outline);
+}
+:root[data-monet="on"] .add-button,
+:root[data-monet="on"] .open-panel-button,
+:root[data-monet="on"] .modal-actions button:not(.secondary),
+:root[data-monet="on"] .backup-button:not(.secondary-backup),
+:root[data-monet="on"] .quick-add-action{
+  color:var(--mp-accent-on);
+  background:var(--mp-accent);
+  border-color:var(--mp-accent);
+}
+:root[data-monet="on"] .settings-button,
+:root[data-monet="on"] .settings-select,
+:root[data-monet="on"] .modal input,
+:root[data-monet="on"] .modal textarea,
+:root[data-monet="on"] .modal select,
+:root[data-monet="on"] .quick-template-picker-trigger,
+:root[data-monet="on"] .device-search{
+  color:var(--mp-text);
+  background:var(--mp-input);
+  border-color:var(--mp-outline);
+}
+:root[data-monet="on"] .panel-viewer{background:var(--mp-bg);color:var(--mp-text)}
+:root[data-monet="on"] .panel-toolbar{
+  background:var(--mp-surface);
+  color:var(--mp-text);
+  border-color:var(--mp-outline);
+}
+:root[data-monet="on"] .panel-toolbar-button,
+:root[data-monet="on"] .template-picker-menu,
+:root[data-monet="on"] .quick-template-picker-menu{
+  background:var(--mp-surface2);
+  color:var(--mp-text);
+  border-color:var(--mp-outline);
+}
+:root[data-monet="on"] .panel-loading{
+  background:var(--mp-accent-container);
+  color:var(--mp-text);
+}
+:root[data-monet="on"] .hero p,
+:root[data-monet="on"] .hint,
+:root[data-monet="on"] .preview p,
+:root[data-monet="on"] .panel-copy span,
+:root[data-monet="on"] .device-copy span,
+:root[data-monet="on"] .device-copy small,
+:root[data-monet="on"] .template-option-copy small{
+  color:var(--mp-muted);
+}
+:root[data-monet="on"] .modal-backdrop{background:color-mix(in srgb,var(--mp-bg) 62%,transparent)}
+:root[data-monet="on"] .panel-card.selected .panel-mark{
+  background:var(--mp-accent-container);
+  color:var(--mp-accent);
+  border-color:var(--mp-accent);
+}
