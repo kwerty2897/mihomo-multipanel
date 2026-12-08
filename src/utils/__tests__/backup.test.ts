@@ -23,6 +23,10 @@ describe('backup parsing', () => {
     const result = parseBackup(wrap(2, payload), templates, ['yacd'])
     expect(result.profiles[0].secret).toBe('секрет')
   })
+  it('defaults Android Back interception to enabled but preserves an explicit opt-out', () => {
+    expect(parseBackup(wrap(2, { profiles: [profile], settings: {} }), templates, ['yacd']).settings.interceptPanelBack).toBe(true)
+    expect(parseBackup(wrap(2, { profiles: [profile], settings: { interceptPanelBack: false } }), templates, ['yacd']).settings.interceptPanelBack).toBe(false)
+  })
   it('normalizes invalid settings without rejecting valid profiles', () => {
     const inner = { profiles: [profile], settings: { theme: 'invalid', animations: 'yes', hidePanelToolbar: 1, panelTemplates: [{ id: 'bad', name: 'Bad', url: 'javascript:alert(1)' }], quickTemplateIds: ['missing'] } }
     const result = parseBackup(wrap(2, inner), templates, ['yacd'])
