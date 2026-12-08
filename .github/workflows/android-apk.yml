@@ -324,11 +324,11 @@ jobs:
                   return try {{
                       val roles = mapOf(
                           "light-primary" to ("system_accent1_600" to android.graphics.Color.parseColor("#65508D")),
-                          "light-on-primary" to ("system_accent1_0" to color.WHITE),
+                          "light-on-primary" to ("system_accent1_0" to android.graphics.Color.WHITE),
                           "light-primary-container" to ("system_accent1_100" to android.graphics.Color.parseColor("#E9DDF7")),
                           "light-on-primary-container" to ("system_accent1_800" to android.graphics.Color.parseColor("#24133F")),
                           "light-secondary" to ("system_accent2_600" to android.graphics.Color.parseColor("#625B71")),
-                          "light-on-secondary" to ("system_accent2_0" to color.WHITE),
+                          "light-on-secondary" to ("system_accent2_0" to android.graphics.Color.WHITE),
                           "light-secondary-container" to ("system_accent2_100" to android.graphics.Color.parseColor("#E7E0EF")),
                           "light-on-secondary-container" to ("system_accent2_800" to android.graphics.Color.parseColor("#211A2B")),
                           "light-tertiary" to ("system_accent3_600" to android.graphics.Color.parseColor("#805466")),
