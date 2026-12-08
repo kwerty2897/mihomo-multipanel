@@ -114,7 +114,7 @@ function applyAndroidPalette() {
       if (!raw) return
       const palette = JSON.parse(raw) as Record<string, string>
       for (const [key, value] of Object.entries(palette)) {
-        if (/^#[0-9A-Fa-f]{6,8}$/.test(value)) document.documentElement.style.setProperty('--monet-' + key, value)
+        if (/^#[0-9A-Fa-f]{6,8}$/.test(value)) document.documentElement.style.setProperty('--monet-' + key + '-palette', value)
       }
       document.documentElement.setAttribute('data-monet', 'on')
     } catch { /* unavailable on older Android versions */ }
