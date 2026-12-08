@@ -323,7 +323,6 @@ html,body,#app{width:100%;max-width:100%;overflow-x:hidden;margin:0}
 .template-picker{position:relative;width:100%;margin-bottom:8px}
 .template-picker-trigger{width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 15px;border:1px solid var(--mp-outline);border-radius:14px;background:var(--mp-input);color:var(--mp-text);font:inherit;font-size:14px;text-align:left}
 .picker-chevron{color:var(--mp-muted)}
-.template-picker-menu{position:absolute;z-index:20;top:calc(100% + 5px);left:0;right:0;max-height:220px;overflow-y:auto;border:1px solid var(--mp-outline);border-radius:14px;background:var(--mp-surface);box-shadow:var(--mp-shadow)}
 .template-picker-option{display:block;width:100%;padding:13px 15px;border:0;border-bottom:1px solid var(--mp-outline);background:transparent;color:var(--mp-text);text-align:left;font:inherit;font-size:14px}
 .template-picker-option:last-child{border-bottom:0}
 .template-picker-option:active{background:var(--mp-accent-container);color:var(--mp-accent)}
@@ -534,7 +533,6 @@ html,body,#app{width:100%;max-width:100%;overflow-x:hidden;margin:0}
 @media(max-width:420px){.quick-shortcut-card,.template-management-card{gap:8px;padding:10px}.quick-shortcut-actions,.template-management-actions{gap:3px}.quick-shortcut-actions button,.template-management-actions button{min-width:30px;height:31px;padding:0 7px}.quick-shortcut-number{width:26px;height:26px}.quick-shortcut-copy span,.template-management-copy code{font-size:9px}}
 
 /* Dashboard template picker - app-native visual treatment */
-.template-picker-menu{max-height:min(340px,45vh);padding:6px;background:var(--mp-surface);border:1px solid var(--mp-outline);border-radius:16px;box-shadow:var(--mp-shadow);overscroll-behavior:contain}
 .template-picker-menu-heading{padding:10px 12px 9px;color:var(--mp-muted);font-size:11px;font-weight:750;letter-spacing:.08em;text-transform:uppercase}
 .template-picker-option-rich{display:flex;align-items:center;gap:12px;padding:12px;border:0;border-radius:12px;margin:2px 0;background:transparent;color:var(--mp-text);text-align:left}
 .template-picker-option-rich:last-child{border:0}
@@ -554,8 +552,6 @@ html,body,#app{width:100%;max-width:100%;overflow-x:hidden;margin:0}
 /* Replace the Android/WebView native select popup in quick shortcut settings. */
 .quick-template-picker{position:relative;width:100%;margin-bottom:10px}
 .quick-template-picker-trigger{width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px;border:1px solid var(--mp-outline);border-radius:14px;background:var(--mp-input);color:var(--mp-text);font:inherit;font-size:14px;text-align:left;cursor:pointer}
-.quick-template-picker-menu{position:absolute;z-index:40;top:calc(100% + 6px);left:0;right:0;max-height:min(280px,38vh);overflow-y:auto;overscroll-behavior:contain;padding:6px;border:1px solid var(--mp-outline);border-radius:16px;background:var(--mp-surface);box-shadow:var(--mp-shadow)}
-.quick-template-picker-menu .template-picker-option-rich{width:100%;cursor:pointer}
 
 
 /* Android Monet: map all five system tonal palettes to semantic app roles. */
@@ -659,9 +655,7 @@ html,body,#app{width:100%;max-width:100%;overflow-x:hidden;margin:0}
   color:var(--mp-text);
   border-color:var(--mp-outline);
 }
-:root[data-monet="on"] .panel-toolbar-button,
-:root[data-monet="on"] .template-picker-menu,
-:root[data-monet="on"] .quick-template-picker-menu{
+:root[data-monet="on"] .panel-toolbar-button{
   background:var(--mp-surface2);
   color:var(--mp-text);
   border-color:var(--mp-outline);
