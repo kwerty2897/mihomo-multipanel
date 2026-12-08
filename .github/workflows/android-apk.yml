@@ -224,6 +224,8 @@ jobs:
           import android.webkit.WebSettings
           import android.os.Build
           import android.content.res.Configuration
+          import android.window.OnBackInvokedCallback
+          import android.window.OnBackInvokedDispatcher
           import androidx.webkit.WebViewCompat
           import androidx.webkit.WebViewFeature
           import org.json.JSONObject
@@ -232,13 +234,41 @@ jobs:
               private var webView: WebView? = null
               private var backInterceptEnabled = false
               private var panelOpen = false
+              private var panelBackCallbackRegistered = false
+              private val panelBackCallback = OnBackInvokedCallback {{
+                  webView?.evaluateJavascript("window.dispatchEvent(new Event('android-back'))", null)
+              }}
 
+              private fun updatePanelBackCallback() {{
+                  if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
+                  val shouldRegister = backInterceptEnabled && panelOpen
+                  if (shouldRegister && !panelBackCallbackRegistered) {{
+                      onBackInvokedDispatcher.registerOnBackInvokedCallback(
+                          OnBackInvokedDispatcher.PRIORITY_DEFAULT,
+                          panelBackCallback
+                      )
+                      panelBackCallbackRegistered = true
+                  }} else if (!shouldRegister && panelBackCallbackRegistered) {{
+                      onBackInvokedDispatcher.unregisterOnBackInvokedCallback(panelBackCallback)
+                      panelBackCallbackRegistered = false
+                  }}
+              }}
+
+              @Suppress("DEPRECATION")
               override fun onBackPressed() {{
-                  if (backInterceptEnabled && panelOpen) {{
+                  if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU && backInterceptEnabled && panelOpen) {{
                       webView?.evaluateJavascript("window.dispatchEvent(new Event('android-back'))", null)
                       return
                   }}
                   super.onBackPressed()
+              }}
+
+              override fun onDestroy() {{
+                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && panelBackCallbackRegistered) {{
+                      onBackInvokedDispatcher.unregisterOnBackInvokedCallback(panelBackCallback)
+                      panelBackCallbackRegistered = false
+                  }}
+                  super.onDestroy()
               }}
 
               private fun applyStatusBarTheme(theme: String) {{
@@ -301,8 +331,14 @@ jobs:
                               val request = JSONObject(message.data ?: return@addWebMessageListener)
                               when (request.optString("action")) {{
                                   "setTheme" -> runOnUiThread {{ applyStatusBarTheme(request.optString("theme", "system")) }}
-                                  "setBackInterceptEnabled" -> runOnUiThread {{ backInterceptEnabled = request.optBoolean("enabled", false) }}
-                                  "setPanelOpen" -> runOnUiThread {{ panelOpen = request.optBoolean("open", false) }}
+                                  "setBackInterceptEnabled" -> runOnUiThread {{
+                                      backInterceptEnabled = request.optBoolean("enabled", false)
+                                      updatePanelBackCallback()
+                                  }}
+                                  "setPanelOpen" -> runOnUiThread {{
+                                      panelOpen = request.optBoolean("open", false)
+                                      updatePanelBackCallback()
+                                  }}
                                   "setMixedContentAllowed" -> runOnUiThread {{ webView.settings.mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW }}
                                   "getPalette" -> {{
                                       val response = JSONObject()
