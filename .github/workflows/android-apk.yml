@@ -3,7 +3,7 @@ name: Android APK
 on:
   workflow_dispatch:
   pull_request:
-    branches: [main, audit/ci-tests]
+    branches: [main, audit/ci-tests, audit/adaptive-icon-safe-zone]
     paths:
       - 'src/**'
       - 'src-tauri/**'
