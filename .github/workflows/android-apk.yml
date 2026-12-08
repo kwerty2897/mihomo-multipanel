@@ -174,7 +174,7 @@ jobs:
           if manifest_start < 0 or manifest_end <= manifest_start:
               raise SystemExit("Manifest root tag not found")
           permissions = ("android.permission.INTERNET", "android.permission.ACCESS_NETWORK_STATE")
-          additions = "".join(f'\\n    <uses-permission android:name="{p}" />' for p in permissions if p not in content)
+          additions = "".join(f'\n    <uses-permission android:name="{p}" />' for p in permissions if p not in content)
           content = content[:manifest_end] + additions + content[manifest_end:]
 
           app_start = content.find("<application")
