@@ -50,7 +50,6 @@ const templateUrl = ref('')
 const editingTemplateId = ref('')
 
 const panelOpen = ref(false)
-const appOverlayOpen = computed(() => showSettings.value || showAbout.value || showTemplateSettings.value || showQuickSettings.value || showDeviceEdit.value || showEdit.value || showAdd.value)
 const panelLoading = ref(false)
 let panelLoadingTimer: number | undefined
 function clearPanelLoadingTimer() { if (panelLoadingTimer !== undefined) window.clearTimeout(panelLoadingTimer); panelLoadingTimer = undefined }
@@ -220,6 +219,7 @@ function toggleDevice(groupKey: string) { expandedDevices.value = expandedDevice
 const showDeviceEdit = ref(false)
 const editingDeviceController = ref('')
 const deviceEditName = ref('')
+const appOverlayOpen = computed(() => showSettings.value || showAbout.value || showTemplateSettings.value || showQuickSettings.value || showDeviceEdit.value || showEdit.value || showAdd.value)
 function prepareEditDevice(device: {groupKey:string;name:string}) { editingDeviceController.value=device.groupKey; deviceEditName.value=device.name; showDeviceEdit.value=true }
 function saveDeviceName() { const n=deviceEditName.value.trim(); if(!n) return; profiles.value=profiles.value.map(p=>deviceKey(p)===editingDeviceController.value?{...p,deviceName:n}:p); showDeviceEdit.value=false }
 function prepareEditDashboard(profile: Profile) { editTemplatePickerOpen.value = false; templatePickerOpen.value = false; quickTemplatePickerOpen.value = false; pendingDeviceGroupId.value = deviceKey(profile); editingId.value=profile.id; name.value=profile.name; host.value=profile.host || (() => { try { return new URL(profile.controller).hostname } catch { return profile.controller } })(); port.value=profile.port || (() => { try { return new URL(profile.controller).port || '9090' } catch { return '9090' } })(); secret.value=profile.secret || ''; mihomoUrl.value=profile.mihomoUrl || ''; manualPanelUrl.value=profile.panelUrl; selectedTemplateId.value=profile.panelTemplateId || ''; allowInsecureHttp.value=true; showDeviceEdit.value=false; showEdit.value=true }
