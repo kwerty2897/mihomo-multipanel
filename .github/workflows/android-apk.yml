@@ -399,7 +399,7 @@ jobs:
           mapfile -t apks < <(find "$APK_DIR" -type f -name '*-unsigned.apk')
           expected_apks=(
             app-arm64-release-unsigned.apk
-            app-armeabi-v7a-release-unsigned.apk
+            app-arm-release-unsigned.apk
             app-x86-release-unsigned.apk
             app-x86_64-release-unsigned.apk
           )
