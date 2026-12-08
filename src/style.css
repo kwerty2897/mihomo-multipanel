@@ -621,6 +621,8 @@ html,body,#app{width:100%;max-width:100%;overflow-x:hidden;margin:0}
   --monet-container:var(--monet-light-primary-container-palette);
   --monet-on-container:var(--monet-light-on-primary-container-palette);
   --monet-secondary:var(--monet-light-secondary-palette);
+  --monet-tertiary:var(--monet-light-tertiary-palette);
+  --mp-tertiary:var(--monet-light-tertiary-palette);
   --monet-surface:var(--monet-light-surface-palette);
   --monet-outline:var(--monet-light-outline-palette);
   --mp-bg:var(--monet-light-surface-palette);
@@ -647,6 +649,8 @@ html,body,#app{width:100%;max-width:100%;overflow-x:hidden;margin:0}
   --monet-container:var(--monet-dark-primary-container-palette);
   --monet-on-container:var(--monet-dark-on-primary-container-palette);
   --monet-secondary:var(--monet-dark-secondary-palette);
+  --monet-tertiary:var(--monet-dark-tertiary-palette);
+  --mp-tertiary:var(--monet-dark-tertiary-palette);
   --monet-surface:var(--monet-dark-surface-palette);
   --monet-outline:var(--monet-dark-outline-palette);
   --mp-bg:var(--monet-dark-surface-palette);
