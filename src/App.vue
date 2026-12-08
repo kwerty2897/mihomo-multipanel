@@ -19,7 +19,7 @@ const savedSettings = (() => {
 const theme = ref<Theme>(typeof savedSettings.theme === 'string' && ['system', 'light', 'dark'].includes(savedSettings.theme) ? savedSettings.theme as Theme : 'system')
 const animationsEnabled = ref(savedSettings.animations !== false)
 const hidePanelToolbar = ref(savedSettings.hidePanelToolbar === true)
-const interceptPanelBack = ref(savedSettings.interceptPanelBack === true)
+const interceptPanelBack = ref(savedSettings.interceptPanelBack !== false)
 const panelTemplates = ref<PanelTemplate[]>(validateTemplates(savedSettings.panelTemplates, DEFAULT_TEMPLATES))
 const defaultQuickTemplateIds = ['yacd', 'zash', 'metacubexd']
 // Protect against silently replacing partially corrupted settings with normalized defaults.
@@ -107,7 +107,7 @@ watch([theme, animationsEnabled, hidePanelToolbar, interceptPanelBack, panelTemp
   nativeBridge.send({ action: 'setTheme', theme: themeValue })
   applyAndroidPalette()
   nativeBridge.send({ action: 'setBackInterceptEnabled', enabled: backValue })
-}, { deep: true, immediate: true })
+}, { deep: true, immediate: true, flush: 'sync' })
 function applyAndroidPalette() {
   nativeBridge.getPalette(raw => {
     try {
@@ -377,9 +377,12 @@ function handleAndroidBack() {
 // Inform the native Android activity of panel state; native Back is routed to the app handler.
 watch(panelOpen, open => {
   nativeBridge.send({ action: 'setPanelOpen', open })
-})
+}, { flush: 'sync' })
 onMounted(() => {
   window.addEventListener('android-back', handleAndroidBack)
+  // Re-send the persisted state after Vue has mounted and the native bridge is available.
+  nativeBridge.send({ action: 'setBackInterceptEnabled', enabled: interceptPanelBack.value })
+  nativeBridge.send({ action: 'setPanelOpen', open: panelOpen.value })
 })
 onUnmounted(() => {
   systemThemeQuery.removeEventListener('change', handleSystemThemeChange)
