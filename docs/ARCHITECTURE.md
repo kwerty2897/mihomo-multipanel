@@ -3,7 +3,7 @@
 ## Application layers
 - **Vue UI:** `src/App.vue` contains the current device/profile management, settings, backup/restore, and panel-view state and actions.
 - **Styles:** `src/style.css` provides the responsive UI, themes, and motion styles. Animation behavior is governed by the Interface animations setting and reduced-motion preference.
-- **Tauri shell:** `src-tauri` hosts the frontend in Android WebView. The Android bridge synchronizes system-bar theme and panel state, and optionally routes Android Back to the app while a dashboard is open. The native WebView is configured to allow mixed HTTP/HTTPS dashboard content for compatibility.
+- **Tauri shell:** `src-tauri` hosts the frontend in Android WebView. The Android bridge applies transparent edge-to-edge system bars, forwards status/navigation icon contrast from the active theme, propagates status/navigation/cutout insets to CSS safe-area variables, and synchronizes panel state and Android Back handling. The native WebView is configured to allow mixed HTTP/HTTPS dashboard content for compatibility.
 - **Android build:** `.github/workflows/android-apk.yml` generates the Android project, configures adaptive launcher layers, builds, verifies, signs, and uploads APKs.
 - **Launcher resources:** `android-templates/res` contains repository-maintained Android icon layers copied into the generated Android project by CI.
 
