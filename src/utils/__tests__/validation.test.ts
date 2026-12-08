@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isValidProfile, isValidTemplateUrl, normalizeUrl, validateQuickTemplateIds, validateTemplates, type Profile, type PanelTemplate } from '../validation'
+import { isValidProfile, isValidTemplateUrl, normalizeUrl, migrateLegacyTemplates, validateQuickTemplateIds, validateTemplates, type Profile, type PanelTemplate } from '../validation'
 import { getDeviceGroupKey, groupProfiles } from '../deviceGroups'
 
 const defaults: PanelTemplate[] = [
@@ -46,6 +46,15 @@ describe('template validation', () => {
       defaults[0], { ...defaults[0], id: 'duplicate-id' }, { ...defaults[1], name: ' yAcD ' },
       { id: '', name: 'Invalid', url: 'https://example.test' }, { id: 'bad', name: 'Bad', url: 'javascript:alert(1)' },
     ], defaults)).toEqual([defaults[0]])
+  })
+  it('migrates the original built-in MetaCubeXD URL to the HTTP-aware setup URL', () => {
+    const oldMetaCube = { id: 'metacubexd', name: 'MetaCubeXD', url: 'https://metacubex.github.io/metacubexd/#/setup?hostname=%host&port=%port&secret=%secret' }
+    const currentMetaCube = { id: 'metacubexd', name: 'MetaCubeXD', url: 'https://metacubex.github.io/metacubexd/#/setup?%httphostname=%host&port=%port&secret=%secret' }
+    expect(migrateLegacyTemplates([oldMetaCube], [...defaults, currentMetaCube])).toEqual([...defaults, currentMetaCube])
+  })
+  it('does not overwrite a customized MetaCubeXD template', () => {
+    const customMetaCube = { id: 'metacubexd', name: 'My MetaCubeXD', url: 'https://example.test/#/setup?hostname=%host' }
+    expect(migrateLegacyTemplates([customMetaCube], [...defaults, { id: 'metacubexd', name: 'MetaCubeXD', url: 'https://metacubex.github.io/metacubexd/#/setup?%httphostname=%host&port=%port&secret=%secret' }])).toEqual([...defaults, customMetaCube])
   })
   it('uses defaults when persisted value is not an array', () => { expect(validateTemplates(null, defaults)).toBe(defaults) })
 })
