@@ -615,57 +615,55 @@ html,body,#app{width:100%;max-width:100%;overflow-x:hidden;margin:0}
 
 /* Android Monet: use the complete system tonal palette in both appearances. */
 :root[data-theme="light"][data-monet="on"]{
-  --monet-primary:var(--monet-light-primary);
-  --monet-on-primary:var(--monet-light-on-primary);
-  --monet-primaryContainer:var(--monet-light-primary-container);
-  --monet-container:var(--monet-light-primary-container);
-  --monet-on-container:var(--monet-light-on-primary-container);
-  --monet-secondary:var(--monet-light-secondary);
-  --monet-surface:var(--monet-light-surface);
-  --monet-outline:var(--monet-light-outline);
-  --mp-bg:var(--monet-light-surface);
-  --mp-surface:var(--monet-light-surface);
+  --monet-primary:var(--monet-light-primary-palette);
+  --monet-on-primary:var(--monet-light-on-primary-palette);
+  --monet-primaryContainer:var(--monet-light-primary-container-palette);
+  --monet-container:var(--monet-light-primary-container-palette);
+  --monet-on-container:var(--monet-light-on-primary-container-palette);
+  --monet-secondary:var(--monet-light-secondary-palette);
+  --monet-surface:var(--monet-light-surface-palette);
+  --monet-outline:var(--monet-light-outline-palette);
+  --mp-bg:var(--monet-light-surface-palette);
+  --mp-surface:var(--monet-light-surface-palette);
   --mp-surface2:var(--monet-light-surface2);
   --mp-surface3:var(--monet-light-surface3);
-  --mp-text:var(--monet-light-on-surface);
-  --mp-muted:var(--monet-light-on-surface-variant);
-  --mp-outline:var(--monet-light-outline-variant);
+  --mp-text:var(--monet-light-on-surface-palette);
+  --mp-muted:var(--monet-light-on-surface-variant-palette);
+  --mp-outline:var(--monet-light-outline-variant-palette);
   --mp-input:var(--monet-light-surface2);
-  --mp-accent:var(--monet-light-primary);
-  --mp-accent-on:var(--monet-light-on-primary);
-  --mp-accent-container:var(--monet-light-primary-container);
-  --mp-neutral:var(--monet-light-secondary-container);
-  --mp-neutral-on:var(--monet-light-on-secondary-container);
+  --mp-accent:var(--monet-light-primary-palette);
+  --mp-accent-on:var(--monet-light-on-primary-palette);
+  --mp-accent-container:var(--monet-light-primary-container-palette);
+  --mp-neutral:var(--monet-light-secondary-container-palette);
+  --mp-neutral-on:var(--monet-light-on-secondary-container-palette);
   --mp-danger-bg:var(--monet-light-surface3);
-  --mp-danger:var(--monet-light-on-surface-variant);
-  --monet-light-container:var(--monet-light-primary-container);
-  --monet-light-primary:var(--monet-light-primary);
-  --monet-light-on-primary:var(--monet-light-on-primary);
+  --mp-danger:var(--monet-light-on-surface-variant-palette);
+  --monet-light-container:var(--monet-light-primary-container-palette);
 }
 :root[data-theme="dark"][data-monet="on"]{
-  --monet-primary:var(--monet-dark-primary);
-  --monet-on-primary:var(--monet-dark-on-primary);
-  --monet-primaryContainer:var(--monet-dark-primary-container);
-  --monet-container:var(--monet-dark-primary-container);
-  --monet-on-container:var(--monet-dark-on-primary-container);
-  --monet-secondary:var(--monet-dark-secondary);
-  --monet-surface:var(--monet-dark-surface);
-  --monet-outline:var(--monet-dark-outline);
-  --mp-bg:var(--monet-dark-surface);
-  --mp-surface:var(--monet-dark-surface);
+  --monet-primary:var(--monet-dark-primary-palette);
+  --monet-on-primary:var(--monet-dark-on-primary-palette);
+  --monet-primaryContainer:var(--monet-dark-primary-container-palette);
+  --monet-container:var(--monet-dark-primary-container-palette);
+  --monet-on-container:var(--monet-dark-on-primary-container-palette);
+  --monet-secondary:var(--monet-dark-secondary-palette);
+  --monet-surface:var(--monet-dark-surface-palette);
+  --monet-outline:var(--monet-dark-outline-palette);
+  --mp-bg:var(--monet-dark-surface-palette);
+  --mp-surface:var(--monet-dark-surface-palette);
   --mp-surface2:var(--monet-dark-surface2);
   --mp-surface3:var(--monet-dark-surface3);
-  --mp-text:var(--monet-dark-on-surface);
-  --mp-muted:var(--monet-dark-on-surface-variant);
-  --mp-outline:var(--monet-dark-outline-variant);
+  --mp-text:var(--monet-dark-on-surface-palette);
+  --mp-muted:var(--monet-dark-on-surface-variant-palette);
+  --mp-outline:var(--monet-dark-outline-variant-palette);
   --mp-input:var(--monet-dark-surface2);
-  --mp-accent:var(--monet-dark-primary);
-  --mp-accent-on:var(--monet-dark-on-primary);
-  --mp-accent-container:var(--monet-dark-primary-container);
-  --mp-neutral:var(--monet-dark-secondary-container);
-  --mp-neutral-on:var(--monet-dark-on-secondary-container);
+  --mp-accent:var(--monet-dark-primary-palette);
+  --mp-accent-on:var(--monet-dark-on-primary-palette);
+  --mp-accent-container:var(--monet-dark-primary-container-palette);
+  --mp-neutral:var(--monet-dark-secondary-container-palette);
+  --mp-neutral-on:var(--monet-dark-on-secondary-container-palette);
   --mp-danger-bg:var(--monet-dark-surface3);
-  --mp-danger:var(--monet-dark-on-surface-variant);
+  --mp-danger:var(--monet-dark-on-surface-variant-palette);
 }
 :root[data-monet="on"] .panel-card.selected,
 :root[data-monet="on"] .add-button,
