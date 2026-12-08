@@ -256,13 +256,23 @@ jobs:
                   super.onBackPressed()
               }}
 
+              private fun systemColor(name: String, fallback: Int): Int {{
+                  val id = resources.getIdentifier(name, "color", "android")
+                  return if (id != 0) resources.getColor(id, theme) else fallback
+              }}
+
               private fun applyStatusBarTheme(theme: String) {{
                   val isLight = when (theme) {{
                       "light" -> true
                       "dark" -> false
                       else -> (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) != Configuration.UI_MODE_NIGHT_YES
                   }}
-                  window.statusBarColor = if (isLight) android.graphics.Color.rgb(245, 243, 248) else android.graphics.Color.rgb(16, 17, 22)
+                  val surface = if (isLight) {{
+                      systemColor("system_neutral1_10", android.graphics.Color.rgb(245, 243, 248))
+                  }} else {{
+                      systemColor("system_neutral1_900", android.graphics.Color.rgb(16, 17, 22))
+                  }}
+                  window.statusBarColor = surface
                   if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {{
                       var flags = window.decorView.systemUiVisibility
                       flags = if (isLight) flags or android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR else flags and android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR.inv()
@@ -274,34 +284,47 @@ jobs:
               private fun getWallpaperPalette(): String {{
                   if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return ""
                   return try {{
-                      val wm = getSystemService(android.app.WallpaperManager::class.java)
-                      val colors = wm?.getWallpaperColors(android.app.WallpaperManager.FLAG_SYSTEM) ?: return ""
-                      val primary = colors.primaryColor.toArgb()
-                      val secondary = (colors.secondaryColor ?: colors.primaryColor).toArgb()
-                      fun blend(base: Int, overlay: Int, ratio: Float): Int {{
-                          val r = (android.graphics.Color.red(base) * (1-ratio) + android.graphics.Color.red(overlay) * ratio).toInt()
-                          val g = (android.graphics.Color.green(base) * (1-ratio) + android.graphics.Color.green(overlay) * ratio).toInt()
-                          val b = (android.graphics.Color.blue(base) * (1-ratio) + android.graphics.Color.blue(overlay) * ratio).toInt()
-                          return android.graphics.Color.rgb(r,g,b)
+                      val fallback = android.graphics.Color.rgb(128, 112, 160)
+                      val roles = mapOf(
+                          "light-primary" to "system_accent1_600",
+                          "light-on-primary" to "system_accent1_0",
+                          "light-primary-container" to "system_accent1_100",
+                          "light-on-primary-container" to "system_accent1_800",
+                          "light-secondary" to "system_accent2_600",
+                          "light-on-secondary" to "system_accent2_0",
+                          "light-secondary-container" to "system_accent2_100",
+                          "light-on-secondary-container" to "system_accent2_800",
+                          "light-tertiary" to "system_accent3_600",
+                          "light-surface" to "system_neutral1_10",
+                          "light-surface2" to "system_neutral1_50",
+                          "light-surface3" to "system_neutral1_100",
+                          "light-on-surface" to "system_neutral1_900",
+                          "light-on-surface-variant" to "system_neutral2_700",
+                          "light-outline" to "system_neutral2_500",
+                          "light-outline-variant" to "system_neutral2_200",
+                          "dark-primary" to "system_accent1_200",
+                          "dark-on-primary" to "system_accent1_800",
+                          "dark-primary-container" to "system_accent1_700",
+                          "dark-on-primary-container" to "system_accent1_100",
+                          "dark-secondary" to "system_accent2_200",
+                          "dark-on-secondary" to "system_accent2_800",
+                          "dark-secondary-container" to "system_accent2_700",
+                          "dark-on-secondary-container" to "system_accent2_100",
+                          "dark-tertiary" to "system_accent3_200",
+                          "dark-surface" to "system_neutral1_900",
+                          "dark-surface2" to "system_neutral1_800",
+                          "dark-surface3" to "system_neutral1_700",
+                          "dark-on-surface" to "system_neutral1_100",
+                          "dark-on-surface-variant" to "system_neutral2_200",
+                          "dark-outline" to "system_neutral2_600",
+                          "dark-outline-variant" to "system_neutral2_700"
+                      )
+                      fun hex(color: Int) = String.format("#%06X", 0xFFFFFF and color)
+                      val palette = JSONObject()
+                      for ((role, resourceName) in roles) {{
+                          palette.put(role, hex(systemColor(resourceName, fallback)))
                       }}
-                      fun hex(c: Int) = String.format("#%06X", 0xFFFFFF and c)
-                      val lightSurface = android.graphics.Color.rgb(245,243,248)
-                      val darkSurface = android.graphics.Color.rgb(26,25,33)
-                      val lightContainer = blend(lightSurface, primary, .12f)
-                      val darkContainer = blend(darkSurface, primary, .32f)
-                      val obj = JSONObject()
-                      obj.put("primary", hex(primary))
-                      obj.put("on-primary", "#FFFFFF")
-                      obj.put("secondary", hex(secondary))
-                      obj.put("primaryContainer", hex(if ((resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES) darkContainer else lightContainer))
-                      obj.put("on-container", hex(if ((resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES) android.graphics.Color.WHITE else android.graphics.Color.rgb(35,32,42)))
-                      obj.put("container", hex(darkContainer))
-                      obj.put("surface", hex(darkSurface))
-                      obj.put("outline", hex(blend(darkSurface, primary, .24f)))
-                      obj.put("light-primary", hex(blend(android.graphics.Color.WHITE, primary, .72f)))
-                      obj.put("light-container", hex(lightContainer))
-                      obj.put("light-on-primary", "#FFFFFF")
-                      obj.toString()
+                      palette.toString()
                   }} catch (_: Exception) {{ "" }}
               }}
 
