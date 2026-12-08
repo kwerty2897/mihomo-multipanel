@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch, onMounted, onUnmounted } from 'vue'
-import { isValidProfile, isValidTemplateUrl, normalizeUrl, validateTemplates, type Profile, type PanelTemplate } from './utils/validation'
+import { isValidProfile, isValidTemplateUrl, normalizeUrl, migrateLegacyTemplates, validateTemplates, type Profile, type PanelTemplate } from './utils/validation'
 import { getDeviceGroupKey, groupProfiles } from './utils/deviceGroups'
 import { parseBackup, encodeSecret } from './utils/backup'
 
@@ -22,7 +22,7 @@ const theme = ref<Theme>(typeof savedSettings.theme === 'string' && ['system', '
 const animationsEnabled = ref(savedSettings.animations !== false)
 const hidePanelToolbar = ref(savedSettings.hidePanelToolbar === true)
 const interceptPanelBack = ref(savedSettings.interceptPanelBack !== false)
-const panelTemplates = ref<PanelTemplate[]>(validateTemplates(savedSettings.panelTemplates, DEFAULT_TEMPLATES))
+const panelTemplates = ref<PanelTemplate[]>(migrateLegacyTemplates(savedSettings.panelTemplates, DEFAULT_TEMPLATES))
 // Protect against silently replacing partially corrupted settings with normalized defaults.
 const knownSettingsAreValid = (() => {
   if ('theme' in savedSettings && !['system', 'light', 'dark'].includes(String(savedSettings.theme))) return false
@@ -405,7 +405,7 @@ onUnmounted(() => {
         <button class="panel-toolbar-button" aria-label="Reload panel" @click="reloadPanel">↻</button>
       </header>
       <div v-if="panelLoading" class="panel-loading" :class="{ toolbarHidden: hidePanelToolbar }" role="status" aria-live="polite">Loading dashboard…</div>
-      <iframe :key="current.id" class="panel-frame" :src="current.panelUrl" :title="current.name + ' dashboard'" allow="clipboard-write; fullscreen" allowfullscreen @load="finishPanelLoading" @error="finishPanelLoading"></iframe>
+      <iframe :key="current.id" class="panel-frame" :src="current.panelUrl" :title="current.name + ' dashboard'" allow="clipboard-write; fullscreen; local-network; loopback-network; local-network-access" allowfullscreen @load="finishPanelLoading" @error="finishPanelLoading"></iframe>
     </section>
     <template v-else>
     <section id="overview" class="hero">
