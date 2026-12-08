@@ -303,7 +303,6 @@ jobs:
                                   "setTheme" -> runOnUiThread {{ applyStatusBarTheme(request.optString("theme", "system")) }}
                                   "setBackInterceptEnabled" -> runOnUiThread {{ backInterceptEnabled = request.optBoolean("enabled", false) }}
                                   "setPanelOpen" -> runOnUiThread {{ panelOpen = request.optBoolean("open", false) }}
-                                  "setMixedContentAllowed" -> runOnUiThread {{ webView.settings.mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW }}
                                   "getPalette" -> {{
                                       val response = JSONObject()
                                       response.put("id", request.optString("id"))
