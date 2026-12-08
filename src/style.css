@@ -732,5 +732,7 @@ html,body,#app{width:100%;max-width:100%;overflow-x:hidden;margin:0}
 .template-picker-dialog{display:flex;flex-direction:column;width:min(100%,440px);max-height:min(70dvh,560px);overflow-y:auto;overscroll-behavior:contain;padding:8px;border:1px solid var(--mp-outline);border-radius:24px;background:var(--mp-surface);box-shadow:var(--mp-shadow)}
 .template-picker-dialog .template-picker-menu-heading{padding:14px 14px 10px;font-size:12px;letter-spacing:.07em}
 .template-picker-dialog .template-picker-option-rich{width:100%;min-height:62px}
-:root[data-animations="on"] .template-picker-backdrop{animation:mp-modal-in .16s ease both}
-:root[data-animations="off"] .template-picker-backdrop{animation:none}
+:root[data-animations="on"] .template-picker-backdrop{animation:mp-picker-backdrop-in .16s ease both}
+:root[data-animations="on"] .template-picker-dialog{animation:mp-modal-in .16s ease both}
+:root[data-animations="off"] .template-picker-backdrop,:root[data-animations="off"] .template-picker-dialog{animation:none}
+@keyframes mp-picker-backdrop-in{from{opacity:0}to{opacity:1}}
