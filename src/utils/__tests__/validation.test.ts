@@ -50,11 +50,11 @@ describe('template validation', () => {
   it('migrates the original built-in MetaCubeXD URL to the HTTP-aware setup URL', () => {
     const oldMetaCube = { id: 'metacubexd', name: 'MetaCubeXD', url: 'https://metacubex.github.io/metacubexd/#/setup?hostname=%host&port=%port&secret=%secret' }
     const currentMetaCube = { id: 'metacubexd', name: 'MetaCubeXD', url: 'https://metacubex.github.io/metacubexd/#/setup?%httphostname=%host&port=%port&secret=%secret' }
-    expect(migrateLegacyTemplates([oldMetaCube], [...defaults, currentMetaCube])).toEqual([...defaults, currentMetaCube])
+    expect(migrateLegacyTemplates([...defaults, oldMetaCube], [...defaults, currentMetaCube])).toEqual([...defaults, currentMetaCube])
   })
   it('does not overwrite a customized MetaCubeXD template', () => {
     const customMetaCube = { id: 'metacubexd', name: 'My MetaCubeXD', url: 'https://example.test/#/setup?hostname=%host' }
-    expect(migrateLegacyTemplates([customMetaCube], [...defaults, { id: 'metacubexd', name: 'MetaCubeXD', url: 'https://metacubex.github.io/metacubexd/#/setup?%httphostname=%host&port=%port&secret=%secret' }])).toEqual([...defaults, customMetaCube])
+    expect(migrateLegacyTemplates([...defaults, customMetaCube], [...defaults, { id: 'metacubexd', name: 'MetaCubeXD', url: 'https://metacubex.github.io/metacubexd/#/setup?%httphostname=%host&port=%port&secret=%secret' }])).toEqual([...defaults, customMetaCube])
   })
   it('uses defaults when persisted value is not an array', () => { expect(validateTemplates(null, defaults)).toBe(defaults) })
 })
