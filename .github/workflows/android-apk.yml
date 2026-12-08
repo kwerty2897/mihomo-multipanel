@@ -361,6 +361,10 @@ jobs:
           cp android-templates/res/mipmap-anydpi-v26/ic_launcher.xml "$RES/mipmap-anydpi-v26/"
           cp android-templates/res/mipmap-anydpi-v26/ic_launcher_round.xml "$RES/mipmap-anydpi-v26/"
 
+          grep -q '<solid android:color="@android:color/transparent"/>' android-templates/res/drawable/ic_launcher_transparent_background.xml
+          grep -q '<background android:drawable="@drawable/ic_launcher_transparent_background"/>' android-templates/res/mipmap-anydpi-v26/ic_launcher.xml
+          grep -q '<background android:drawable="@drawable/ic_launcher_transparent_background"/>' android-templates/res/mipmap-anydpi-v26/ic_launcher_round.xml
+
           python3 - "$MANIFEST" <<'PY'
           from pathlib import Path
           import re, sys
