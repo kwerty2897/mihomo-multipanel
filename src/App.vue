@@ -429,8 +429,8 @@ onUnmounted(() => {
         <div class="panel-toolbar-title"><strong>{{ current.name }}</strong><span>{{ safeDisplayUrl(current.panelUrl) }}</span></div>
         <button class="panel-toolbar-button" aria-label="Reload panel" @click="reloadPanel">↻</button>
       </header>
-      <div v-if="panelLoading" class="panel-loading" :class="{ toolbarHidden: hidePanelToolbar }">Loading dashboard…</div>
-      <iframe v-else :key="current.id" class="panel-frame" :src="current.panelUrl" :title="current.name + ' dashboard'" allow="clipboard-write; fullscreen" allowfullscreen @load="finishPanelLoading"></iframe>
+      <div v-if="panelLoading" class="panel-loading" :class="{ toolbarHidden: hidePanelToolbar }" role="status" aria-live="polite">Loading dashboard…</div>
+      <iframe :key="current.id" class="panel-frame" :src="current.panelUrl" :title="current.name + ' dashboard'" allow="clipboard-write; fullscreen" allowfullscreen @load="finishPanelLoading" @error="finishPanelLoading"></iframe>
     </section>
     <template v-else>
     <section id="overview" class="hero">
