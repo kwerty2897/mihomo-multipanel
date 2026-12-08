@@ -235,21 +235,27 @@ jobs:
               private var backInterceptEnabled = false
               private var panelOpen = false
               private var panelBackCallbackRegistered = false
-              private val panelBackCallback = OnBackInvokedCallback {{
-                  webView?.evaluateJavascript("window.dispatchEvent(new Event('android-back'))", null)
-              }}
+              // Keep the API 33 callback out of the Activity's field signature for minSdk 24.
+              private var panelBackCallback: Any? = null
 
               private fun updatePanelBackCallback() {{
                   if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
                   val shouldRegister = backInterceptEnabled && panelOpen
                   if (shouldRegister && !panelBackCallbackRegistered) {{
+                      val callback = OnBackInvokedCallback {{
+                          webView?.evaluateJavascript("window.dispatchEvent(new Event('android-back'))", null)
+                      }}
+                      panelBackCallback = callback
                       onBackInvokedDispatcher.registerOnBackInvokedCallback(
                           OnBackInvokedDispatcher.PRIORITY_DEFAULT,
-                          panelBackCallback
+                          callback
                       )
                       panelBackCallbackRegistered = true
                   }} else if (!shouldRegister && panelBackCallbackRegistered) {{
-                      onBackInvokedDispatcher.unregisterOnBackInvokedCallback(panelBackCallback)
+                      (panelBackCallback as? OnBackInvokedCallback)?.let {{
+                          onBackInvokedDispatcher.unregisterOnBackInvokedCallback(it)
+                      }}
+                      panelBackCallback = null
                       panelBackCallbackRegistered = false
                   }}
               }}
@@ -265,7 +271,10 @@ jobs:
 
               override fun onDestroy() {{
                   if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && panelBackCallbackRegistered) {{
-                      onBackInvokedDispatcher.unregisterOnBackInvokedCallback(panelBackCallback)
+                      (panelBackCallback as? OnBackInvokedCallback)?.let {{
+                          onBackInvokedDispatcher.unregisterOnBackInvokedCallback(it)
+                      }}
+                      panelBackCallback = null
                       panelBackCallbackRegistered = false
                   }}
                   super.onDestroy()
