@@ -368,8 +368,6 @@ jobs:
                       "dark" -> false
                       else -> (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) != Configuration.UI_MODE_NIGHT_YES
                   }}
-                  val fallback = if (isLight) android.graphics.Color.rgb(251, 248, 255) else android.graphics.Color.rgb(20, 18, 24)
-                  val resource = if (isLight) "system_neutral1_10" else "system_neutral1_900"
                   window.statusBarColor = android.graphics.Color.TRANSPARENT
                   window.navigationBarColor = android.graphics.Color.TRANSPARENT
                   var flags = window.decorView.systemUiVisibility
