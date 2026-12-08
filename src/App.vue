@@ -125,6 +125,7 @@ const systemThemeQuery = window.matchMedia('(prefers-color-scheme: dark)')
 function handleSystemThemeChange() {
   if (theme.value === 'system') {
     document.documentElement.setAttribute('data-theme', systemThemeQuery.matches ? 'dark' : 'light')
+    nativeBridge.send({ action: 'setTheme', theme: 'system' })
     applyAndroidPalette()
   }
 }
