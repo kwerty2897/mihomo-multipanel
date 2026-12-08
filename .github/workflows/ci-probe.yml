@@ -1,0 +1,17 @@
+name: CI dispatch probe
+
+on:
+  push:
+    branches: [audit/transparent-system-bars]
+  pull_request:
+    branches: [audit/ci-tests]
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Confirm runner starts
+        run: echo "GitHub Actions runner started"
