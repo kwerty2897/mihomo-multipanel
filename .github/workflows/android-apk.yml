@@ -303,8 +303,8 @@ jobs:
               }}
 
               private fun applySafeAreaInsets() {{
-                  val script = "document.documentElement.style.setProperty('--native-safe-area-top', '${{safeAreaTopDp}}px');" +
-                      "document.documentElement.style.setProperty('--native-safe-area-bottom', '${{safeAreaBottomDp}}px');"
+                  val script = "document.documentElement.style.setProperty('--native-safe-area-top', '" + safeAreaTopDp + "px');" +
+                      "document.documentElement.style.setProperty('--native-safe-area-bottom', '" + safeAreaBottomDp + "px');"
                   webView?.evaluateJavascript(script, null)
               }}
 
