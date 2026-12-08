@@ -397,10 +397,26 @@ jobs:
           AAPT="$ANDROID_HOME/build-tools/35.0.0/aapt"
           APK_DIR=src-tauri/gen/android/app/build/outputs/apk
           mapfile -t apks < <(find "$APK_DIR" -type f -name '*-unsigned.apk')
-          if [ "${#apks[@]}" -eq 0 ]; then
-            echo "::error::No unsigned APKs were produced."
+          expected_apks=(
+            app-arm64-release-unsigned.apk
+            app-armeabi-v7a-release-unsigned.apk
+            app-x86-release-unsigned.apk
+            app-x86_64-release-unsigned.apk
+          )
+          actual_apks=()
+          for apk in "${apks[@]}"; do actual_apks+=("$(basename "$apk")"); done
+          if [ "${#actual_apks[@]}" -ne "${#expected_apks[@]}" ]; then
+            echo "::error::Expected exactly four split-ABI APKs, found ${#actual_apks[@]}."
+            printf 'Found: %s\\n' "${actual_apks[@]}"
             exit 1
           fi
+          for expected in "${expected_apks[@]}"; do
+            if [[ ! " ${actual_apks[*]} " =~ " $expected " ]]; then
+              echo "::error::Missing expected ABI APK: $expected"
+              printf 'Found: %s\\n' "${actual_apks[@]}"
+              exit 1
+            fi
+          done
           for apk in "${apks[@]}"; do
             echo "Inspecting $apk"
             "$AAPT" dump badging "$apk" | grep -E '^(package:|application:|application-icon)'
