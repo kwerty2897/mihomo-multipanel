@@ -365,6 +365,25 @@ jobs:
           grep -q '<background android:drawable="@drawable/ic_launcher_transparent_background"/>' android-templates/res/mipmap-anydpi-v26/ic_launcher.xml
           grep -q '<background android:drawable="@drawable/ic_launcher_transparent_background"/>' android-templates/res/mipmap-anydpi-v26/ic_launcher_round.xml
 
+          python3 <<'PY'
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+
+          android = "{http://schemas.android.com/apk/res/android}"
+          for name in ("ic_launcher_foreground.xml", "ic_launcher_monochrome.xml"):
+              root = ET.parse(Path("android-templates/res/drawable") / name).getroot()
+              group = root.find("group")
+              if group is None:
+                  raise SystemExit(f"{name}: adaptive icon artwork must be inside a centered scale group")
+              scale_x = float(group.attrib.get(android + "scaleX", "1"))
+              scale_y = float(group.attrib.get(android + "scaleY", "1"))
+              pivot_x = float(group.attrib.get(android + "pivotX", "-1"))
+              pivot_y = float(group.attrib.get(android + "pivotY", "-1"))
+              if not (0 < scale_x <= 0.82 and 0 < scale_y <= 0.82 and pivot_x == 100 and pivot_y == 100):
+                  raise SystemExit(f"{name}: artwork exceeds the adaptive icon safe-zone scale")
+          print("Adaptive icon foreground and monochrome artwork fit the centered safe zone.")
+          PY
+
           python3 - "$MANIFEST" <<'PY'
           from pathlib import Path
           import re, sys
