@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { isValidProfile, isValidTemplateUrl, normalizeUrl, validateQuickTemplateIds, validateTemplates, type Profile, type PanelTemplate } from '../validation'
+import { getDeviceGroupKey, groupProfiles } from '../deviceGroups'
 
 const defaults: PanelTemplate[] = [
   { id: 'yacd', name: 'YACD', url: 'https://example.test/?host=%host&secret=%secret' },
@@ -52,4 +53,40 @@ describe('quick shortcut validation', () => {
   it('filters unknown IDs and duplicates while preserving order', () => { expect(validateQuickTemplateIds(['zash', 'unknown', 'zash', 'yacd'], defaults, ['yacd'])).toEqual(['zash', 'yacd']) })
   it('falls back to available defaults', () => { expect(validateQuickTemplateIds(undefined, defaults, ['yacd', 'missing'])).toEqual(['yacd']) })
   it('allows intentionally empty shortcuts', () => { expect(validateQuickTemplateIds([], defaults, ['yacd'])).toEqual([]) })
+})
+
+
+describe('device grouping', () => {
+  it('keeps profiles with the same persistent group ID together even if controller URLs differ', async () => {
+    const grouped = groupProfiles([
+      { ...profile, id: 1, deviceGroupId: 'home-router', controller: 'http://192.168.1.1:9090' },
+      { ...profile, id: 2, deviceGroupId: 'home-router', controller: 'http://router.local:9090', name: 'YACD' },
+    ])
+    expect(grouped).toHaveLength(1)
+    expect(grouped[0].groupKey).toBe('home-router')
+    expect(grouped[0].dashboards.map(item => item.id)).toEqual([1, 2])
+  })
+
+  it('merges legacy profiles with equivalent controller URLs', async () => {
+    const grouped = groupProfiles([
+      { ...profile, id: 1, controller: 'HTTP://Example.COM:80/' },
+      { ...profile, id: 2, controller: 'http://example.com' },
+    ])
+    expect(grouped).toHaveLength(1)
+    expect(grouped[0].groupKey).toBe('http://example.com')
+  })
+
+  it('ignores blank group IDs and falls back to the normalized controller', async () => {
+    expect(getDeviceGroupKey({ ...profile, deviceGroupId: '   ' })).toBe('http://192.168.1.1:9090')
+    expect(getDeviceGroupKey({ ...profile, deviceGroupId: '  home  ' })).toBe('home')
+  })
+
+  it('preserves profile order and prefers an explicit device name from any dashboard', async () => {
+    const grouped = groupProfiles([
+      { ...profile, id: 1, deviceGroupId: 'home', name: 'First dashboard' },
+      { ...profile, id: 2, deviceGroupId: 'home', name: 'Second dashboard', deviceName: 'Home router' },
+    ])
+    expect(grouped[0].dashboards.map(item => item.id)).toEqual([1, 2])
+    expect(grouped[0].name).toBe('Home router')
+  })
 })

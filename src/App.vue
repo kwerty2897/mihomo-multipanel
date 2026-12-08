@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch, onMounted, onUnmounted } from 'vue'
 import { isValidProfile, isValidTemplateUrl, normalizeUrl, validateQuickTemplateIds, validateTemplates, type Profile, type PanelTemplate } from './utils/validation'
+import { getDeviceGroupKey, groupProfiles } from './utils/deviceGroups'
 import { parseBackup, encodeSecret } from './utils/backup'
 
 const DEFAULT_TEMPLATES: PanelTemplate[] = [{ id: 'yacd', name: 'YACD', url: 'https://yacd.metacubex.one/?hostname=%host&port=%port&secret=%secret' }, { id: 'zash', name: 'Zash', url: 'https://board.zash.run.place/#/setup?hostname=%host&port=%port&secret=%secret' }, { id: 'metacubexd', name: 'MetaCubeXD', url: 'https://metacubex.github.io/metacubexd/#/setup?hostname=%host&port=%port&secret=%secret' }]
@@ -188,8 +189,8 @@ function safeDisplayUrl(value: string) {
 function renderTemplate(template: string) { return template.replace(/%host/g, encodeURIComponent(host.value.trim())).replace(/%port/g, encodeURIComponent(port.value.trim())).replace(/%secret/g, encodeURIComponent(secret.value)) }
 function controllerFromFields() { const raw = host.value.trim().replace(/^https?:\/\//, '').trim(); const pt = port.value.trim(); if (!raw || /[\s/?#@]/.test(raw) || !/^\d{1,5}$/.test(pt) || Number(pt) < 1 || Number(pt) > 65535) return ''; const address = raw.includes(':') && !raw.startsWith('[') ? '[' + raw + ']' : raw; try { const u = new URL('http://' + address + ':' + pt); if (!u.hostname || u.pathname !== '/' || u.search || u.hash) return ''; return u.origin } catch { return '' } }
 const current = computed(() => profiles.value.find(p => p.id === activeId.value) ?? null)
-const deviceKey = (p: Profile) => p.deviceGroupId || p.controller
-const devices = computed(() => { const groups = new Map<string, Profile[]>(); for (const p of profiles.value) { const key = deviceKey(p); if (!groups.has(key)) groups.set(key, []); groups.get(key)!.push(p) } return Array.from(groups.entries()).map(([groupKey, dashboards]) => ({ groupKey, controller: dashboards[0]?.controller || groupKey, name: dashboards[0]?.deviceName || dashboards[0]?.name || dashboards[0]?.controller || groupKey, dashboards })) })
+const deviceKey = getDeviceGroupKey
+const devices = computed(() => groupProfiles(profiles.value))
 const deviceSearch = ref('')
 const searchableItemCount = computed(() => devices.value.reduce((n, d) => n + d.dashboards.length, 0))
 const showDeviceSearch = computed(() => devices.value.length >= 3 || searchableItemCount.value >= 6)
