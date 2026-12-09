@@ -405,7 +405,7 @@ function openTemplateVariableEditor() {
 }
 function addTemplateVariable() {
   const name = newTemplateVariableName.value.trim()
-  if (!/^[a-zA-Z][a-zA-Z0-9_]{0,31}$/.test(name) || ['host', 'port', 'secret', 'http'].includes(name.toLowerCase()) || templateVariableDrafts.value.some(variable => variable.name.toLowerCase() === name.toLowerCase())) return
+  if (!/^[a-zA-Z][a-zA-Z0-9_]{0,31}$/.test(name) || ['host', 'port', 'secret', 'http'].includes(name.toLowerCase()) || templateVariableDrafts.value.some(variable => variable.name.toLowerCase() === name.toLowerCase()) || templateUrl.value.includes('{{' + name + '}}')) return
   templateVariableDrafts.value = [...templateVariableDrafts.value, { name, label: name.replace(/[_-]+/g, ' ').replace(/^./, char => char.toUpperCase()), defaultValue: '', sensitive: /secret|token|password|credential|api.?key|auth/i.test(name) }]
   const separator = templateUrl.value.includes('?') ? '&' : '?'
   templateUrl.value = templateUrl.value + separator + encodeURIComponent(name) + '={{' + name + '}}'
@@ -419,7 +419,7 @@ function removeTemplateVariable(name: string) {
 }
 function saveTemplateVariableEditor() {
   const detected = new Set(reconcileTemplateVariables(templateUrl.value, templateVariableDrafts.value).map(variable => variable.name))
-  templateVariableDrafts.value = templateVariableDrafts.value.filter(variable => detected.has(variable.name))
+  templateVariableDrafts.value = templateVariableDrafts.value.filter(variable => detected.has(variable.name)).map(variable => ({ ...variable, label: variable.label.trim() || variable.name, defaultValue: variable.defaultValue || '' }))
   templateVariableEditorOpen.value = false
 }
 function saveTemplate() {
@@ -602,11 +602,11 @@ onUnmounted(() => {
         <div v-if="panelTemplates.length" class="template-management-list">
           <div v-for="t in panelTemplates" :key="t.id" class="template-management-card"><div class="template-management-copy"><strong>{{ t.name }}</strong><code>{{ t.url }}</code></div><div class="template-management-actions"><button type="button" @click="editTemplate(t)">{{ translate('Edit') }}</button><button type="button" class="template-remove" @click="deleteTemplate(t.id)">{{ translate('Remove') }}</button></div></div>
         </div><div v-else class="quick-shortcut-empty">{{ translate('No templates yet. Create one below.') }}</div>
-        <div class="template-form-heading"><strong>{{ editingTemplateId ? translate('Edit template') : translate('Create a template') }}</strong><button v-if="editingTemplateId" type="button" class="template-cancel-edit" @click="editingTemplateId='';templateName='';templateUrl='';templateHttpCompatibilityEnabled=false">{{ translate('Cancel edit') }}</button></div>
+        <div class="template-form-heading"><strong>{{ editingTemplateId ? translate('Edit template') : translate('Create a template') }}</strong><button v-if="editingTemplateId" type="button" class="template-cancel-edit" @click="editingTemplateId='';templateName='';templateUrl='';templateHttpCompatibilityEnabled=false;templateVariableDrafts=[]">{{ translate('Cancel edit') }}</button></div>
         <label for="template-name">{{ translate('Template name') }}</label><input id="template-name" v-model="templateName" :placeholder="translate('e.g. My dashboard')"/>
         <label for="template-url">{{ translate('Dashboard URL template') }}</label><textarea id="template-url" v-model="templateUrl" rows="3" placeholder="https://example.com/?hostname=%host&port=%port&secret=%secret"></textarea><div v-if="templateUrl.includes('%http')" class="animation-setting template-http-setting"><div class="animation-setting-copy"><strong>{{ translate('HTTP compatibility parameter') }}</strong><span>{{ translate('Add http=true when this preset is used.') }}</span></div><button class="switch" type="button" role="switch" :aria-checked="templateHttpCompatibilityEnabled" :class="{ enabled: templateHttpCompatibilityEnabled }" @click="templateHttpCompatibilityEnabled = !templateHttpCompatibilityEnabled"><span></span></button></div>
         <div class="template-variable-manager-row"><p class="hint template-placeholder-help">{{ translate('Use placeholders in the URL to insert controller details automatically. They can be anywhere in the URL.') }}</p><button type="button" class="secondary" @click="openTemplateVariableEditor">{{ translate('Edit variables') }} <span v-if="reconcileTemplateVariables(templateUrl, templateVariableDrafts).length">({{ reconcileTemplateVariables(templateUrl, templateVariableDrafts).length }})</span></button></div>
-        <div class="modal-actions"><button class="secondary" @click="editingTemplateId='';templateName='';templateUrl=''">{{ editingTemplateId ? translate('Cancel') : translate('Clear form') }}</button><button @click="saveTemplate" :disabled="!templateName.trim() || !templateUrl.trim()">{{ editingTemplateId ? translate('Save changes') : translate('Create template') }}</button></div>
+        <div class="modal-actions"><button class="secondary" @click="editingTemplateId='';templateName='';templateUrl='';templateVariableDrafts=[]">{{ editingTemplateId ? translate('Cancel') : translate('Clear form') }}</button><button @click="saveTemplate" :disabled="!templateName.trim() || !templateUrl.trim()">{{ editingTemplateId ? translate('Save changes') : translate('Create template') }}</button></div>
       </section>
     </div>
 
