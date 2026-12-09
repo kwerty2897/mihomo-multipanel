@@ -52,7 +52,7 @@ const editingTemplateId = ref('')
 const templateVariableEditorOpen = ref(false)
 const templateVariableDrafts = ref<TemplateVariable[]>([])
 const currentTemplateVariables = computed(() => reconcileTemplateVariables(templateUrl.value, templateVariableDrafts.value))
-const hasHttpCompatibilityPlaceholder = (value: string) => /%http(?![a-zA-Z0-9_])/.test(value)
+const hasHttpCompatibilityPlaceholder = (value: string) => /%httphostname|%http(?![a-zA-Z0-9_])/.test(value)
 const newTemplateVariableName = ref('')
 const templateValues = ref<Record<string, string>>({})
 
