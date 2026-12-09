@@ -20,7 +20,7 @@ describe('backup parsing', () => {
       ...templates,
       { id: 'custom-zash', name: 'Private Zash', url: 'https://dash.example.test/#/setup?hostname=%host&port=%port&secret=%secret' },
     ]
-    const inner = { ...payload, settings: { ...payload.settings, panelTemplates: customTemplates } }
+    const inner = { ...payload, profiles: [{ ...profile, secret: encodeSecret(profile.secret ?? '') }], profileSecretsEncoded: true, settings: { ...payload.settings, panelTemplates: customTemplates } }
     const result = parseBackup(wrap(3, inner), templates, ['yacd'])
     expect(result.settings.panelTemplates).toEqual(customTemplates)
   })
