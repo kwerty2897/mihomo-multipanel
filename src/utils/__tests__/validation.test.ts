@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isValidProfile, isValidTemplateUrl, normalizeUrl, migrateLegacyTemplates, areStoredTemplatesValid, validateQuickTemplateIds, validateTemplates, renderTemplateUrl, type Profile, type PanelTemplate } from '../validation'
+import { isValidProfile, isValidTemplateUrl, normalizeUrl, migrateLegacyTemplates, areStoredTemplatesValid, validateQuickTemplateIds, validateTemplates, renderTemplateUrl, resolveProfileName, type Profile, type PanelTemplate } from '../validation'
 import { getDeviceGroupKey, groupProfiles } from '../deviceGroups'
 
 const defaults: PanelTemplate[] = [
@@ -72,6 +72,16 @@ describe('dashboard template rendering', () => {
     const template = 'https://dash.test/#/setup?%httphostname=%host&port=%port'
     expect(renderTemplateUrl(template, values)).toBe('https://dash.test/#/setup?hostname=router.local&port=9090')
     expect(renderTemplateUrl(template, { ...values, allowHttp: true })).toBe('https://dash.test/#/setup?http=true&hostname=router.local&port=9090')
+  })
+})
+
+describe('preset panel names', () => {
+  it('uses the preset name when no custom name is entered', () => {
+    expect(resolveProfileName('  ', 'MetaCubeXD', 'http://router.local:9090')).toBe('MetaCubeXD')
+  })
+  it('preserves a custom name and falls back to the controller without a preset', () => {
+    expect(resolveProfileName('  Living room  ', 'YACD', 'http://router.local:9090')).toBe('Living room')
+    expect(resolveProfileName('', undefined, 'http://router.local:9090')).toBe('http://router.local:9090')
   })
 })
 
