@@ -405,11 +405,10 @@ function addTemplateVariable() {
   newTemplateVariableName.value = ''
 }
 function removeTemplateVariable(name: string) {
-  const escaped = name.replace(/[.*+?^${}()|[\\]\\]/g, '\\function saveTemplate() {
-  const n = templateName.value.trim(), u = templateUrl.value.trim()')
-  templateUrl.value = templateUrl.value.replace(new RegExp('([?&#])[^?&#=]+=\\{\\{\\s*' + escaped + '\\s*\\}\\}(?=([&#]|$))', 'g'), (_match, separator, next) => separator === '?' && next === '&' ? '?' : '')
-    .replace(new RegExp('\\{\\{\\s*' + escaped + '\\s*\\}\\}', 'g'), '')
-    .replace(/\\?&(?=[^?&#=]+=)/g, '?').replace(/\\?&?(?=#|$)|&(?=#|$)/g, '')
+  const token = '{{' + name + '}}'
+  templateUrl.value = templateUrl.value.split(token).join('')
+    .replace(/\?&(?=[^?&#=]+=)/g, '?')
+    .replace(/\?&?(?=#|$)|&(?=#|$)/g, '')
   templateVariableDrafts.value = templateVariableDrafts.value.filter(variable => variable.name !== name)
 }
 function saveTemplateVariableEditor() {
@@ -423,7 +422,7 @@ function saveTemplate() {
   if (panelTemplates.value.some(t => t.name.trim().toLowerCase() === n.toLowerCase() && t.id !== editingTemplateId.value)) { importMessage.value = translate('A template with this name already exists.'); return }
   if (editingTemplateId.value) {
     const i = panelTemplates.value.findIndex(t => t.id === editingTemplateId.value)
-    if (i >= 0) panelTemplates.value = panelTemplates.value.map(template => template.id === editingTemplateId.value ? { id: editingTemplateId.value, name: n, url: u, httpCompatibilityEnabled: u.includes('%http') && templateHttpCompatibilityEnabled.value, variables: reconcileTemplateVariables(u, templateVariableDrafts.value.length ? templateVariableDrafts.value : template.variables || []) } : template)
+    if (i >= 0) panelTemplates.value = panelTemplates.value.map(template => template.id === editingTemplateId.value ? { id: editingTemplateId.value, name: n, url: u, httpCompatibilityEnabled: u.includes('%http') && templateHttpCompatibilityEnabled.value, variables: reconcileTemplateVariables(u, templateVariableDrafts.value) } : template)
   } else {
     let id = 'custom-' + Date.now()
     while (panelTemplates.value.some(t => t.id === id)) id += '-1'
