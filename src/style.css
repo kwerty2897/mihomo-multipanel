@@ -354,7 +354,7 @@ html,body,#app{width:100%;max-width:100%;overflow-x:hidden;margin:0}
 .dashboard-tile{min-height:126px}
 @media(max-width:420px){.dashboard-tile{min-height:108px}}
 
-.device-heading-row{display:flex;align-items:center;gap:8px}.device-heading-row .device-heading{flex:1;min-width:0}.device-actions{display:flex;align-items:center;gap:6px;padding-right:12px}.device-actions button{border:1px solid var(--outline,var(--border));background:transparent;color:inherit;border-radius:12px;width:36px;height:36px;display:grid;place-items:center;font-size:17px;cursor:pointer;flex:none}.device-actions button:first-child{color:var(--mp-accent);background:var(--mp-accent-container);border-color:transparent}.device-actions button:active{transform:scale(.96)}
+.device-heading-row{display:flex;align-items:center;gap:8px}.device-heading-row .device-heading{flex:1;min-width:0}.device-actions{display:flex;align-items:center;gap:6px;padding-right:12px}.device-actions button{border:1px solid var(--outline,var(--border));background:transparent;color:inherit;border-radius:12px;width:36px;height:36px;display:grid;place-items:center;font-size:17px;cursor:pointer;flex:none}.device-actions button:active{transform:scale(.96)}
 
 
 /* Main screen polish: compact tiles, quieter URL metadata and clear drag states. */
@@ -714,3 +714,8 @@ html,body,#app{width:100%;max-width:100%;overflow-x:hidden;margin:0}
 @keyframes mp-picker-backdrop-in{from{opacity:0}to{opacity:1}}
 
 .backend-protocol-control{display:flex;width:100%;gap:6px;padding:4px;margin:0 0 8px;border:1px solid var(--mp-outline);border-radius:14px;background:var(--mp-input)}.backend-protocol-control button{flex:1;min-height:40px;border:0;border-radius:10px;background:transparent;color:var(--mp-muted);font:inherit;font-size:13px;font-weight:650;cursor:pointer}.backend-protocol-control button.selected{background:var(--mp-accent-container);color:var(--mp-accent)}
+
+/* Keep expand, add, rename and delete controls visually consistent. */
+.device-heading-row .device-heading{cursor:default}
+.device-actions button:first-child{color:inherit;background:var(--mp-neutral);border-color:var(--mp-outline)}
+:root[data-monet="on"] .device-actions button:first-child{color:var(--mp-neutral-on);background:var(--mp-neutral);border-color:var(--mp-outline)}
