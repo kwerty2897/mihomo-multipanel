@@ -9,6 +9,10 @@ function wrap(version: 2 | 3, inner: unknown) {
   return { app: 'mihomo-multipanel', version, secret: encodeSecret(JSON.stringify(inner)) }
 }
 describe('backup parsing', () => {
+  it('encodes Unicode text as UTF-8 before Base64 conversion', () => {
+    const value = 'секрет 🔐 — 東京'
+    expect(parseBackup(wrap(2, { ...payload, profiles: [{ ...profile, secret: encodeSecret(value) }], profileSecretsEncoded: true }), templates, ['yacd']).profiles[0].secret).toBe(value)
+  })
   it('accepts legacy v1 backups with plain secrets', () => {
     const result = parseBackup({ app: 'mihomo-multipanel', version: 1, ...payload }, templates, ['yacd'])
     expect(result.profiles[0].secret).toBe('секрет')

@@ -297,7 +297,7 @@ function exportSettings() {
     return
   }
   const payload = { settings: { theme: theme.value, animations: animationsEnabled.value, hidePanelToolbar: hidePanelToolbar.value, interceptPanelBack: interceptPanelBack.value, panelTemplates: panelTemplates.value }, profiles: profiles.value.map(p => ({ ...p, secret: encodeSecret(p.secret || '') })), profileSecretsEncoded: true }
-  const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(payload))))
+  const encoded = encodeSecret(JSON.stringify(payload))
   const backup = { app: 'mihomo-multipanel', version: 3, exportedAt: new Date().toISOString(), secret: encoded }
   const contents = JSON.stringify(backup, null, 2)
   if (new Blob([contents]).size > 10 * 1024 * 1024) {
