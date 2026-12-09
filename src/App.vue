@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch, onMounted, onUnmounted } from 'vue'
-import { isValidProfile, isValidTemplateUrl, normalizeUrl, migrateLegacyTemplates, areStoredTemplatesValid, type Profile, type PanelTemplate } from './utils/validation'
+import { isValidProfile, isValidTemplateUrl, normalizeUrl, migrateLegacyTemplates, areStoredTemplatesValid, renderTemplateUrl, type Profile, type PanelTemplate } from './utils/validation'
 import { getDeviceGroupKey, groupProfiles } from './utils/deviceGroups'
 import { parseBackup, encodeSecret } from './utils/backup'
 
@@ -194,14 +194,12 @@ function safeDisplayUrl(value: string) {
 }
 function normalizedSecret() { return /^•+$/u.test(secret.value) ? '' : secret.value }
 function renderTemplate(template: string) {
-  const value = normalizedSecret()
-  // Secret is an optional query parameter: omit the whole key/value pair when unset.
-  const withoutEmptySecret = value ? template : template.replace(/([?&#])([^?&#=]+)=%secret(?=([&#]|$))/g, (_match, separator: string, _key: string, next: string | undefined) => next && separator === '?' ? '?' : '')
-  return withoutEmptySecret
-    .replace(/%http/g, backendProtocol.value === 'http' ? 'http=true&' : '')
-    .replace(/%host/g, encodeURIComponent(host.value.trim()))
-    .replace(/%port/g, encodeURIComponent(port.value.trim()))
-    .replace(/%secret/g, encodeURIComponent(value))
+  return renderTemplateUrl(template, {
+    host: host.value,
+    port: port.value,
+    secret: normalizedSecret(),
+    allowHttp: backendProtocol.value === 'http',
+  })
 }
 function controllerFromFields() { const raw = host.value.trim().replace(/^https?:\/\//, '').trim(); const pt = port.value.trim(); if (!raw || /[\s/?#@]/.test(raw) || !/^\d{1,5}$/.test(pt) || Number(pt) < 1 || Number(pt) > 65535) return ''; const address = raw.includes(':') && !raw.startsWith('[') ? '[' + raw + ']' : raw; try { const u = new URL(backendProtocol.value + '://' + address + ':' + pt); if (!u.hostname || u.pathname !== '/' || u.search || u.hash) return ''; return u.origin } catch { return '' } }
 const current = computed(() => profiles.value.find(p => p.id === activeId.value) ?? null)
