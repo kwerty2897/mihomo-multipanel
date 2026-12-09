@@ -69,7 +69,6 @@
   "Name (optional)": "Name (optional)",
   "Host / IP": "Host / IP",
   "Port": "Port",
-  "Backend protocol": "Backend protocol",
   "HTTP is the default for Mihomo. Choose HTTPS only when the controller has TLS enabled.": "HTTP is the default for Mihomo. Choose HTTPS only when the controller has TLS enabled.",
   "Secret (optional)": "Secret (optional)",
   "Hide": "Hide",
@@ -135,5 +134,9 @@
   "Backup contains invalid connection entries.": "Backup contains invalid connection entries.",
   "Backup contains duplicate connection IDs.": "Backup contains duplicate connection IDs.",
   "Import {count} connection(s) and settings? This will replace current saved data.": "Import {count} connection(s) and settings? This will replace current saved data.",
-  "Open {name} dashboard; long press to edit": "Open {name} dashboard; long press to edit"
+  "Open {name} dashboard; long press to edit": "Open {name} dashboard; long press to edit",
+  "For this template, HTTP also adds the http=true compatibility parameter to its setup URL.": "For this template, HTTP also adds the http=true compatibility parameter to its setup URL.",
+  "This template does not use the http=true compatibility parameter.": "This template does not use the http=true compatibility parameter.",
+  "Mihomo controller protocol": "Mihomo controller protocol",
+  "Controls the scheme used to build the controller address from Host / IP and Port. A manually entered Mihomo URL takes precedence. It does not change the dashboard website URL.": "Controls the scheme used to build the controller address from Host / IP and Port. A manually entered Mihomo URL takes precedence. It does not change the dashboard website URL."
 }

@@ -106,3 +106,7 @@ export function renderTemplateUrl(
     .replace(/%port/g, encodeURIComponent(values.port.trim()))
     .replace(/%secret/g, encodeURIComponent(values.secret))
 }
+
+export function resolveProfileName(name: string, presetName: string | undefined, fallback: string) {
+  return name.trim() || presetName || fallback
+}
