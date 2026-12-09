@@ -58,7 +58,7 @@ function migrateLegacyTemplateEntries(value: unknown, defaults: PanelTemplate[])
     const template = item as Partial<PanelTemplate>
     const withCompatibility = typeof template.httpCompatibilityEnabled === 'boolean'
       ? template
-      : { ...template, httpCompatibilityEnabled: template.id === 'metacubexd' }
+      : { ...template, httpCompatibilityEnabled: template.id === 'metacubexd' && (template.url === legacyMetaCubeUrl || template.url === currentMetaCube?.url) }
     return template.id === 'metacubexd' && template.url === legacyMetaCubeUrl && currentMetaCube
       ? { ...withCompatibility, url: currentMetaCube.url, httpCompatibilityEnabled: typeof template.httpCompatibilityEnabled === 'boolean' ? template.httpCompatibilityEnabled : true }
       : withCompatibility
