@@ -120,7 +120,7 @@ describe('template validation', () => {
   })
   it('does not overwrite a customized MetaCubeXD template', () => {
     const customMetaCube = { id: 'metacubexd', name: 'My MetaCubeXD', url: 'https://example.test/#/setup?hostname=%host' }
-    expect(migrateLegacyTemplates([...defaults, customMetaCube], [...defaults, { id: 'metacubexd', name: 'MetaCubeXD', url: 'https://metacubex.github.io/metacubexd/#/setup?%httphostname=%host&port=%port&secret=%secret' }])).toEqual([...defaults, customMetaCube])
+    expect(migrateLegacyTemplates([...defaults, customMetaCube], [...defaults, { id: 'metacubexd', name: 'MetaCubeXD', url: 'https://metacubex.github.io/metacubexd/#/setup?%httphostname=%host&port=%port&secret=%secret' }])).toEqual([{ ...defaults[0], httpCompatibilityEnabled: false }, { ...defaults[1], httpCompatibilityEnabled: false }, { ...customMetaCube, httpCompatibilityEnabled: false }])
   })
   it('uses defaults when persisted value is not an array', () => { expect(validateTemplates(null, defaults)).toBe(defaults) })
 })
