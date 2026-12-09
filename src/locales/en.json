@@ -139,5 +139,19 @@
   "Controls the scheme used to build the controller address from Host / IP and Port. A manually entered Mihomo URL takes precedence. It does not change the dashboard website URL.": "Controls the scheme used to build the controller address from Host / IP and Port. A manually entered Mihomo URL takes precedence. It does not change the dashboard website URL.",
   "HTTP compatibility parameter": "HTTP compatibility parameter",
   "Add http=true to this dashboard setup URL. This is separate from the controller protocol.": "Add http=true to this dashboard setup URL. This is separate from the controller protocol.",
-  "Add http=true when this preset is used.": "Add http=true when this preset is used."
+  "Add http=true when this preset is used.": "Add http=true when this preset is used.",
+  "Edit variables": "Edit variables",
+  "Template variables": "Template variables",
+  "TEMPLATE VARIABLES": "TEMPLATE VARIABLES",
+  "Close template variables": "Close template variables",
+  "Variables detected in the URL are listed here. Change their labels and defaults, or add another placeholder.": "Variables detected in the URL are listed here. Change their labels and defaults, or add another placeholder.",
+  "Variable": "Variable",
+  "Variable label": "Variable label",
+  "Default value": "Default value",
+  "Treat as sensitive": "Treat as sensitive",
+  "No custom variables detected yet.": "No custom variables detected yet.",
+  "Variable name, e.g. token": "Variable name, e.g. token",
+  "Add": "Add",
+  "Done": "Done",
+  "Adding a variable inserts its placeholder as a URL parameter. You can move it in the URL afterwards.": "Adding a variable inserts its placeholder as a URL parameter. You can move it in the URL afterwards."
 }
