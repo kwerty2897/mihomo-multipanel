@@ -145,6 +145,10 @@
   "TEMPLATE VARIABLES": "TEMPLATE VARIABLES",
   "Close template variables": "Close template variables",
   "Custom placeholders such as %token are detected here. Built-in %host, %port and %secret fields are handled automatically.": "Custom placeholders such as %token are detected here. Built-in %host, %port and %secret fields are handled automatically.",
+  "How custom variables work": "How custom variables work",
+  "When you add a variable below, the app appends a query parameter like token=%token. You can edit or move that part in the URL template.": "When you add a variable below, the app appends a query parameter like token=%token. You can edit or move that part in the URL template.",
+  "The value entered for a variable is saved with each controller and inserted into its dashboard URL. Values are URL-encoded automatically.": "The value entered for a variable is saved with each controller and inserted into its dashboard URL. Values are URL-encoded automatically.",
+  "Built-in %host, %port and %secret are filled from the controller fields. %http is a special compatibility flag, not a custom variable.": "Built-in %host, %port and %secret are filled from the controller fields. %http is a special compatibility flag, not a custom variable.",
   "Variable": "Variable",
   "Variable label": "Variable label",
   "Default value": "Default value",
@@ -153,5 +157,7 @@
   "Variable name, e.g. token": "Variable name, e.g. token",
   "Add": "Add",
   "Done": "Done",
-  "Adding a variable inserts its placeholder as a URL parameter. You can move it in the URL afterwards.": "Adding a variable inserts its placeholder as a URL parameter. You can move it in the URL afterwards."
+  "Adding a variable inserts its placeholder as a URL parameter. You can move it in the URL afterwards.": "Adding a variable inserts its placeholder as a URL parameter. You can move it in the URL afterwards.",
+  "Write a variable in the URL as %token or": "Write a variable in the URL as %token or",
+  "The app detects it and creates a field for each custom variable.": "The app detects it and creates a field for each custom variable."
 }

@@ -618,6 +618,15 @@ onUnmounted(() => {
       <section class="modal card template-variable-modal" role="dialog" aria-modal="true" :aria-label="translate('Template variables')">
         <div class="section-heading"><div><span class="eyebrow">{{ translate('TEMPLATE VARIABLES') }}</span><h2>{{ translate('Template variables') }}</h2></div><button class="close" :aria-label="translate('Close template variables')" @click="templateVariableEditorOpen = false">×</button></div>
         <p class="hint">{{ translate('Custom placeholders such as %token are detected here. Built-in %host, %port and %secret fields are handled automatically.') }}</p>
+        <details class="template-variable-help">
+          <summary>{{ translate('How custom variables work') }}</summary>
+          <div class="template-variable-help-content">
+            <p>{{ translate('Write a variable in the URL as %token or') }} <code v-pre>{{token}}</code>. {{ translate('The app detects it and creates a field for each custom variable.') }}</p>
+            <p>{{ translate('When you add a variable below, the app appends a query parameter like token=%token. You can edit or move that part in the URL template.') }}</p>
+            <p>{{ translate('The value entered for a variable is saved with each controller and inserted into its dashboard URL. Values are URL-encoded automatically.') }}</p>
+            <p>{{ translate('Built-in %host, %port and %secret are filled from the controller fields. %http is a special compatibility flag, not a custom variable.') }}</p>
+          </div>
+        </details>
         <div v-if="templateVariableDrafts.length" class="template-variable-list">
           <div v-for="variable in templateVariableDrafts" :key="variable.name" class="template-variable-editor-row">
             <div class="template-variable-editor-fields"><label>{{ translate('Variable') }} · <code>{{ formatVariablePlaceholder(variable.name) }}</code></label><input v-model="variable.label" :aria-label="translate('Variable label')"/><label>{{ translate('Default value') }}</label><input v-model="variable.defaultValue" :type="variable.sensitive ? 'password' : 'text'" :aria-label="translate('Default value')"/><label class="template-variable-sensitive"><input v-model="variable.sensitive" type="checkbox"/> {{ translate('Treat as sensitive') }}</label></div>
