@@ -176,6 +176,10 @@ describe('device grouping', () => {
 
 
 describe('custom template variables', () => {
+  it('detects percent placeholders and excludes built-in variables and encoded bytes', () => {
+    expect(detectTemplateVariableNames('https://dash.test/?token=%token&region=%region&again=%token&host=%host&port=%port&secret=%secret&flag=%http&path=%2F')).toEqual(['token', 'region'])
+  })
+
   it('detects unique placeholders while excluding reserved built-ins', () => {
     expect(detectTemplateVariableNames('https://dash.test/?token={{token}}&region={{region}}&again={{token}}&host={{host}}')).toEqual(['token', 'region'])
   })
