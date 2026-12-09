@@ -32,6 +32,8 @@ describe('profile validation', () => {
     expect(isValidProfile({ ...profile, mihomoUrl: 'ftp://example.test' })).toBe(false)
     expect(isValidProfile({ ...profile, backendProtocol: 'ftp' })).toBe(false)
     expect(isValidProfile({ ...profile, backendProtocol: 'https' })).toBe(true)
+    expect(isValidProfile({ ...profile, httpCompatibilityEnabled: true })).toBe(true)
+    expect(isValidProfile({ ...profile, httpCompatibilityEnabled: 'yes' })).toBe(false)
     expect(isValidProfile([])).toBe(false)
     expect(isValidProfile(null)).toBe(false)
   })
@@ -68,7 +70,7 @@ describe('dashboard template rendering', () => {
     expect(renderTemplateUrl(template, { ...values, allowHttp: false })).toBe('https://yacd.example/?hostname=router.local&port=9090')
   })
 
-  it('adds the HTTP compatibility flag only when requested', () => {
+  it('adds the HTTP compatibility flag independently of the controller protocol', () => {
     const template = 'https://dash.test/#/setup?%httphostname=%host&port=%port'
     expect(renderTemplateUrl(template, values)).toBe('https://dash.test/#/setup?hostname=router.local&port=9090')
     expect(renderTemplateUrl(template, { ...values, allowHttp: true })).toBe('https://dash.test/#/setup?http=true&hostname=router.local&port=9090')
