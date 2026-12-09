@@ -882,3 +882,238 @@ html,body,#app{width:100%;max-width:100%;overflow-x:hidden;margin:0}
 }
 :root[data-animations="off"] .template-variable-help,
 :root[data-animations="off"] .template-variable-modal button { transition: none !important; }
+
+/* Unified app-wide button system.
+   Semantic variants share geometry, typography, focus and interaction states;
+   switches, segmented controls and menu options keep their dedicated behavior. */
+:root {
+  --mp-button-radius: 14px;
+  --mp-button-height: 44px;
+  --mp-button-font-weight: 650;
+  --mp-button-transition: background-color .18s ease, border-color .18s ease,
+    color .18s ease, transform .18s ease, opacity .18s ease;
+}
+
+button {
+  box-sizing: border-box;
+  font-family: inherit;
+  font-weight: var(--mp-button-font-weight);
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+.add-button,
+.modal-actions button,
+.backup-button,
+.about-button,
+.template-reset-button,
+.template-cancel-edit,
+.template-variable-add-button,
+.quick-add-action,
+.secret-toggle,
+.device-connection-edit-row button,
+.quick-template-buttons button,
+.quick-shortcut-actions button,
+.template-management-actions button,
+.template-variable-manager-row button,
+.template-variable-editor-row > button {
+  min-height: var(--mp-button-height);
+  border: 1px solid var(--mp-outline);
+  border-radius: var(--mp-button-radius);
+  font: inherit;
+  font-size: 14px;
+  font-weight: var(--mp-button-font-weight);
+  line-height: 1.2;
+  transition: var(--mp-button-transition);
+}
+
+.add-button,
+.modal-actions button:not(.secondary),
+.backup-button:not(.secondary-backup),
+.quick-add-action {
+  color: var(--mp-accent-on);
+  background: var(--mp-accent);
+  border-color: var(--mp-accent);
+}
+
+.modal-actions button.secondary,
+.secondary-backup,
+.about-button,
+.template-reset-button,
+.template-cancel-edit,
+.template-variable-add-button,
+.secret-toggle,
+.device-connection-edit-row button,
+.quick-template-buttons button,
+.quick-shortcut-actions button,
+.template-management-actions button,
+.template-variable-manager-row button,
+.template-variable-editor-row > button {
+  color: var(--mp-neutral-on);
+  background: var(--mp-neutral);
+  border-color: var(--mp-outline);
+}
+
+.add-button { padding: 12px 18px; }
+.modal-actions button { padding: 12px 18px; }
+.backup-button,.about-button,.template-reset-button,.quick-add-action { padding: 12px 16px; }
+.template-reset-button { margin-block: 8px 16px; }
+.secret-toggle { padding: 0 14px; }
+.device-connection-edit-row button { padding: 9px 12px; font-size: 12px; }
+.quick-template-buttons button { padding: 10px 12px; font-size: 13px; }
+.quick-shortcut-actions button,.template-management-actions button { min-width: 36px; min-height: 36px; padding: 0 11px; }
+.template-variable-add-button { padding: 0 18px; }
+.template-variable-manager-row button,.template-variable-editor-row > button { padding: 9px 13px; }
+
+.add-button:disabled,
+.modal-actions button:disabled,
+.backup-button:disabled,
+.about-button:disabled,
+.template-reset-button:disabled,
+.template-cancel-edit:disabled,
+.template-variable-add-button:disabled,
+.quick-add-action:disabled,
+.secret-toggle:disabled,
+.device-connection-edit-row button:disabled,
+.quick-template-buttons button:disabled,
+.quick-shortcut-actions button:disabled,
+.template-management-actions button:disabled,
+.template-variable-manager-row button:disabled,
+.template-variable-editor-row > button:disabled {
+  opacity: .42;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.settings-button,
+.section-add-button,
+.panel-toolbar-button,
+.device-actions button {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  min-width: 40px;
+  height: 40px;
+  min-height: 40px;
+  padding: 0;
+  border: 1px solid var(--mp-outline);
+  border-radius: 12px;
+  background: var(--mp-surface2);
+  color: var(--mp-text);
+  font: inherit;
+  cursor: pointer;
+  transition: var(--mp-button-transition);
+}
+
+.settings-button { font-size: 20px; }
+.section-add-button svg { width: 20px; height: 20px; }
+.panel-toolbar-button { font-size: 22px; }
+.device-actions button { width: 36px; min-width: 36px; height: 36px; min-height: 36px; font-size: 16px; }
+
+.close {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  min-width: 40px;
+  height: 40px;
+  min-height: 40px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--mp-muted);
+  font: inherit;
+  font-size: 26px;
+  line-height: 1;
+  cursor: pointer;
+  transition: var(--mp-button-transition);
+}
+
+.settings-subsection,
+.theme-picker-trigger,
+.template-picker-trigger {
+  min-height: 52px;
+  border: 1px solid var(--mp-outline);
+  border-radius: var(--mp-button-radius);
+  background: var(--mp-input);
+  color: var(--mp-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: var(--mp-button-transition);
+}
+
+.theme-picker-option,
+.template-picker-option {
+  min-height: 44px;
+  border-radius: 10px;
+  font: inherit;
+  font-weight: 550;
+  cursor: pointer;
+  transition: var(--mp-button-transition);
+}
+
+.theme-picker-option:focus-visible,
+.template-picker-option:focus-visible,
+.settings-subsection:focus-visible,
+.theme-picker-trigger:focus-visible,
+.template-picker-trigger:focus-visible,
+button:focus-visible {
+  outline: 2px solid var(--mp-accent);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) {
+  .add-button:hover:not(:disabled),
+  .modal-actions button:hover:not(:disabled),
+  .backup-button:hover:not(:disabled),
+  .about-button:hover:not(:disabled),
+  .template-reset-button:hover:not(:disabled),
+  .template-cancel-edit:hover:not(:disabled),
+  .template-variable-add-button:hover:not(:disabled),
+  .quick-add-action:hover:not(:disabled),
+  .secret-toggle:hover:not(:disabled),
+  .device-connection-edit-row button:hover:not(:disabled),
+  .quick-template-buttons button:hover:not(:disabled),
+  .quick-shortcut-actions button:hover:not(:disabled),
+  .template-management-actions button:hover:not(:disabled),
+  .template-variable-manager-row button:hover:not(:disabled),
+  .template-variable-editor-row > button:hover:not(:disabled) {
+    filter: brightness(1.06);
+  }
+
+  .settings-button:hover,
+  .section-add-button:hover,
+  .panel-toolbar-button:hover,
+  .device-actions button:hover,
+  .close:hover {
+    background: var(--mp-accent-container);
+    color: var(--mp-accent);
+    border-color: var(--mp-outline);
+  }
+
+  .settings-subsection:hover,
+  .theme-picker-trigger:hover,
+  .template-picker-trigger:hover {
+    border-color: var(--mp-accent);
+  }
+}
+
+@media (max-width: 420px) {
+  .settings-button,.section-add-button,.panel-toolbar-button,.close {
+    width: 38px;
+    min-width: 38px;
+    height: 38px;
+    min-height: 38px;
+  }
+  .device-actions button {
+    width: 32px;
+    min-width: 32px;
+    height: 32px;
+    min-height: 32px;
+  }
+}
+
+:root[data-animations="off"] button { transition: none !important; }
