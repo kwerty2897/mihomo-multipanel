@@ -413,11 +413,12 @@ function addTemplateVariable() {
   newTemplateVariableName.value = ''
 }
 function removeTemplateVariable(name: string) {
-  const escapedName = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-  const parameterPattern = new RegExp(`([?&#])([^?&#=]+)=(?:%${escapedName}(?![a-zA-Z0-9_])|\\{\\{\\s*${escapedName}\\s*\\}\\})(?=([&#]|$))`, 'g')
-  const placeholderPattern = new RegExp(`%${escapedName}(?![a-zA-Z0-9_])|\\{\\{\\s*${escapedName}\\s*\\}\\}`, 'g')
-  templateUrl.value = templateUrl.value.replace(parameterPattern, (_match, separator: string, _key: string, next: string | undefined) => separator === '?' && next === '&' ? '?' : '')
-    .replace(placeholderPattern, '').replace(/\?&(?=[^?&#=]+=)/g, '?').replace(/\?&?(?=#|$)|&(?=#|$)/g, '')
+  const parameterPattern = /([?&#])([^?&#=]+)=(%[a-zA-Z][a-zA-Z0-9_]{0,31}|\\{\\{\\s*[a-zA-Z][a-zA-Z0-9_]{0,31}\\s*\\}\\})(?=([&#]|$))/g
+  templateUrl.value = templateUrl.value.replace(parameterPattern, (match, separator: string, _key: string, placeholder: string, next: string | undefined) => {
+    const variableName = placeholder.startsWith('%') ? placeholder.slice(1) : placeholder.replace(/[{}\\s]/g, '')
+    return variableName === name ? (separator === '?' && next === '&' ? '?' : '') : match
+  }).replace(new RegExp('%' + name + '(?![a-zA-Z0-9_])|\\\\{\\\\{\\\\s*' + name + '\\\\s*\\\\}\\\\}', 'g'), '')
+    .replace(/\\?&(?=[^?&#=]+=)/g, '?').replace(/\\?&?(?=#|$)|&(?=#|$)/g, '')
   templateVariableDrafts.value = templateVariableDrafts.value.filter(variable => variable.name !== name)
 }
 function saveTemplateVariableEditor() {
@@ -616,7 +617,7 @@ onUnmounted(() => {
     <div v-if="templateVariableEditorOpen" class="modal-backdrop template-variable-backdrop" @click.self="templateVariableEditorOpen = false">
       <section class="modal card template-variable-modal" role="dialog" aria-modal="true" :aria-label="translate('Template variables')">
         <div class="section-heading"><div><span class="eyebrow">{{ translate('TEMPLATE VARIABLES') }}</span><h2>{{ translate('Template variables') }}</h2></div><button class="close" :aria-label="translate('Close template variables')" @click="templateVariableEditorOpen = false">×</button></div>
-        <p class="hint">{{ translate('Custom placeholders such as %token or {{token}} are detected here. Built-in %host, %port and %secret fields are handled automatically.') }}</p>
+        <p class="hint">{{ translate('Custom placeholders such as %token are detected here. Built-in %host, %port and %secret fields are handled automatically.') }}</p>
         <div v-if="templateVariableDrafts.length" class="template-variable-list">
           <div v-for="variable in templateVariableDrafts" :key="variable.name" class="template-variable-editor-row">
             <div class="template-variable-editor-fields"><label>{{ translate('Variable') }} · <code>{{ formatVariablePlaceholder(variable.name) }}</code></label><input v-model="variable.label" :aria-label="translate('Variable label')"/><label>{{ translate('Default value') }}</label><input v-model="variable.defaultValue" :type="variable.sensitive ? 'password' : 'text'" :aria-label="translate('Default value')"/><label class="template-variable-sensitive"><input v-model="variable.sensitive" type="checkbox"/> {{ translate('Treat as sensitive') }}</label></div>
