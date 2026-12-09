@@ -405,8 +405,7 @@ function addTemplateVariable() {
   newTemplateVariableName.value = ''
 }
 function removeTemplateVariable(name: string) {
-  const token = '{{' + name + '}}'
-  templateUrl.value = templateUrl.value.split(token).join('')
+  templateUrl.value = templateUrl.value.replace(/\\{\\{\\s*([a-zA-Z][a-zA-Z0-9_]{0,31})\\s*\\}\\}/g, (match, variableName: string) => variableName === name ? '' : match)
     .replace(/\?&(?=[^?&#=]+=)/g, '?')
     .replace(/\?&?(?=#|$)|&(?=#|$)/g, '')
   templateVariableDrafts.value = templateVariableDrafts.value.filter(variable => variable.name !== name)
@@ -454,6 +453,7 @@ function removeProfile(id: number) {
 }
 
 function handleAndroidBack() {
+  if (templateVariableEditorOpen.value) { templateVariableEditorOpen.value = false; return }
   // Only dismiss a picker when its owning overlay is visible.
   if (showSettings.value && (themeMenuOpen.value || languageMenuOpen.value)) { themeMenuOpen.value = false; languageMenuOpen.value = false; return }
   if (showEdit.value && editTemplatePickerOpen.value) { editTemplatePickerOpen.value = false; return }
