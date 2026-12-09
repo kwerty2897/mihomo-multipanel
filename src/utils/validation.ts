@@ -97,6 +97,8 @@ export function renderTemplateUrl(
         (_match, separator: string, _key: string, next: string | undefined) =>
           separator === '?' && next === '&' ? '?' : '')
       .replace(/\?&(?=[^?&#=]+=)/g, '?')
+      // Remove a leftover query separator when the empty secret was the final parameter.
+      .replace(/\?&?(?=#|$)|&(?=#|$)/g, '')
   }
   return result
     .replace(/%http/g, values.allowHttp ? 'http=true&' : '')
