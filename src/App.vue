@@ -178,7 +178,16 @@ function safeDisplayUrl(value: string) {
   }
 }
 function normalizedSecret() { return /^•+$/u.test(secret.value) ? '' : secret.value }
-function renderTemplate(template: string) { return template.replace(/%http/g, backendProtocol.value === 'http' ? 'http=true&' : '').replace(/%host/g, encodeURIComponent(host.value.trim())).replace(/%port/g, encodeURIComponent(port.value.trim())).replace(/%secret/g, encodeURIComponent(normalizedSecret())) }
+function renderTemplate(template: string) {
+  const value = normalizedSecret()
+  // Secret is an optional query parameter: omit the whole key/value pair when unset.
+  const withoutEmptySecret = value ? template : template.replace(/([?&#])([^?&#=]+)=%secret(?=([&#]|$))/g, (_match, separator: string, _key: string, next: string | undefined) => next && separator === '?' ? '?' : '')
+  return withoutEmptySecret
+    .replace(/%http/g, backendProtocol.value === 'http' ? 'http=true&' : '')
+    .replace(/%host/g, encodeURIComponent(host.value.trim()))
+    .replace(/%port/g, encodeURIComponent(port.value.trim()))
+    .replace(/%secret/g, encodeURIComponent(value))
+}
 function controllerFromFields() { const raw = host.value.trim().replace(/^https?:\/\//, '').trim(); const pt = port.value.trim(); if (!raw || /[\s/?#@]/.test(raw) || !/^\d{1,5}$/.test(pt) || Number(pt) < 1 || Number(pt) > 65535) return ''; const address = raw.includes(':') && !raw.startsWith('[') ? '[' + raw + ']' : raw; try { const u = new URL(backendProtocol.value + '://' + address + ':' + pt); if (!u.hostname || u.pathname !== '/' || u.search || u.hash) return ''; return u.origin } catch { return '' } }
 const current = computed(() => profiles.value.find(p => p.id === activeId.value) ?? null)
 const deviceKey = getDeviceGroupKey
