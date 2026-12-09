@@ -144,7 +144,7 @@
   "Template variables": "Переменные шаблона",
   "TEMPLATE VARIABLES": "ПЕРЕМЕННЫЕ ШАБЛОНА",
   "Close template variables": "Закрыть переменные шаблона",
-  "Здесь определяются пользовательские заполнители, например %token. Встроенные поля %host, %port и %secret обрабатываются автоматически.": "Здесь определяются пользовательские заполнители, например %token или {{token}}. Встроенные поля %host, %port и %secret обрабатываются автоматически.",
+  "Custom placeholders such as %token are detected here. Built-in %host, %port and %secret fields are handled automatically.": "Здесь определяются пользовательские заполнители, например %token. Встроенные поля %host, %port и %secret обрабатываются автоматически.",
   "Variable": "Переменная",
   "Variable label": "Название поля",
   "Default value": "Значение по умолчанию",
