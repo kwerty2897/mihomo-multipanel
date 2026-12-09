@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isValidProfile, isValidTemplateUrl, normalizeUrl, migrateLegacyTemplates, areStoredTemplatesValid, validateQuickTemplateIds, validateTemplates, renderTemplateUrl, resolveProfileName, type Profile, type PanelTemplate } from '../validation'
+import { isValidProfile, isValidTemplateUrl, normalizeUrl, migrateLegacyTemplates, areStoredTemplatesValid, validateQuickTemplateIds, validateTemplates, renderTemplateUrl, resolveProfileName, detectTemplateVariableNames, reconcileTemplateVariables, type Profile, type PanelTemplate } from '../validation'
 import { getDeviceGroupKey, groupProfiles } from '../deviceGroups'
 
 const defaults: PanelTemplate[] = [
@@ -34,6 +34,8 @@ describe('profile validation', () => {
     expect(isValidProfile({ ...profile, backendProtocol: 'https' })).toBe(true)
     expect(isValidProfile({ ...profile, httpCompatibilityEnabled: true })).toBe(true)
     expect(isValidProfile({ ...profile, httpCompatibilityEnabled: 'yes' })).toBe(false)
+    expect(isValidProfile({ ...profile, templateValues: { token: 'abc' } })).toBe(true)
+    expect(isValidProfile({ ...profile, templateValues: { token: 42 } })).toBe(false)
     expect(isValidProfile([])).toBe(false)
     expect(isValidProfile(null)).toBe(false)
   })
@@ -68,6 +70,12 @@ describe('dashboard template rendering', () => {
     const template = 'https://yacd.example/?hostname=%host&port=%port'
     expect(renderTemplateUrl(template, { ...values, allowHttp: true })).toBe('https://yacd.example/?hostname=router.local&port=9090')
     expect(renderTemplateUrl(template, { ...values, allowHttp: false })).toBe('https://yacd.example/?hostname=router.local&port=9090')
+  })
+
+  it('replaces custom placeholders with URL-encoded per-panel values', () => {
+    const template = 'https://dash.test/?token={{token}}&region={{region}}'
+    expect(renderTemplateUrl(template, { ...values, custom: { token: 'a b&c', region: 'eu west' } })).toBe('https://dash.test/?token=a%20b%26c&region=eu%20west')
+    expect(renderTemplateUrl(template, { ...values, custom: { token: '', region: 'eu' } })).toBe('https://dash.test/?token=&region=eu')
   })
 
   it('adds the HTTP compatibility flag only when the preset setting enables it', () => {
@@ -163,5 +171,24 @@ describe('device grouping', () => {
     ])
     expect(grouped[0].dashboards.map(item => item.id)).toEqual([1, 2])
     expect(grouped[0].name).toBe('Home router')
+  })
+})
+
+
+describe('custom template variables', () => {
+  it('detects unique placeholders while excluding reserved built-ins', () => {
+    expect(detectTemplateVariableNames('https://dash.test/?token={{token}}&region={{region}}&again={{token}}&host={{host}}')).toEqual(['token', 'region'])
+  })
+  it('preserves variable metadata and infers sensitive names', () => {
+    const existing = [{ name: 'token', label: 'Access token', defaultValue: 'demo', sensitive: true }]
+    expect(reconcileTemplateVariables('https://dash.test/?token={{token}}&api={{apiKey}}', existing)).toEqual([
+      { name: 'token', label: 'Access token', defaultValue: 'demo', sensitive: true },
+      { name: 'apiKey', label: 'Api Key', defaultValue: '', sensitive: true },
+    ])
+  })
+  it('normalizes and stores only variables referenced by the template URL', () => {
+    const templates = validateTemplates([{ id: 'custom', name: 'Custom', url: 'https://dash.test/?token={{token}}', variables: [{ name: 'token', label: 'API token', defaultValue: 'abc', sensitive: true }, { name: 'unused', label: 'Unused' }] }], defaults)
+    expect(templates[0].variables).toEqual([{ name: 'token', label: 'API token', defaultValue: 'abc', sensitive: true }])
+    expect(areStoredTemplatesValid([{ id: 'custom', name: 'Custom', url: 'https://dash.test/?token={{token}}', variables: [{ name: 'token', label: 'API token', defaultValue: 'abc', sensitive: true }] }], defaults)).toBe(true)
   })
 })
