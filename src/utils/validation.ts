@@ -1,5 +1,5 @@
 export type Profile = { id: number; name: string; deviceName?: string; deviceGroupId?: string; controller: string; panelUrl: string; panelTemplateId?: string; host?: string; port?: string; secret?: string; mihomoUrl?: string; backendProtocol?: 'http' | 'https'; httpCompatibilityEnabled?: boolean }
-export type PanelTemplate = { id: string; name: string; url: string }
+export type PanelTemplate = { id: string; name: string; url: string; httpCompatibilityEnabled?: boolean }
 
 export function normalizeUrl(value: string) {
   const v = value.trim()
@@ -43,7 +43,7 @@ export function validateTemplates(value: unknown, defaults: PanelTemplate[]): Pa
     if (!id || !name || !url || !isValidTemplateUrl(url) || ids.has(id) || names.has(normalizedName)) continue
     ids.add(id)
     names.add(normalizedName)
-    validated.push({ id, name, url })
+    validated.push({ id, name, url, httpCompatibilityEnabled: t.httpCompatibilityEnabled === true })
   }
   // If a non-empty template list is entirely invalid, recover with known-safe defaults.
   return value.length > 0 && validated.length === 0 ? defaults : validated
@@ -57,8 +57,10 @@ function migrateLegacyTemplateEntries(value: unknown, defaults: PanelTemplate[])
     if (!item || typeof item !== 'object' || Array.isArray(item)) return item
     const template = item as Partial<PanelTemplate>
     return template.id === 'metacubexd' && template.url === legacyMetaCubeUrl && currentMetaCube
-      ? { ...template, url: currentMetaCube.url }
-      : item
+      ? { ...template, url: currentMetaCube.url, httpCompatibilityEnabled: typeof template.httpCompatibilityEnabled === 'boolean' ? template.httpCompatibilityEnabled : true }
+      : template.id === 'metacubexd' && typeof template.httpCompatibilityEnabled !== 'boolean'
+        ? { ...template, httpCompatibilityEnabled: true }
+        : item
   })
   return migrated
 }
