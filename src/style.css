@@ -775,12 +775,113 @@ html,body,#app{width:100%;max-width:100%;overflow-x:hidden;margin:0}
 }
 
  
+/* The variable-editor entry point is a primary form action, not a browser-default secondary button. */
+:root .template-variable-manager-row .secondary {
+  box-sizing: border-box;
+  min-height: 44px;
+  padding: 12px 18px;
+  border: 0;
+  border-radius: 13px;
+  background: var(--monet-primary);
+  color: var(--monet-on-primary);
+  font: inherit;
+  font-weight: 700;
+  line-height: 1.2;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  transition: background-color .18s ease, transform .18s ease, opacity .18s ease;
+}
+:root .template-variable-manager-row .secondary:active {
+  transform: scale(.97);
+}
+:root .template-variable-manager-row .secondary:focus-visible {
+  outline: 2px solid var(--monet-primary);
+  outline-offset: 3px;
+}
+@media (hover: hover) {
+  :root .template-variable-manager-row .secondary:hover {
+    filter: brightness(1.06);
+  }
+}
+
 /* Template-variable actions follow the app's Material You button treatment. */
 :root .template-variable-add-row .template-variable-add-button{min-height:48px;padding:0 18px;flex:0 0 auto;border:1px solid var(--mp-outline);border-radius:12px;background:var(--mp-neutral);color:var(--mp-neutral-on);font:inherit;font-size:14px;font-weight:650;cursor:pointer;transition:background .18s ease,transform .18s ease,opacity .18s ease}
 :root .template-variable-add-row .template-variable-add-button:active:not(:disabled){transform:scale(.97);background:var(--mp-accent-container);color:var(--mp-accent)}
 :root .template-variable-add-row .template-variable-add-button:focus-visible{outline:2px solid var(--mp-accent);outline-offset:3px}
 :root .template-variable-add-row .template-variable-add-button:disabled{opacity:.42;cursor:not-allowed}
 @media(max-width:360px){:root .template-variable-add-row{align-items:stretch;flex-direction:column}}
+
+
+/* Keep every action in the variable editor aligned with the shared app buttons. */
+.template-variable-modal .template-variable-add-button,
+.template-variable-modal .template-variable-editor-row > button {
+  box-sizing: border-box;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--mp-outline);
+  border-radius: 14px;
+  background: var(--mp-neutral);
+  color: var(--mp-neutral-on);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 650;
+  line-height: 1.2;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  transition: background-color .18s ease, border-color .18s ease, color .18s ease, transform .18s ease, opacity .18s ease;
+}
+.template-variable-modal .template-variable-editor-row > button {
+  color: var(--mp-danger, var(--mp-neutral-on));
+}
+.template-variable-modal .template-variable-add-button:active:not(:disabled),
+.template-variable-modal .template-variable-editor-row > button:active:not(:disabled) {
+  transform: scale(.97);
+  background: var(--mp-accent-container);
+}
+.template-variable-modal .template-variable-add-button:focus-visible,
+.template-variable-modal .template-variable-editor-row > button:focus-visible {
+  outline: 2px solid var(--mp-accent);
+  outline-offset: 2px;
+}
+.template-variable-modal .template-variable-add-button:disabled,
+.template-variable-modal .template-variable-editor-row > button:disabled {
+  opacity: .42;
+  cursor: not-allowed;
+  transform: none;
+}
+.template-variable-help {
+  margin: 14px 0;
+  padding: 12px 14px;
+  border: 1px solid var(--mp-outline-variant);
+  border-radius: 14px;
+  background: var(--mp-surface2);
+}
+.template-variable-help summary {
+  color: var(--mp-text);
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+  outline-offset: 4px;
+}
+.template-variable-help-content {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+  color: var(--mp-muted);
+  font-size: 12px;
+  line-height: 1.55;
+}
+.template-variable-help-content p { margin: 0; }
+@media (hover: hover) {
+  .template-variable-modal .template-variable-add-button:hover:not(:disabled),
+  .template-variable-modal .template-variable-editor-row > button:hover:not(:disabled) {
+    filter: brightness(1.06);
+  }
+}
+:root[data-animations="off"] .template-variable-help,
+:root[data-animations="off"] .template-variable-modal button { transition: none !important; }
 
 /* Unified app-wide button system.
    Semantic variants share geometry, typography, focus and interaction states;
