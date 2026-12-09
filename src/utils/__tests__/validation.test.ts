@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { isValidProfile, isValidTemplateUrl, normalizeUrl, migrateLegacyTemplates, areStoredTemplatesValid, validateQuickTemplateIds, validateTemplates, renderTemplateUrl, type Profile, type PanelTemplate } from '../validation'
 import { getDeviceGroupKey, groupProfiles } from '../deviceGroups'
-import { renderTemplateUrl } from '../validation'
 
 const defaults: PanelTemplate[] = [
   { id: 'yacd', name: 'YACD', url: 'https://example.test/?host=%host&secret=%secret' },
