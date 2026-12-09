@@ -113,17 +113,34 @@ const nativeBridge = (() => {
   }
 })()
 
+// Persist settings in one batched pass; the template array is replaced on every edit.
 watch([theme, animationsEnabled, hidePanelToolbar, interceptPanelBack, panelTemplates, language], ([themeValue, animationsValue, toolbarValue, backValue, templatesValue, languageValue]) => {
-  if (!settingsStorageBlocked.value) { try { localStorage.setItem(SETTINGS_KEY, JSON.stringify({ theme: themeValue, animations: animationsValue, hidePanelToolbar: toolbarValue, interceptPanelBack: backValue, panelTemplates: templatesValue, language: languageValue })); settingsStorageWarning.value = '' } catch { settingsStorageWarning.value = translate('Settings could not be saved locally. Storage may be full or unavailable.') } }
-  locale.value = languageValue
-  document.documentElement.lang = languageValue
+  if (!settingsStorageBlocked.value) {
+    try {
+      localStorage.setItem(SETTINGS_KEY, JSON.stringify({ theme: themeValue, animations: animationsValue, hidePanelToolbar: toolbarValue, interceptPanelBack: backValue, panelTemplates: templatesValue, language: languageValue }))
+      settingsStorageWarning.value = ''
+    } catch {
+      settingsStorageWarning.value = translate('Settings could not be saved locally. Storage may be full or unavailable.')
+    }
+  }
+}, { immediate: true })
+
+watch([theme, animationsEnabled], ([themeValue, animationsValue]) => {
   const root = document.documentElement
   root.setAttribute('data-theme', themeValue === 'system' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : themeValue)
   root.setAttribute('data-animations', animationsValue ? 'on' : 'off')
   nativeBridge.send({ action: 'setTheme', theme: themeValue })
   applyAndroidPalette()
-  nativeBridge.send({ action: 'setBackInterceptEnabled', enabled: backValue })
-}, { deep: true, immediate: true, flush: 'sync' })
+}, { immediate: true })
+
+watch(interceptPanelBack, enabled => {
+  nativeBridge.send({ action: 'setBackInterceptEnabled', enabled })
+}, { immediate: true })
+
+watch(language, languageValue => {
+  locale.value = languageValue
+  document.documentElement.lang = languageValue
+}, { immediate: true })
 function applyAndroidPalette() {
   nativeBridge.getPalette(raw => {
     try {
@@ -166,7 +183,7 @@ const activeId = ref<number | null>(profiles.value[0]?.id ?? null)
 watch(profiles, value => {
   if (profileStorageBlocked.value) return
   try { localStorage.setItem(STORAGE_KEY, JSON.stringify(value)); profileStorageWarning.value = '' } catch { profileStorageWarning.value = translate('Connections could not be saved locally. Storage may be full or unavailable.') }
-}, { deep: true })
+})
 const showAdd = ref(false)
 const showEdit = ref(false)
 const editingId = ref<number | null>(null)
@@ -284,7 +301,8 @@ function saveEdit() {
   const controller = normalizeUrl(mihomoUrl.value) || baseController
   let parsed: URL
   try { parsed = new URL(baseController) } catch { return }
-  profiles.value[index] = { ...profiles.value[index], deviceGroupId: profiles.value[index].deviceGroupId || pendingDeviceGroupId.value || undefined, name: name.value.trim() || controller, controller, panelUrl: panel, panelTemplateId: selected?.id || '', host: selected ? (host.value.trim() || parsed.hostname) : parsed.hostname, port: selected ? (port.value.trim() || parsed.port || '9090') : (parsed.port || '9090'), secret: normalizedSecret(), mihomoUrl: normalizeUrl(mihomoUrl.value) || '', backendProtocol: backendProtocol.value }
+  const updatedProfile = { ...profiles.value[index], deviceGroupId: profiles.value[index].deviceGroupId || pendingDeviceGroupId.value || undefined, name: name.value.trim() || controller, controller, panelUrl: panel, panelTemplateId: selected?.id || '', host: selected ? (host.value.trim() || parsed.hostname) : parsed.hostname, port: selected ? (port.value.trim() || parsed.port || '9090') : (parsed.port || '9090'), secret: normalizedSecret(), mihomoUrl: normalizeUrl(mihomoUrl.value) || '', backendProtocol: backendProtocol.value }
+  profiles.value = profiles.value.map((profile, profileIndex) => profileIndex === index ? updatedProfile : profile)
   showEdit.value = false
   editingId.value = null
   pendingDeviceGroupId.value = null
@@ -298,7 +316,7 @@ function addProfile() {
   const controller = normalizeUrl(mihomoUrl.value) || baseController
   const parsed = (() => { try { return new URL(baseController) } catch { return null } })()
   const item: Profile = { id: nextProfileId(), deviceGroupId: pendingDeviceGroupId.value || ('device-' + Date.now()), name: name.value.trim() || controller, controller, panelUrl: p, panelTemplateId: selected?.id || '', host: selected ? (host.value.trim() || parsed?.hostname || '') : (parsed?.hostname || ''), port: selected ? (port.value.trim() || parsed?.port || '9090') : (parsed?.port || '9090'), secret: normalizedSecret(), mihomoUrl: normalizeUrl(mihomoUrl.value) || '', backendProtocol: backendProtocol.value }
-  profiles.value.push(item); activeId.value = item.id; if (!expandedDevices.value.includes(item.deviceGroupId!)) expandedDevices.value.push(item.deviceGroupId!); pendingDeviceGroupId.value = null
+  profiles.value = [...profiles.value, item]; activeId.value = item.id; if (!expandedDevices.value.includes(item.deviceGroupId!)) expandedDevices.value.push(item.deviceGroupId!); pendingDeviceGroupId.value = null
   name.value = ''; host.value = ''; port.value = '9090'; secret.value = ''; mihomoUrl.value = ''; manualPanelUrl.value = ''; selectedTemplateId.value = ''; showAdd.value = false
 }
 function exportSettings() {
@@ -362,11 +380,11 @@ function saveTemplate() {
   if (panelTemplates.value.some(t => t.name.trim().toLowerCase() === n.toLowerCase() && t.id !== editingTemplateId.value)) { importMessage.value = translate('A template with this name already exists.'); return }
   if (editingTemplateId.value) {
     const i = panelTemplates.value.findIndex(t => t.id === editingTemplateId.value)
-    if (i >= 0) panelTemplates.value[i] = { id: editingTemplateId.value, name: n, url: u }
+    if (i >= 0) panelTemplates.value = panelTemplates.value.map(template => template.id === editingTemplateId.value ? { id: editingTemplateId.value, name: n, url: u } : template)
   } else {
     let id = 'custom-' + Date.now()
     while (panelTemplates.value.some(t => t.id === id)) id += '-1'
-    panelTemplates.value.push({ id, name: n, url: u })
+    panelTemplates.value = [...panelTemplates.value, { id, name: n, url: u }]
   }
   importMessage.value = ''
   templateName.value = ''; templateUrl.value = ''; editingTemplateId.value = ''
