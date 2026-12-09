@@ -70,7 +70,7 @@ describe('dashboard template rendering', () => {
     expect(renderTemplateUrl(template, { ...values, allowHttp: false })).toBe('https://yacd.example/?hostname=router.local&port=9090')
   })
 
-  it('adds the HTTP compatibility flag independently of the controller protocol', () => {
+  it('adds the HTTP compatibility flag only when the preset setting enables it', () => {
     const template = 'https://dash.test/#/setup?%httphostname=%host&port=%port'
     expect(renderTemplateUrl(template, values)).toBe('https://dash.test/#/setup?hostname=router.local&port=9090')
     expect(renderTemplateUrl(template, { ...values, allowHttp: true })).toBe('https://dash.test/#/setup?http=true&hostname=router.local&port=9090')
@@ -100,9 +100,9 @@ describe('template validation', () => {
       { id: '', name: 'Invalid', url: 'https://example.test' }, { id: 'bad', name: 'Bad', url: 'javascript:alert(1)' },
     ], defaults)).toEqual([defaults[0]])
   })
-  it('migrates the original built-in MetaCubeXD URL to the HTTP-aware setup URL', () => {
+  it('migrates the original built-in MetaCubeXD URL and enables its compatibility flag by default', () => {
     const oldMetaCube = { id: 'metacubexd', name: 'MetaCubeXD', url: 'https://metacubex.github.io/metacubexd/#/setup?hostname=%host&port=%port&secret=%secret' }
-    const currentMetaCube = { id: 'metacubexd', name: 'MetaCubeXD', url: 'https://metacubex.github.io/metacubexd/#/setup?%httphostname=%host&port=%port&secret=%secret' }
+    const currentMetaCube = { id: 'metacubexd', name: 'MetaCubeXD', url: 'https://metacubex.github.io/metacubexd/#/setup?%httphostname=%host&port=%port&secret=%secret', httpCompatibilityEnabled: true }
     expect(migrateLegacyTemplates([...defaults, oldMetaCube], [...defaults, currentMetaCube])).toEqual([...defaults, currentMetaCube])
   })
   it('accepts a known legacy MetaCubeXD preset as safely migratable stored data', () => {
