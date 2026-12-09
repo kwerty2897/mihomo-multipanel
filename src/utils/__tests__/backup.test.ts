@@ -10,7 +10,23 @@ function wrap(version: 2 | 3, inner: unknown) {
 }
 describe('backup parsing', () => {
   it('accepts legacy v1 backups with plain secrets', () => {
-    expect(parseBackup({ app: 'mihomo-multipanel', version: 1, ...payload }, templates, ['yacd']).profiles[0].secret).toBe('секрет')
+    const result = parseBackup({ app: 'mihomo-multipanel', version: 1, ...payload }, templates, ['yacd'])
+    expect(result.profiles[0].secret).toBe('секрет')
+    expect(result.settings.theme).toBe('dark')
+    expect(result.settings.panelTemplates).toEqual(templates)
+  })
+  it('preserves custom dashboard templates when restoring a v3 backup', () => {
+    const customTemplates: PanelTemplate[] = [
+      ...templates,
+      { id: 'custom-zash', name: 'Private Zash', url: 'https://dash.example.test/#/setup?hostname=%host&port=%port&secret=%secret' },
+    ]
+    const inner = { ...payload, settings: { ...payload.settings, panelTemplates: customTemplates } }
+    const result = parseBackup(wrap(3, inner), templates, ['yacd'])
+    expect(result.settings.panelTemplates).toEqual(customTemplates)
+  })
+  it('preserves an intentionally empty dashboard template list', () => {
+    const result = parseBackup(wrap(2, { ...payload, settings: { panelTemplates: [] } }), templates, ['yacd'])
+    expect(result.settings.panelTemplates).toEqual([])
   })
   it('decodes v3 profile secrets and normalizes settings', () => {
     const inner = { ...payload, profiles: [{ ...profile, secret: encodeSecret(profile.secret ?? '') }], profileSecretsEncoded: true }
