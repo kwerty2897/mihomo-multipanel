@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch, onMounted, onUnmounted } from 'vue'
-import { isValidProfile, isValidTemplateUrl, normalizeUrl, migrateLegacyTemplates, validateTemplates, type Profile, type PanelTemplate } from './utils/validation'
+import { isValidProfile, isValidTemplateUrl, normalizeUrl, migrateLegacyTemplates, areStoredTemplatesValid, type Profile, type PanelTemplate } from './utils/validation'
 import { getDeviceGroupKey, groupProfiles } from './utils/deviceGroups'
 import { parseBackup, encodeSecret } from './utils/backup'
 
@@ -29,8 +29,7 @@ const knownSettingsAreValid = (() => {
   for (const key of ['animations', 'hidePanelToolbar', 'interceptPanelBack']) if (key in savedSettings && typeof savedSettings[key] !== 'boolean') return false
   if ('panelTemplates' in savedSettings) {
     if (!Array.isArray(savedSettings.panelTemplates)) return false
-    const normalized = validateTemplates(savedSettings.panelTemplates, DEFAULT_TEMPLATES)
-    if (JSON.stringify(normalized) !== JSON.stringify(savedSettings.panelTemplates)) return false
+    if (!areStoredTemplatesValid(savedSettings.panelTemplates, DEFAULT_TEMPLATES)) return false
   }
   return true
 })()
@@ -113,7 +112,6 @@ function applyAndroidPalette() {
     } catch { /* unavailable on older Android versions */ }
   })
 }
-applyAndroidPalette()
 const systemThemeQuery = window.matchMedia('(prefers-color-scheme: dark)')
 function handleSystemThemeChange() {
   if (theme.value === 'system') {
@@ -237,11 +235,11 @@ const deviceEditName = ref('')
 const appOverlayOpen = computed(() => showSettings.value || showAbout.value || showTemplateSettings.value || showDeviceEdit.value || showEdit.value || showAdd.value)
 function prepareEditDevice(device: {groupKey:string;name:string}) { editingDeviceController.value=device.groupKey; deviceEditName.value=device.name; showDeviceEdit.value=true }
 function saveDeviceName() { const n=deviceEditName.value.trim(); if(!n) return; profiles.value=profiles.value.map(p=>deviceKey(p)===editingDeviceController.value?{...p,deviceName:n}:p); showDeviceEdit.value=false }
-function prepareEditDashboard(profile: Profile) { backendProtocol.value = (() => { try { return new URL(profile.controller).protocol === 'https:' ? 'https' : 'http' } catch { return 'http' } })(); editTemplatePickerOpen.value = false; templatePickerOpen.value = false; pendingDeviceGroupId.value = deviceKey(profile); editingId.value=profile.id; name.value=profile.name; host.value=profile.host || (() => { try { return new URL(profile.controller).hostname } catch { return profile.controller } })(); port.value=profile.port || (() => { try { return new URL(profile.controller).port || '9090' } catch { return '9090' } })(); secret.value=profile.secret || ''; mihomoUrl.value=profile.mihomoUrl || ''; manualPanelUrl.value=profile.panelUrl; selectedTemplateId.value=profile.panelTemplateId || ''; showDeviceEdit.value=false; showEdit.value=true }
+function prepareEditDashboard(profile: Profile) { backendProtocol.value = profile.backendProtocol || (() => { try { return new URL(profile.controller).protocol === 'https:' ? 'https' : 'http' } catch { return 'http' } })(); editTemplatePickerOpen.value = false; templatePickerOpen.value = false; pendingDeviceGroupId.value = deviceKey(profile); editingId.value=profile.id; name.value=profile.name; host.value=profile.host || (() => { try { return new URL(profile.controller).hostname } catch { return profile.controller } })(); port.value=profile.port || (() => { try { return new URL(profile.controller).port || '9090' } catch { return '9090' } })(); secret.value=profile.secret || ''; mihomoUrl.value=profile.mihomoUrl || ''; manualPanelUrl.value=profile.panelUrl; selectedTemplateId.value=profile.panelTemplateId || ''; showDeviceEdit.value=false; showEdit.value=true }
 function deleteDevice(groupKey:string) { if(!window.confirm('Delete this device and all its dashboards?')) return; const removed=profiles.value.filter(p=>deviceKey(p)===groupKey); profiles.value=profiles.value.filter(p=>deviceKey(p)!==groupKey); if(removed.some(p=>p.id===activeId.value)){closePanel();activeId.value=profiles.value[0]?.id??null} expandedDevices.value=expandedDevices.value.filter(x=>x!==groupKey) }
 function openDashboard(profile: Profile) { activeId.value = profile.id; startPanelLoading(); panelOpen.value = true }
 function prepareAddDevice() { backendProtocol.value = 'http'; templatePickerOpen.value = false; editTemplatePickerOpen.value = false; pendingDeviceGroupId.value = "device-" + Date.now() + "-" + Math.random().toString(36).slice(2,8); name.value = ""; host.value = "127.0.0.1"; port.value = "9090"; selectedTemplateId.value = panelTemplates.value[0]?.id || ""; secret.value = ""; mihomoUrl.value = ""; manualPanelUrl.value = ""; showAdd.value = true }
-function prepareAddDashboard(device: { groupKey:string; name: string; dashboards: Profile[] }) { backendProtocol.value = (() => { try { return new URL(device.dashboards[0]?.controller || '').protocol === 'https:' ? 'https' : 'http' } catch { return 'http' } })(); templatePickerOpen.value = false; editTemplatePickerOpen.value = false; pendingDeviceGroupId.value = device.groupKey; name.value = device.name; host.value = device.dashboards[0]?.host || ""; port.value = device.dashboards[0]?.port || "9090"; secret.value = device.dashboards[0]?.secret || ""; mihomoUrl.value = device.dashboards[0]?.mihomoUrl || ""; selectedTemplateId.value = panelTemplates.value[0]?.id || ""; manualPanelUrl.value = ""; showAdd.value = true }
+function prepareAddDashboard(device: { groupKey:string; name: string; dashboards: Profile[] }) { backendProtocol.value = device.dashboards[0]?.backendProtocol || (() => { try { return new URL(device.dashboards[0]?.controller || '').protocol === 'https:' ? 'https' : 'http' } catch { return 'http' } })(); templatePickerOpen.value = false; editTemplatePickerOpen.value = false; pendingDeviceGroupId.value = device.groupKey; name.value = device.name; host.value = device.dashboards[0]?.host || ""; port.value = device.dashboards[0]?.port || "9090"; secret.value = device.dashboards[0]?.secret || ""; mihomoUrl.value = device.dashboards[0]?.mihomoUrl || ""; selectedTemplateId.value = panelTemplates.value[0]?.id || ""; manualPanelUrl.value = ""; showAdd.value = true }
 
 function saveEdit() {
   const selected = panelTemplates.value.find(t => t.id === selectedTemplateId.value)
@@ -253,7 +251,7 @@ function saveEdit() {
   const controller = normalizeUrl(mihomoUrl.value) || baseController
   let parsed: URL
   try { parsed = new URL(baseController) } catch { return }
-  profiles.value[index] = { ...profiles.value[index], deviceGroupId: profiles.value[index].deviceGroupId || pendingDeviceGroupId.value || undefined, name: name.value.trim() || controller, controller, panelUrl: panel, panelTemplateId: selected?.id || '', host: selected ? (host.value.trim() || parsed.hostname) : parsed.hostname, port: selected ? (port.value.trim() || parsed.port || '9090') : (parsed.port || '9090'), secret: secret.value, mihomoUrl: normalizeUrl(mihomoUrl.value) || '' }
+  profiles.value[index] = { ...profiles.value[index], deviceGroupId: profiles.value[index].deviceGroupId || pendingDeviceGroupId.value || undefined, name: name.value.trim() || controller, controller, panelUrl: panel, panelTemplateId: selected?.id || '', host: selected ? (host.value.trim() || parsed.hostname) : parsed.hostname, port: selected ? (port.value.trim() || parsed.port || '9090') : (parsed.port || '9090'), secret: secret.value, mihomoUrl: normalizeUrl(mihomoUrl.value) || '', backendProtocol: backendProtocol.value }
   showEdit.value = false
   editingId.value = null
   pendingDeviceGroupId.value = null
@@ -266,7 +264,7 @@ function addProfile() {
   if (!baseController || !p) return
   const controller = normalizeUrl(mihomoUrl.value) || baseController
   const parsed = (() => { try { return new URL(baseController) } catch { return null } })()
-  const item: Profile = { id: nextProfileId(), deviceGroupId: pendingDeviceGroupId.value || ('device-' + Date.now()), name: name.value.trim() || controller, controller, panelUrl: p, panelTemplateId: selected?.id || '', host: selected ? (host.value.trim() || parsed?.hostname || '') : (parsed?.hostname || ''), port: selected ? (port.value.trim() || parsed?.port || '9090') : (parsed?.port || '9090'), secret: secret.value, mihomoUrl: normalizeUrl(mihomoUrl.value) || '' }
+  const item: Profile = { id: nextProfileId(), deviceGroupId: pendingDeviceGroupId.value || ('device-' + Date.now()), name: name.value.trim() || controller, controller, panelUrl: p, panelTemplateId: selected?.id || '', host: selected ? (host.value.trim() || parsed?.hostname || '') : (parsed?.hostname || ''), port: selected ? (port.value.trim() || parsed?.port || '9090') : (parsed?.port || '9090'), secret: secret.value, mihomoUrl: normalizeUrl(mihomoUrl.value) || '', backendProtocol: backendProtocol.value }
   profiles.value.push(item); activeId.value = item.id; if (!expandedDevices.value.includes(item.deviceGroupId!)) expandedDevices.value.push(item.deviceGroupId!); pendingDeviceGroupId.value = null
   name.value = ''; host.value = ''; port.value = '9090'; secret.value = ''; mihomoUrl.value = ''; manualPanelUrl.value = ''; selectedTemplateId.value = ''; showAdd.value = false
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isValidProfile, isValidTemplateUrl, normalizeUrl, migrateLegacyTemplates, validateQuickTemplateIds, validateTemplates, type Profile, type PanelTemplate } from '../validation'
+import { isValidProfile, isValidTemplateUrl, normalizeUrl, migrateLegacyTemplates, areStoredTemplatesValid, validateQuickTemplateIds, validateTemplates, type Profile, type PanelTemplate } from '../validation'
 import { getDeviceGroupKey, groupProfiles } from '../deviceGroups'
 
 const defaults: PanelTemplate[] = [
@@ -30,6 +30,8 @@ describe('profile validation', () => {
     expect(isValidProfile({ ...profile, mihomoUrl: 'https://user:pass@controller.test' })).toBe(false)
     expect(isValidProfile({ ...profile, secret: 5 })).toBe(false)
     expect(isValidProfile({ ...profile, mihomoUrl: 'ftp://example.test' })).toBe(false)
+    expect(isValidProfile({ ...profile, backendProtocol: 'ftp' })).toBe(false)
+    expect(isValidProfile({ ...profile, backendProtocol: 'https' })).toBe(true)
     expect(isValidProfile([])).toBe(false)
     expect(isValidProfile(null)).toBe(false)
   })
@@ -51,6 +53,12 @@ describe('template validation', () => {
     const oldMetaCube = { id: 'metacubexd', name: 'MetaCubeXD', url: 'https://metacubex.github.io/metacubexd/#/setup?hostname=%host&port=%port&secret=%secret' }
     const currentMetaCube = { id: 'metacubexd', name: 'MetaCubeXD', url: 'https://metacubex.github.io/metacubexd/#/setup?%httphostname=%host&port=%port&secret=%secret' }
     expect(migrateLegacyTemplates([...defaults, oldMetaCube], [...defaults, currentMetaCube])).toEqual([...defaults, currentMetaCube])
+  })
+  it('accepts a known legacy MetaCubeXD preset as safely migratable stored data', () => {
+    const oldMetaCube = { id: 'metacubexd', name: 'MetaCubeXD', url: 'https://metacubex.github.io/metacubexd/#/setup?hostname=%host&port=%port&secret=%secret' }
+    const currentMetaCube = { id: 'metacubexd', name: 'MetaCubeXD', url: 'https://metacubex.github.io/metacubexd/#/setup?%httphostname=%host&port=%port&secret=%secret' }
+    expect(areStoredTemplatesValid([...defaults, oldMetaCube], [...defaults, currentMetaCube])).toBe(true)
+    expect(areStoredTemplatesValid([...defaults, { id: '', name: 'Broken', url: 'javascript:alert(1)' }], [...defaults, currentMetaCube])).toBe(false)
   })
   it('does not overwrite a customized MetaCubeXD template', () => {
     const customMetaCube = { id: 'metacubexd', name: 'My MetaCubeXD', url: 'https://example.test/#/setup?hostname=%host' }
