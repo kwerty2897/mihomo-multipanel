@@ -329,7 +329,7 @@ async function importSettings(event: Event) {
     const parsed = parseBackup(JSON.parse(await file.text()), DEFAULT_TEMPLATES, defaultQuickTemplateIds)
     const restored = parsed.profiles
     const settings = parsed.settings
-    if (!window.confirm(t(t('Import {count} connection(s) and settings? This will replace current saved data.'), { count: restored.length }))) return
+    if (!window.confirm(t('Import {count} connection(s) and settings? This will replace current saved data.', { count: restored.length }))) return
     closePanel()
     profileStorageBlocked.value = false
     settingsStorageBlocked.value = false
