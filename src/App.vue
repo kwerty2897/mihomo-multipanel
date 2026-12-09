@@ -61,8 +61,19 @@ const themeLabels: Record<Theme, string> = { system: 'Use system theme', light: 
 const greetingTime = ref(Date.now())
 const greeting = computed(() => { const hour = new Date(greetingTime.value).getHours(); return hour < 5 ? 'Good night' : hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : hour < 22 ? 'Good evening' : 'Good night' })
 let greetingTimer: number | undefined
-function refreshGreeting() { greetingTime.value = Date.now() }
-function handleGreetingVisibilityChange() { if (document.visibilityState === 'visible') refreshGreeting() }
+function scheduleGreetingRefresh() {
+  if (greetingTimer !== undefined) window.clearTimeout(greetingTimer)
+  const now = new Date()
+  greetingTime.value = now.getTime()
+  const nextBoundary = new Date(now)
+  const nextHour = [5, 12, 18, 22].find(hour => hour > now.getHours())
+  if (nextHour === undefined) nextBoundary.setDate(nextBoundary.getDate() + 1)
+  nextBoundary.setHours(nextHour ?? 5, 0, 0, 0)
+  greetingTimer = window.setTimeout(scheduleGreetingRefresh, Math.max(0, nextBoundary.getTime() - now.getTime() + 50))
+}
+function handleGreetingVisibilityChange() {
+  if (document.visibilityState === 'visible') scheduleGreetingRefresh()
+}
 const importInput = ref<HTMLInputElement | null>(null)
 const importMessage = ref('')
 const profileStorageWarning = ref('')
@@ -391,8 +402,7 @@ watch(appOverlayOpen, open => {
   nativeBridge.send({ action: 'setOverlayOpen', open })
 }, { flush: 'sync', immediate: true })
 onMounted(() => {
-  refreshGreeting()
-  greetingTimer = window.setInterval(refreshGreeting, 60_000)
+  scheduleGreetingRefresh()
   document.addEventListener('visibilitychange', handleGreetingVisibilityChange)
   window.addEventListener('android-back', handleAndroidBack)
   // Re-send persisted state after Vue has mounted and the native bridge is available.
@@ -401,7 +411,7 @@ onMounted(() => {
   nativeBridge.send({ action: 'setOverlayOpen', open: appOverlayOpen.value })
 })
 onUnmounted(() => {
-  if (greetingTimer !== undefined) window.clearInterval(greetingTimer)
+  if (greetingTimer !== undefined) window.clearTimeout(greetingTimer)
   document.removeEventListener('visibilitychange', handleGreetingVisibilityChange)
   systemThemeQuery.removeEventListener('change', handleSystemThemeChange)
   window.removeEventListener('android-back', handleAndroidBack)
