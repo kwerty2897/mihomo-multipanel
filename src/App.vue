@@ -621,7 +621,7 @@ onUnmounted(() => {
         <details class="template-variable-help">
           <summary>{{ translate('How custom variables work') }}</summary>
           <div class="template-variable-help-content">
-            <p>{{ translate('Write a variable in the URL as %token or {{token}}. The app detects it and creates a field for each custom variable.') }}</p>
+            <p>{{ translate('Write a variable in the URL as %token or') }} <code v-pre>{{token}}</code>. {{ translate('The app detects it and creates a field for each custom variable.') }}</p>
             <p>{{ translate('When you add a variable below, the app appends a query parameter like token=%token. You can edit or move that part in the URL template.') }}</p>
             <p>{{ translate('The value entered for a variable is saved with each controller and inserted into its dashboard URL. Values are URL-encoded automatically.') }}</p>
             <p>{{ translate('Built-in %host, %port and %secret are filled from the controller fields. %http is a special compatibility flag, not a custom variable.') }}</p>
