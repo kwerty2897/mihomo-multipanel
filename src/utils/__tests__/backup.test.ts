@@ -19,6 +19,11 @@ describe('backup parsing', () => {
     expect(result.settings.theme).toBe('dark')
     expect(result.settings.animations).toBe(false)
   })
+  it('preserves an explicitly selected backend protocol when restoring profiles', () => {
+    const secureProfile = { ...profile, backendProtocol: 'https' as const }
+    const result = parseBackup(wrap(2, { profiles: [secureProfile], settings: {} }), templates, ['yacd'])
+    expect(result.profiles[0].backendProtocol).toBe('https')
+  })
   it('accepts v2 envelopes with unencoded profile secrets', () => {
     const result = parseBackup(wrap(2, payload), templates, ['yacd'])
     expect(result.profiles[0].secret).toBe('секрет')
