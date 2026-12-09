@@ -43,7 +43,7 @@ export function validateTemplates(value: unknown, defaults: PanelTemplate[]): Pa
     if (!id || !name || !url || !isValidTemplateUrl(url) || ids.has(id) || names.has(normalizedName)) continue
     ids.add(id)
     names.add(normalizedName)
-    validated.push({ id, name, url, httpCompatibilityEnabled: t.httpCompatibilityEnabled === true })
+    validated.push({ id, name, url, ...(typeof t.httpCompatibilityEnabled === 'boolean' ? { httpCompatibilityEnabled: t.httpCompatibilityEnabled } : {}) })
   }
   // If a non-empty template list is entirely invalid, recover with known-safe defaults.
   return value.length > 0 && validated.length === 0 ? defaults : validated
