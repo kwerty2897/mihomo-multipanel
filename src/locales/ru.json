@@ -146,7 +146,6 @@
   "Close template variables": "Закрыть переменные шаблона",
   "Custom placeholders such as %token are detected here. Built-in %host, %port and %secret fields are handled automatically.": "Здесь определяются пользовательские заполнители, например %token. Встроенные поля %host, %port и %secret обрабатываются автоматически.",
   "How custom variables work": "Как работают пользовательские переменные",
-  "Write a variable in the URL as %token or {{token}}. The app detects it and creates a field for each custom variable.": "Запишите переменную в URL как %token или {{token}}. Приложение обнаружит её и создаст для неё отдельное поле.",
   "When you add a variable below, the app appends a query parameter like token=%token. You can edit or move that part in the URL template.": "При добавлении переменной приложение дописывает параметр запроса, например token=%token. Эту часть можно изменить или переместить в шаблоне URL.",
   "The value entered for a variable is saved with each controller and inserted into its dashboard URL. Values are URL-encoded automatically.": "Введённое значение сохраняется отдельно для каждого контроллера и подставляется в URL его панели. Значения автоматически кодируются для URL.",
   "Built-in %host, %port and %secret are filled from the controller fields. %http is a special compatibility flag, not a custom variable.": "Встроенные %host, %port и %secret берутся из полей контроллера. %http — специальный флаг совместимости, а не пользовательская переменная.",
@@ -158,5 +157,7 @@
   "Variable name, e.g. token": "Имя переменной, например token",
   "Add": "Добавить",
   "Done": "Готово",
-  "Adding a variable inserts its placeholder as a URL parameter. You can move it in the URL afterwards.": "При добавлении переменная вставляется в URL как параметр. После этого её можно переместить в нужное место."
+  "Adding a variable inserts its placeholder as a URL parameter. You can move it in the URL afterwards.": "При добавлении переменная вставляется в URL как параметр. После этого её можно переместить в нужное место.",
+  "Write a variable in the URL as %token or": "Запишите переменную в URL как %token или",
+  "The app detects it and creates a field for each custom variable.": "Приложение обнаружит её и создаст для неё отдельное поле."
 }
