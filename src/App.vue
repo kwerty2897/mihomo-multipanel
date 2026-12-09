@@ -398,6 +398,7 @@ function reloadPanel() {
   const frame = document.querySelector<HTMLIFrameElement>('.panel-frame')
   if (frame) frame.src = current.value.panelUrl
 }
+function formatVariablePlaceholder(name: string) { return `{{${name}}}` }
 function openTemplateVariableEditor() {
   templateVariableDrafts.value = reconcileTemplateVariables(templateUrl.value, templateVariableDrafts.value).map(variable => ({ ...variable }))
   newTemplateVariableName.value = ''
@@ -616,7 +617,7 @@ onUnmounted(() => {
         <p class="hint">{{ translate('Variables detected in the URL are listed here. Change their labels and defaults, or add another placeholder.') }}</p>
         <div v-if="templateVariableDrafts.length" class="template-variable-list">
           <div v-for="variable in templateVariableDrafts" :key="variable.name" class="template-variable-editor-row">
-            <div class="template-variable-editor-fields"><label>{{ translate('Variable') }} · <code>{{ '{{' + variable.name + '}}' }}</code></label><input v-model="variable.label" :aria-label="translate('Variable label')"/><label>{{ translate('Default value') }}</label><input v-model="variable.defaultValue" :type="variable.sensitive ? 'password' : 'text'" :aria-label="translate('Default value')"/><label class="template-variable-sensitive"><input v-model="variable.sensitive" type="checkbox"/> {{ translate('Treat as sensitive') }}</label></div>
+            <div class="template-variable-editor-fields"><label>{{ translate('Variable') }} · <code>{{ formatVariablePlaceholder(variable.name) }}</code></label><input v-model="variable.label" :aria-label="translate('Variable label')"/><label>{{ translate('Default value') }}</label><input v-model="variable.defaultValue" :type="variable.sensitive ? 'password' : 'text'" :aria-label="translate('Default value')"/><label class="template-variable-sensitive"><input v-model="variable.sensitive" type="checkbox"/> {{ translate('Treat as sensitive') }}</label></div>
             <button type="button" class="template-remove" @click="removeTemplateVariable(variable.name)">{{ translate('Remove') }}</button>
           </div>
         </div>
