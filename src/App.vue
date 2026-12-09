@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch, onMounted, onUnmounted } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { isValidProfile, isValidTemplateUrl, normalizeUrl, migrateLegacyTemplates, areStoredTemplatesValid, renderTemplateUrl, resolveProfileName, type Profile, type PanelTemplate } from './utils/validation'
+import { isValidProfile, isValidTemplateUrl, normalizeUrl, migrateLegacyTemplates, areStoredTemplatesValid, renderTemplateUrl, resolveProfileName, reconcileTemplateVariables, type Profile, type PanelTemplate, type TemplateVariable } from './utils/validation'
 import { getDeviceGroupKey, groupProfiles } from './utils/deviceGroups'
 import { parseBackup, encodeSecret } from './utils/backup'
 
@@ -49,6 +49,10 @@ const templateName = ref('')
 const templateUrl = ref('')
 const templateHttpCompatibilityEnabled = ref(false)
 const editingTemplateId = ref('')
+const templateVariableEditorOpen = ref(false)
+const templateVariableDrafts = ref<TemplateVariable[]>([])
+const newTemplateVariableName = ref('')
+const templateValues = ref<Record<string, string>>({})
 
 const panelOpen = ref(false)
 const panelLoading = ref(false)
@@ -205,7 +209,9 @@ function selectTemplate(id: string) {
   const previousTemplate = selectedTemplate.value
   const shouldUsePresetName = !nameManuallyEdited.value || !name.value.trim() || name.value.trim() === previousTemplate?.name
   selectedTemplateId.value = id
-  if (shouldUsePresetName) name.value = panelTemplates.value.find(template => template.id === id)?.name || ''
+  const nextTemplate = panelTemplates.value.find(template => template.id === id)
+  templateValues.value = Object.fromEntries((nextTemplate?.variables || []).map(variable => [variable.name, templateValues.value[variable.name] ?? variable.defaultValue ?? '']))
+  if (shouldUsePresetName) name.value = nextTemplate?.name || ''
 }
 const editSaveDisabled = computed(() => selectedTemplate.value ? !controllerFromFields() : !normalizeUrl(manualPanelUrl.value))
 const addSaveDisabled = computed(() => selectedTemplate.value ? !controllerFromFields() : !normalizeUrl(manualPanelUrl.value))
@@ -234,6 +240,7 @@ function renderTemplate(template: string) {
     port: port.value,
     secret: normalizedSecret(),
     allowHttp: selectedTemplate.value?.httpCompatibilityEnabled === true,
+    custom: templateValues.value,
   })
 }
 function controllerFromFields() { const raw = host.value.trim().replace(/^https?:\/\//, '').trim(); const pt = port.value.trim(); if (!raw || /[\s/?#@]/.test(raw) || !/^\d{1,5}$/.test(pt) || Number(pt) < 1 || Number(pt) > 65535) return ''; const address = raw.includes(':') && !raw.startsWith('[') ? '[' + raw + ']' : raw; try { const u = new URL(backendProtocol.value + '://' + address + ':' + pt); if (!u.hostname || u.pathname !== '/' || u.search || u.hash) return ''; return u.origin } catch { return '' } }
@@ -294,11 +301,11 @@ const deviceEditName = ref('')
 const appOverlayOpen = computed(() => showSettings.value || showAbout.value || showTemplateSettings.value || showDeviceEdit.value || showEdit.value || showAdd.value)
 function prepareEditDevice(device: {groupKey:string;name:string}) { editingDeviceController.value=device.groupKey; deviceEditName.value=device.name; showDeviceEdit.value=true }
 function saveDeviceName() { const n=deviceEditName.value.trim(); if(!n) return; profiles.value=profiles.value.map(p=>deviceKey(p)===editingDeviceController.value?{...p,deviceName:n}:p); showDeviceEdit.value=false }
-function prepareEditDashboard(profile: Profile) { backendProtocol.value = profile.backendProtocol || (() => { try { return new URL(profile.controller).protocol === 'https:' ? 'https' : 'http' } catch { return 'http' } })(); editTemplatePickerOpen.value = false; templatePickerOpen.value = false; pendingDeviceGroupId.value = deviceKey(profile); editingId.value=profile.id; name.value=profile.name; nameManuallyEdited.value = !panelTemplates.value.some(template => template.id === profile.panelTemplateId && template.name === profile.name); host.value=profile.host || (() => { try { return new URL(profile.controller).hostname } catch { return profile.controller } })(); port.value=profile.port || (() => { try { return new URL(profile.controller).port || '9090' } catch { return '9090' } })(); secret.value=profile.secret || ''; mihomoUrl.value=profile.mihomoUrl || ''; manualPanelUrl.value=profile.panelUrl; selectedTemplateId.value=profile.panelTemplateId || ''; showDeviceEdit.value=false; showEdit.value=true }
+function prepareEditDashboard(profile: Profile) { backendProtocol.value = profile.backendProtocol || (() => { try { return new URL(profile.controller).protocol === 'https:' ? 'https' : 'http' } catch { return 'http' } })(); editTemplatePickerOpen.value = false; templatePickerOpen.value = false; pendingDeviceGroupId.value = deviceKey(profile); editingId.value=profile.id; name.value=profile.name; nameManuallyEdited.value = !panelTemplates.value.some(template => template.id === profile.panelTemplateId && template.name === profile.name); host.value=profile.host || (() => { try { return new URL(profile.controller).hostname } catch { return profile.controller } })(); port.value=profile.port || (() => { try { return new URL(profile.controller).port || '9090' } catch { return '9090' } })(); secret.value=profile.secret || ''; mihomoUrl.value=profile.mihomoUrl || ''; manualPanelUrl.value=profile.panelUrl; selectedTemplateId.value=profile.panelTemplateId || ''; templateValues.value = { ...Object.fromEntries((panelTemplates.value.find(template => template.id === profile.panelTemplateId)?.variables || []).map(variable => [variable.name, variable.defaultValue || ''])), ...(profile.templateValues || {}) }; showDeviceEdit.value=false; showEdit.value=true }
 function deleteDevice(groupKey:string) { if(!window.confirm(translate('Delete this device and all its dashboards?'))) return; const removed=profiles.value.filter(p=>deviceKey(p)===groupKey); profiles.value=profiles.value.filter(p=>deviceKey(p)!==groupKey); if(removed.some(p=>p.id===activeId.value)){closePanel();activeId.value=profiles.value[0]?.id??null} expandedDevices.value=expandedDevices.value.filter(x=>x!==groupKey) }
 function openDashboard(profile: Profile) { activeId.value = profile.id; startPanelLoading(); panelOpen.value = true }
-function prepareAddDevice() { backendProtocol.value = 'http'; templatePickerOpen.value = false; editTemplatePickerOpen.value = false; pendingDeviceGroupId.value = "device-" + Date.now() + "-" + Math.random().toString(36).slice(2,8); selectedTemplateId.value = panelTemplates.value[0]?.id || ""; name.value = panelTemplates.value.find(template => template.id === selectedTemplateId.value)?.name || ""; nameManuallyEdited.value = false; host.value = "127.0.0.1"; port.value = "9090"; secret.value = ""; mihomoUrl.value = ""; manualPanelUrl.value = ""; showAdd.value = true }
-function prepareAddDashboard(device: { groupKey:string; name: string; dashboards: Profile[] }) { backendProtocol.value = 'http'; templatePickerOpen.value = false; editTemplatePickerOpen.value = false; pendingDeviceGroupId.value = device.groupKey; selectedTemplateId.value = panelTemplates.value[0]?.id || ""; name.value = panelTemplates.value.find(template => template.id === selectedTemplateId.value)?.name || ""; nameManuallyEdited.value = false; host.value = device.dashboards[0]?.host || ""; port.value = device.dashboards[0]?.port || "9090"; secret.value = device.dashboards[0]?.secret || ""; mihomoUrl.value = device.dashboards[0]?.mihomoUrl || ""; manualPanelUrl.value = ""; showAdd.value = true }
+function prepareAddDevice() { backendProtocol.value = 'http'; templatePickerOpen.value = false; editTemplatePickerOpen.value = false; pendingDeviceGroupId.value = "device-" + Date.now() + "-" + Math.random().toString(36).slice(2,8); selectedTemplateId.value = panelTemplates.value[0]?.id || ""; name.value = panelTemplates.value.find(template => template.id === selectedTemplateId.value)?.name || ""; nameManuallyEdited.value = false; host.value = "127.0.0.1"; port.value = "9090"; secret.value = ""; mihomoUrl.value = ""; manualPanelUrl.value = ""; templateValues.value = Object.fromEntries((panelTemplates.value.find(template => template.id === selectedTemplateId.value)?.variables || []).map(variable => [variable.name, variable.defaultValue || ''])); showAdd.value = true }
+function prepareAddDashboard(device: { groupKey:string; name: string; dashboards: Profile[] }) { backendProtocol.value = 'http'; templatePickerOpen.value = false; editTemplatePickerOpen.value = false; pendingDeviceGroupId.value = device.groupKey; selectedTemplateId.value = panelTemplates.value[0]?.id || ""; name.value = panelTemplates.value.find(template => template.id === selectedTemplateId.value)?.name || ""; nameManuallyEdited.value = false; host.value = device.dashboards[0]?.host || ""; port.value = device.dashboards[0]?.port || "9090"; secret.value = device.dashboards[0]?.secret || ""; mihomoUrl.value = device.dashboards[0]?.mihomoUrl || ""; manualPanelUrl.value = ""; templateValues.value = Object.fromEntries((panelTemplates.value.find(template => template.id === selectedTemplateId.value)?.variables || []).map(variable => [variable.name, variable.defaultValue || ''])); showAdd.value = true }
 
 function saveEdit() {
   const selected = panelTemplates.value.find(t => t.id === selectedTemplateId.value)
@@ -310,7 +317,7 @@ function saveEdit() {
   const controller = normalizeUrl(mihomoUrl.value) || baseController
   let parsed: URL
   try { parsed = new URL(baseController) } catch { return }
-  const updatedProfile = { ...profiles.value[index], deviceGroupId: profiles.value[index].deviceGroupId || pendingDeviceGroupId.value || undefined, name: resolveProfileName(name.value, selected?.name, controller), controller, panelUrl: panel, panelTemplateId: selected?.id || '', host: selected ? (host.value.trim() || parsed.hostname) : parsed.hostname, port: selected ? (port.value.trim() || parsed.port || '9090') : (parsed.port || '9090'), secret: normalizedSecret(), mihomoUrl: normalizeUrl(mihomoUrl.value) || '', backendProtocol: selected?.id === 'metacubexd' ? backendProtocol.value : (profiles.value[index].backendProtocol || 'http') }
+  const updatedProfile = { ...profiles.value[index], deviceGroupId: profiles.value[index].deviceGroupId || pendingDeviceGroupId.value || undefined, name: resolveProfileName(name.value, selected?.name, controller), controller, panelUrl: panel, panelTemplateId: selected?.id || '', host: selected ? (host.value.trim() || parsed.hostname) : parsed.hostname, port: selected ? (port.value.trim() || parsed.port || '9090') : (parsed.port || '9090'), secret: normalizedSecret(), mihomoUrl: normalizeUrl(mihomoUrl.value) || '', templateValues: { ...templateValues.value }, backendProtocol: selected?.id === 'metacubexd' ? backendProtocol.value : (profiles.value[index].backendProtocol || 'http') }
   profiles.value = profiles.value.map((profile, profileIndex) => profileIndex === index ? updatedProfile : profile)
   showEdit.value = false
   editingId.value = null
@@ -324,7 +331,7 @@ function addProfile() {
   if (!baseController || !p) return
   const controller = normalizeUrl(mihomoUrl.value) || baseController
   const parsed = (() => { try { return new URL(baseController) } catch { return null } })()
-  const item: Profile = { id: nextProfileId(), deviceGroupId: pendingDeviceGroupId.value || ('device-' + Date.now()), name: resolveProfileName(name.value, selected?.name, controller), controller, panelUrl: p, panelTemplateId: selected?.id || '', host: selected ? (host.value.trim() || parsed?.hostname || '') : (parsed?.hostname || ''), port: selected ? (port.value.trim() || parsed?.port || '9090') : (parsed?.port || '9090'), secret: normalizedSecret(), mihomoUrl: normalizeUrl(mihomoUrl.value) || '', backendProtocol: selected?.id === 'metacubexd' ? backendProtocol.value : 'http' }
+  const item: Profile = { id: nextProfileId(), deviceGroupId: pendingDeviceGroupId.value || ('device-' + Date.now()), name: resolveProfileName(name.value, selected?.name, controller), controller, panelUrl: p, panelTemplateId: selected?.id || '', host: selected ? (host.value.trim() || parsed?.hostname || '') : (parsed?.hostname || ''), port: selected ? (port.value.trim() || parsed?.port || '9090') : (parsed?.port || '9090'), secret: normalizedSecret(), mihomoUrl: normalizeUrl(mihomoUrl.value) || '', templateValues: { ...templateValues.value }, backendProtocol: selected?.id === 'metacubexd' ? backendProtocol.value : 'http' }
   profiles.value = [...profiles.value, item]; activeId.value = item.id; if (!expandedDevices.value.includes(item.deviceGroupId!)) expandedDevices.value.push(item.deviceGroupId!); pendingDeviceGroupId.value = null
   name.value = ''; nameManuallyEdited.value = false; host.value = ''; port.value = '9090'; mihomoUrl.value = ''; manualPanelUrl.value = ''; selectedTemplateId.value = ''; showAdd.value = false
 }
@@ -383,22 +390,49 @@ function reloadPanel() {
   const frame = document.querySelector<HTMLIFrameElement>('.panel-frame')
   if (frame) frame.src = current.value.panelUrl
 }
+function openTemplateVariableEditor() {
+  const existing = panelTemplates.value.find(template => template.id === editingTemplateId.value)?.variables || []
+  templateVariableDrafts.value = reconcileTemplateVariables(templateUrl.value, existing).map(variable => ({ ...variable }))
+  newTemplateVariableName.value = ''
+  templateVariableEditorOpen.value = true
+}
+function addTemplateVariable() {
+  const name = newTemplateVariableName.value.trim()
+  if (!/^[a-zA-Z][a-zA-Z0-9_]{0,31}$/.test(name) || ['host', 'port', 'secret', 'http'].includes(name.toLowerCase()) || templateVariableDrafts.value.some(variable => variable.name.toLowerCase() === name.toLowerCase())) return
+  templateVariableDrafts.value = [...templateVariableDrafts.value, { name, label: name.replace(/[_-]+/g, ' ').replace(/^./, char => char.toUpperCase()), defaultValue: '', sensitive: /secret|token|password|credential|api.?key|auth/i.test(name) }]
+  const separator = templateUrl.value.includes('?') ? '&' : '?'
+  templateUrl.value = templateUrl.value + separator + encodeURIComponent(name) + '={{' + name + '}}'
+  newTemplateVariableName.value = ''
+}
+function removeTemplateVariable(name: string) {
+  const escaped = name.replace(/[.*+?^${}()|[\\]\\]/g, '\\function saveTemplate() {
+  const n = templateName.value.trim(), u = templateUrl.value.trim()')
+  templateUrl.value = templateUrl.value.replace(new RegExp('([?&#])[^?&#=]+=\\{\\{\\s*' + escaped + '\\s*\\}\\}(?=([&#]|$))', 'g'), (_match, separator, next) => separator === '?' && next === '&' ? '?' : '')
+    .replace(new RegExp('\\{\\{\\s*' + escaped + '\\s*\\}\\}', 'g'), '')
+    .replace(/\\?&(?=[^?&#=]+=)/g, '?').replace(/\\?&?(?=#|$)|&(?=#|$)/g, '')
+  templateVariableDrafts.value = templateVariableDrafts.value.filter(variable => variable.name !== name)
+}
+function saveTemplateVariableEditor() {
+  const detected = new Set(reconcileTemplateVariables(templateUrl.value, templateVariableDrafts.value).map(variable => variable.name))
+  templateVariableDrafts.value = templateVariableDrafts.value.filter(variable => detected.has(variable.name))
+  templateVariableEditorOpen.value = false
+}
 function saveTemplate() {
   const n = templateName.value.trim(), u = templateUrl.value.trim()
   if (!n || !isValidTemplateUrl(u)) { importMessage.value = translate('Template URL must be a valid HTTP or HTTPS URL.'); return }
   if (panelTemplates.value.some(t => t.name.trim().toLowerCase() === n.toLowerCase() && t.id !== editingTemplateId.value)) { importMessage.value = translate('A template with this name already exists.'); return }
   if (editingTemplateId.value) {
     const i = panelTemplates.value.findIndex(t => t.id === editingTemplateId.value)
-    if (i >= 0) panelTemplates.value = panelTemplates.value.map(template => template.id === editingTemplateId.value ? { id: editingTemplateId.value, name: n, url: u, httpCompatibilityEnabled: u.includes('%http') && templateHttpCompatibilityEnabled.value } : template)
+    if (i >= 0) panelTemplates.value = panelTemplates.value.map(template => template.id === editingTemplateId.value ? { id: editingTemplateId.value, name: n, url: u, httpCompatibilityEnabled: u.includes('%http') && templateHttpCompatibilityEnabled.value, variables: reconcileTemplateVariables(u, templateVariableDrafts.value.length ? templateVariableDrafts.value : template.variables || []) } : template)
   } else {
     let id = 'custom-' + Date.now()
     while (panelTemplates.value.some(t => t.id === id)) id += '-1'
-    panelTemplates.value = [...panelTemplates.value, { id, name: n, url: u, httpCompatibilityEnabled: u.includes('%http') && templateHttpCompatibilityEnabled.value }]
+    panelTemplates.value = [...panelTemplates.value, { id, name: n, url: u, httpCompatibilityEnabled: u.includes('%http') && templateHttpCompatibilityEnabled.value, variables: reconcileTemplateVariables(u, templateVariableDrafts.value) }]
   }
   importMessage.value = ''
-  templateName.value = ''; templateUrl.value = ''; templateHttpCompatibilityEnabled.value = false; editingTemplateId.value = ''
+  templateName.value = ''; templateUrl.value = ''; templateHttpCompatibilityEnabled.value = false; templateVariableDrafts.value = []; newTemplateVariableName.value = ''; editingTemplateId.value = ''
 }
-function editTemplate(t: PanelTemplate) { editingTemplateId.value = t.id; templateName.value = t.name; templateUrl.value = t.url; templateHttpCompatibilityEnabled.value = t.httpCompatibilityEnabled === true }
+function editTemplate(t: PanelTemplate) { editingTemplateId.value = t.id; templateName.value = t.name; templateUrl.value = t.url; templateHttpCompatibilityEnabled.value = t.httpCompatibilityEnabled === true; templateVariableDrafts.value = reconcileTemplateVariables(t.url, t.variables || []) }
 function resetTemplatesToDefaults() {
   if (!window.confirm(translate('Replace all current dashboard templates with the defaults? Custom templates will be removed.'))) return
   panelTemplates.value = [...DEFAULT_TEMPLATES]
@@ -407,6 +441,8 @@ function resetTemplatesToDefaults() {
   templateName.value = ''
   templateUrl.value = ''
   templateHttpCompatibilityEnabled.value = false
+  templateVariableDrafts.value = []
+  templateVariableEditorOpen.value = false
   importMessage.value = translate('Default templates restored.')
 }
 function deleteTemplate(id: string) { panelTemplates.value = panelTemplates.value.filter(t => t.id !== id); if (selectedTemplateId.value === id) selectedTemplateId.value = panelTemplates.value[0]?.id || '' }
