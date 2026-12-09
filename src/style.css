@@ -749,3 +749,27 @@ html,body,#app{width:100%;max-width:100%;overflow-x:hidden;margin:0}
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Custom template variables stay compact in the connection form and use a focused editor. */
+.template-variable-field { display: grid; gap: 7px; margin-top: 14px; }
+.template-variable-manager-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.template-variable-manager-row .hint { margin-block: 10px; }
+.template-variable-manager-row button { flex: 0 0 auto; }
+.template-variable-backdrop { z-index: 80; }
+.template-variable-modal { width: min(560px, calc(100vw - 32px)); max-height: min(82dvh, 760px); overflow-y: auto; }
+.template-variable-list { display: grid; gap: 12px; margin-block: 16px; }
+.template-variable-editor-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 12px; padding: 14px; border: 1px solid var(--mp-outline-variant); border-radius: 16px; }
+.template-variable-editor-fields { display: grid; gap: 7px; min-width: 0; }
+.template-variable-editor-fields label { margin-top: 5px; }
+.template-variable-editor-fields code { overflow-wrap: anywhere; }
+.template-variable-sensitive { display: flex; align-items: center; gap: 8px; }
+.template-variable-sensitive input { width: auto; margin: 0; }
+.template-variable-add-row { display: flex; gap: 10px; margin-top: 14px; }
+.template-variable-add-row input { min-width: 0; flex: 1; }
+.template-variable-add-row button { flex: 0 0 auto; }
+@media (max-width: 480px) {
+  .template-variable-manager-row { align-items: flex-start; flex-direction: column; }
+  .template-variable-editor-row { grid-template-columns: minmax(0, 1fr); }
+  .template-variable-editor-row > button { justify-self: end; }
+  .template-variable-add-row { align-items: stretch; flex-direction: column; }
+}
