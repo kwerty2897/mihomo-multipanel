@@ -21,7 +21,7 @@ const savedSettings = (() => {
   } catch { settingsStorageBlocked.value = true; return {} }
 })()
 const language = ref<Language>(savedSettings.language === 'en' || savedSettings.language === 'ru' ? savedSettings.language : (navigator.language.toLowerCase().startsWith('ru') ? 'ru' : 'en'))
-const { t, locale } = useI18n()
+const { t: translate, locale } = useI18n()
 locale.value = language.value
 const languageMenuOpen = ref(false)
 const theme = ref<Theme>(typeof savedSettings.theme === 'string' && ['system', 'light', 'dark'].includes(savedSettings.theme) ? savedSettings.theme as Theme : 'system')
@@ -64,9 +64,9 @@ watch(showSettings, value => {
 })
 
 const themeMenuOpen = ref(false)
-const themeLabels = computed<Record<Theme, string>>(() => ({ system: t('Use system theme'), light: t('Light'), dark: t('Dark') }))
+const themeLabels = computed<Record<Theme, string>>(() => ({ system: translate('Use system theme'), light: translate('Light'), dark: translate('Dark') }))
 const greetingTime = ref(Date.now())
-const greeting = computed(() => { const hour = new Date(greetingTime.value).getHours(); return hour < 5 ? t('Good night') : hour < 12 ? t('Good morning') : hour < 18 ? t('Good afternoon') : hour < 22 ? t('Good evening') : t('Good night') })
+const greeting = computed(() => { const hour = new Date(greetingTime.value).getHours(); return hour < 5 ? translate('Good night') : hour < 12 ? translate('Good morning') : hour < 18 ? translate('Good afternoon') : hour < 22 ? translate('Good evening') : translate('Good night') })
 let greetingTimer: number | undefined
 function scheduleGreetingRefresh() {
   if (greetingTimer !== undefined) window.clearTimeout(greetingTimer)
@@ -84,7 +84,7 @@ function handleGreetingVisibilityChange() {
 const importInput = ref<HTMLInputElement | null>(null)
 const importMessage = ref('')
 const profileStorageWarning = ref('')
-const settingsStorageWarning = ref(settingsStorageBlocked.value ? t('Stored settings could not be read. They will not be overwritten automatically; import a backup.') : '')
+const settingsStorageWarning = ref(settingsStorageBlocked.value ? translate('Stored settings could not be read. They will not be overwritten automatically; import a backup.') : '')
 const profileStorageBlocked = ref(false)
 const nativeBridge = (() => {
   const bridge = (window as Window & { MultiPanelNative?: { postMessage: (message: string) => void; onmessage?: ((event: MessageEvent) => void) | null } }).MultiPanelNative
@@ -114,7 +114,7 @@ const nativeBridge = (() => {
 })()
 
 watch([theme, animationsEnabled, hidePanelToolbar, interceptPanelBack, panelTemplates, language], ([themeValue, animationsValue, toolbarValue, backValue, templatesValue, languageValue]) => {
-  if (!settingsStorageBlocked.value) { try { localStorage.setItem(SETTINGS_KEY, JSON.stringify({ theme: themeValue, animations: animationsValue, hidePanelToolbar: toolbarValue, interceptPanelBack: backValue, panelTemplates: templatesValue, language: languageValue })); settingsStorageWarning.value = '' } catch { settingsStorageWarning.value = t('Settings could not be saved locally. Storage may be full or unavailable.') } }
+  if (!settingsStorageBlocked.value) { try { localStorage.setItem(SETTINGS_KEY, JSON.stringify({ theme: themeValue, animations: animationsValue, hidePanelToolbar: toolbarValue, interceptPanelBack: backValue, panelTemplates: templatesValue, language: languageValue })); settingsStorageWarning.value = '' } catch { settingsStorageWarning.value = translate('Settings could not be saved locally. Storage may be full or unavailable.') } }
   locale.value = languageValue
   document.documentElement.lang = languageValue
   const root = document.documentElement
@@ -150,22 +150,22 @@ function loadSavedProfiles(): Profile[] {
     const raw = localStorage.getItem(STORAGE_KEY)
     if (!raw) return []
     const parsed: unknown = JSON.parse(raw)
-    if (!Array.isArray(parsed)) { profileStorageBlocked.value = true; profileStorageWarning.value = t('Stored connections data is invalid. It will not be overwritten automatically; import a backup.'); return [] }
+    if (!Array.isArray(parsed)) { profileStorageBlocked.value = true; profileStorageWarning.value = translate('Stored connections data is invalid. It will not be overwritten automatically; import a backup.'); return [] }
     const ids = new Set<number>()
     const valid = parsed.filter((item): item is Profile => {
       if (!isValidProfile(item) || ids.has(item.id)) return false
       ids.add(item.id)
       return true
     })
-    if (valid.length !== parsed.length) { profileStorageBlocked.value = true; profileStorageWarning.value = t('Some stored connections are invalid. They will not be overwritten automatically; import a backup.') }
+    if (valid.length !== parsed.length) { profileStorageBlocked.value = true; profileStorageWarning.value = translate('Some stored connections are invalid. They will not be overwritten automatically; import a backup.') }
     return valid
-  } catch { profileStorageBlocked.value = true; profileStorageWarning.value = t('Stored connections could not be read. They will not be overwritten automatically; import a backup.'); return [] }
+  } catch { profileStorageBlocked.value = true; profileStorageWarning.value = translate('Stored connections could not be read. They will not be overwritten automatically; import a backup.'); return [] }
 }
 const profiles = ref<Profile[]>(loadSavedProfiles())
 const activeId = ref<number | null>(profiles.value[0]?.id ?? null)
 watch(profiles, value => {
   if (profileStorageBlocked.value) return
-  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(value)); profileStorageWarning.value = '' } catch { profileStorageWarning.value = t('Connections could not be saved locally. Storage may be full or unavailable.') }
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(value)); profileStorageWarning.value = '' } catch { profileStorageWarning.value = translate('Connections could not be saved locally. Storage may be full or unavailable.') }
 }, { deep: true })
 const showAdd = ref(false)
 const showEdit = ref(false)
@@ -269,7 +269,7 @@ const appOverlayOpen = computed(() => showSettings.value || showAbout.value || s
 function prepareEditDevice(device: {groupKey:string;name:string}) { editingDeviceController.value=device.groupKey; deviceEditName.value=device.name; showDeviceEdit.value=true }
 function saveDeviceName() { const n=deviceEditName.value.trim(); if(!n) return; profiles.value=profiles.value.map(p=>deviceKey(p)===editingDeviceController.value?{...p,deviceName:n}:p); showDeviceEdit.value=false }
 function prepareEditDashboard(profile: Profile) { backendProtocol.value = profile.backendProtocol || (() => { try { return new URL(profile.controller).protocol === 'https:' ? 'https' : 'http' } catch { return 'http' } })(); editTemplatePickerOpen.value = false; templatePickerOpen.value = false; pendingDeviceGroupId.value = deviceKey(profile); editingId.value=profile.id; name.value=profile.name; host.value=profile.host || (() => { try { return new URL(profile.controller).hostname } catch { return profile.controller } })(); port.value=profile.port || (() => { try { return new URL(profile.controller).port || '9090' } catch { return '9090' } })(); secret.value=profile.secret || ''; mihomoUrl.value=profile.mihomoUrl || ''; manualPanelUrl.value=profile.panelUrl; selectedTemplateId.value=profile.panelTemplateId || ''; showDeviceEdit.value=false; showEdit.value=true }
-function deleteDevice(groupKey:string) { if(!window.confirm(t('Delete this device and all its dashboards?'))) return; const removed=profiles.value.filter(p=>deviceKey(p)===groupKey); profiles.value=profiles.value.filter(p=>deviceKey(p)!==groupKey); if(removed.some(p=>p.id===activeId.value)){closePanel();activeId.value=profiles.value[0]?.id??null} expandedDevices.value=expandedDevices.value.filter(x=>x!==groupKey) }
+function deleteDevice(groupKey:string) { if(!window.confirm(translate('Delete this device and all its dashboards?'))) return; const removed=profiles.value.filter(p=>deviceKey(p)===groupKey); profiles.value=profiles.value.filter(p=>deviceKey(p)!==groupKey); if(removed.some(p=>p.id===activeId.value)){closePanel();activeId.value=profiles.value[0]?.id??null} expandedDevices.value=expandedDevices.value.filter(x=>x!==groupKey) }
 function openDashboard(profile: Profile) { activeId.value = profile.id; startPanelLoading(); panelOpen.value = true }
 function prepareAddDevice() { backendProtocol.value = 'http'; templatePickerOpen.value = false; editTemplatePickerOpen.value = false; pendingDeviceGroupId.value = "device-" + Date.now() + "-" + Math.random().toString(36).slice(2,8); name.value = ""; host.value = "127.0.0.1"; port.value = "9090"; selectedTemplateId.value = panelTemplates.value[0]?.id || ""; secret.value = ""; mihomoUrl.value = ""; manualPanelUrl.value = ""; showAdd.value = true }
 function prepareAddDashboard(device: { groupKey:string; name: string; dashboards: Profile[] }) { backendProtocol.value = device.dashboards[0]?.backendProtocol || (() => { try { return new URL(device.dashboards[0]?.controller || '').protocol === 'https:' ? 'https' : 'http' } catch { return 'http' } })(); templatePickerOpen.value = false; editTemplatePickerOpen.value = false; pendingDeviceGroupId.value = device.groupKey; name.value = device.name; host.value = device.dashboards[0]?.host || ""; port.value = device.dashboards[0]?.port || "9090"; secret.value = device.dashboards[0]?.secret || ""; mihomoUrl.value = device.dashboards[0]?.mihomoUrl || ""; selectedTemplateId.value = panelTemplates.value[0]?.id || ""; manualPanelUrl.value = ""; showAdd.value = true }
@@ -303,7 +303,7 @@ function addProfile() {
 }
 function exportSettings() {
   if (profileStorageBlocked.value || settingsStorageBlocked.value) {
-    importMessage.value = t('Backup export is disabled because stored data is damaged or incomplete. Import a valid backup first to avoid exporting partial data.')
+    importMessage.value = translate('Backup export is disabled because stored data is damaged or incomplete. Import a valid backup first to avoid exporting partial data.')
     return
   }
   const payload = { settings: { theme: theme.value, animations: animationsEnabled.value, hidePanelToolbar: hidePanelToolbar.value, interceptPanelBack: interceptPanelBack.value, panelTemplates: panelTemplates.value, language: language.value }, profiles: profiles.value.map(p => ({ ...p, secret: encodeSecret(p.secret || '') })), profileSecretsEncoded: true }
@@ -311,25 +311,25 @@ function exportSettings() {
   const backup = { app: 'mihomo-multipanel', version: 3, exportedAt: new Date().toISOString(), secret: encoded }
   const contents = JSON.stringify(backup, null, 2)
   if (new Blob([contents]).size > 10 * 1024 * 1024) {
-    importMessage.value = t('Backup is too large to restore in this app (10 MB limit). Remove some connections or templates and try again.')
+    importMessage.value = translate('Backup is too large to restore in this app (10 MB limit). Remove some connections or templates and try again.')
     return
   }
   const blob = new Blob([contents], { type: 'application/json' })
   const url = URL.createObjectURL(blob)
   const link = document.createElement('a'); link.href = url; link.download = 'mihomo-multipanel-backup-' + new Date().toISOString().slice(0, 10) + '.json'
   document.body.appendChild(link); link.click(); link.remove(); window.setTimeout(() => URL.revokeObjectURL(url), 1000)
-  importMessage.value = t('Backup exported.')
+  importMessage.value = translate('Backup exported.')
 }
 async function importSettings(event: Event) {
   const input = event.target as HTMLInputElement
   const file = input.files?.[0]
   if (!file) return
-  if (file.size > 10 * 1024 * 1024) { importMessage.value = t('Backup file is too large (10 MB limit).'); input.value = ''; return }
+  if (file.size > 10 * 1024 * 1024) { importMessage.value = translate('Backup file is too large (10 MB limit).'); input.value = ''; return }
   try {
     const parsed = parseBackup(JSON.parse(await file.text()), DEFAULT_TEMPLATES, defaultQuickTemplateIds)
     const restored = parsed.profiles
     const settings = parsed.settings
-    if (!window.confirm(t('Import {count} connection(s) and settings? This will replace current saved data.', { count: restored.length }))) return
+    if (!window.confirm(translate('Import {count} connection(s) and settings? This will replace current saved data.', { count: restored.length }))) return
     closePanel()
     profileStorageBlocked.value = false
     settingsStorageBlocked.value = false
@@ -345,8 +345,8 @@ async function importSettings(event: Event) {
     hidePanelToolbar.value = settings.hidePanelToolbar === true
     interceptPanelBack.value = settings.interceptPanelBack === true
     panelTemplates.value = migrateLegacyTemplates(settings.panelTemplates, DEFAULT_TEMPLATES)
-    importMessage.value = t('Backup imported successfully.')
-  } catch (error) { importMessage.value = error instanceof Error ? t(error.message) : t('Could not import backup.') }
+    importMessage.value = translate('Backup imported successfully.')
+  } catch (error) { importMessage.value = error instanceof Error ? translate(error.message) : translate('Could not import backup.') }
   finally { input.value = '' }
 }
 function closePanel() { clearPanelLoadingTimer(); panelOpen.value = false; panelLoading.value = false }
@@ -358,8 +358,8 @@ function reloadPanel() {
 }
 function saveTemplate() {
   const n = templateName.value.trim(), u = templateUrl.value.trim()
-  if (!n || !isValidTemplateUrl(u)) { importMessage.value = t('Template URL must be a valid HTTP or HTTPS URL.'); return }
-  if (panelTemplates.value.some(t => t.name.trim().toLowerCase() === n.toLowerCase() && t.id !== editingTemplateId.value)) { importMessage.value = t('A template with this name already exists.'); return }
+  if (!n || !isValidTemplateUrl(u)) { importMessage.value = translate('Template URL must be a valid HTTP or HTTPS URL.'); return }
+  if (panelTemplates.value.some(t => t.name.trim().toLowerCase() === n.toLowerCase() && t.id !== editingTemplateId.value)) { importMessage.value = translate('A template with this name already exists.'); return }
   if (editingTemplateId.value) {
     const i = panelTemplates.value.findIndex(t => t.id === editingTemplateId.value)
     if (i >= 0) panelTemplates.value[i] = { id: editingTemplateId.value, name: n, url: u }
@@ -373,13 +373,13 @@ function saveTemplate() {
 }
 function editTemplate(t: PanelTemplate) { editingTemplateId.value = t.id; templateName.value = t.name; templateUrl.value = t.url }
 function resetTemplatesToDefaults() {
-  if (!window.confirm(t('Replace all current dashboard templates with the defaults? Custom templates will be removed.'))) return
+  if (!window.confirm(translate('Replace all current dashboard templates with the defaults? Custom templates will be removed.'))) return
   panelTemplates.value = [...DEFAULT_TEMPLATES]
   selectedTemplateId.value = DEFAULT_TEMPLATES[0]?.id || ''
   editingTemplateId.value = ''
   templateName.value = ''
   templateUrl.value = ''
-  importMessage.value = t('Default templates restored.')
+  importMessage.value = translate('Default templates restored.')
 }
 function deleteTemplate(id: string) { panelTemplates.value = panelTemplates.value.filter(t => t.id !== id); if (selectedTemplateId.value === id) selectedTemplateId.value = panelTemplates.value[0]?.id || '' }
 function removeProfile(id: number) {
@@ -436,141 +436,141 @@ onUnmounted(() => {
   <main class="shell">
     <section v-if="panelOpen && current" class="panel-viewer" :class="{ toolbarHidden: hidePanelToolbar }">
       <header v-if="!hidePanelToolbar" class="panel-toolbar">
-        <button class="panel-toolbar-button" :aria-label="t('Back to connections')" @click="closePanel">‹</button>
+        <button class="panel-toolbar-button" :aria-label="translate('Back to connections')" @click="closePanel">‹</button>
         <div class="panel-toolbar-title"><strong>{{ current.name }}</strong><span>{{ safeDisplayUrl(current.panelUrl) }}</span></div>
-        <button class="panel-toolbar-button" :aria-label="t('Reload panel')" @click="reloadPanel">↻</button>
+        <button class="panel-toolbar-button" :aria-label="translate('Reload panel')" @click="reloadPanel">↻</button>
       </header>
-      <div v-if="panelLoading" class="panel-loading" :class="{ toolbarHidden: hidePanelToolbar }" role="status" aria-live="polite">{{ t('Loading dashboard…') }}</div>
+      <div v-if="panelLoading" class="panel-loading" :class="{ toolbarHidden: hidePanelToolbar }" role="status" aria-live="polite">{{ translate('Loading dashboard…') }}</div>
       <iframe :key="current.id" class="panel-frame" :src="current.panelUrl" :title="current.name + ' dashboard'" allow="clipboard-write; fullscreen; local-network; loopback-network; local-network-access" allowfullscreen @load="finishPanelLoading" @error="finishPanelLoading"></iframe>
     </section>
     <template v-else>
     <section id="overview" class="hero">
-      <div class="hero-top"><h1><em>{{ greeting }}</em></h1><button class="settings-button" :aria-label="t('Settings')" :title="t('Settings')" @click="showSettings = true">⚙</button></div>
+      <div class="hero-top"><h1><em>{{ greeting }}</em></h1><button class="settings-button" :aria-label="translate('Settings')" :title="translate('Settings')" @click="showSettings = true">⚙</button></div>
     </section>
     <section id="connections" class="connection card device-hub">
-      <div class="section-heading"><div><span class="eyebrow">{{ t('DEVICES') }}</span><h2>{{ t('Your devices') }}</h2></div><button v-if="devices.length" class="section-add-button" type="button" :aria-label="t('Add device')" :title="t('Add device')" @click="prepareAddDevice"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div>
-      <div v-if="showDeviceSearch" class="device-search"><span class="device-search-icon">⌕</span><input v-model="deviceSearch" type="search" :aria-label="t('Search devices and dashboards')" :placeholder="t('Search devices or dashboards')"/><button v-if="deviceSearch" type="button" :aria-label="t('Clear search')" @click="deviceSearch = ''">×</button></div>
-      <div v-if="devices.length && deviceSearch && !filteredDevices.length" class="search-empty"><strong>{{ t('No matches') }}</strong><span>{{ t('Try another device or dashboard name.') }}</span></div>
+      <div class="section-heading"><div><span class="eyebrow">{{ translate('DEVICES') }}</span><h2>{{ translate('Your devices') }}</h2></div><button v-if="devices.length" class="section-add-button" type="button" :aria-label="translate('Add device')" :title="translate('Add device')" @click="prepareAddDevice"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div>
+      <div v-if="showDeviceSearch" class="device-search"><span class="device-search-icon">⌕</span><input v-model="deviceSearch" type="search" :aria-label="translate('Search devices and dashboards')" :placeholder="translate('Search devices or dashboards')"/><button v-if="deviceSearch" type="button" :aria-label="translate('Clear search')" @click="deviceSearch = ''">×</button></div>
+      <div v-if="devices.length && deviceSearch && !filteredDevices.length" class="search-empty"><strong>{{ translate('No matches') }}</strong><span>{{ translate('Try another device or dashboard name.') }}</span></div>
       <div v-if="devices.length" class="device-list">
         <article v-for="device in filteredDevices" :key="device.groupKey" class="device-card">
-          <div class="device-heading-row"><div class="device-heading" role="button" tabindex="0" :aria-expanded="expandedDevices.includes(device.groupKey)" :aria-label="(expandedDevices.includes(device.groupKey) ? t('Collapse ') : t('Expand ')) + device.name + t(' dashboards')" @click="toggleDevice(device.groupKey)" @keydown.enter.prevent="toggleDevice(device.groupKey)" @keydown.space.prevent="toggleDevice(device.groupKey)"><div class="device-copy"><strong>{{ device.name }}</strong><span>{{ safeDisplayUrl(device.controller) }}</span><small>{{ formatDashboardCount(device.dashboards.length) }}</small></div></div><div class="device-actions"><button type="button" :aria-label="t('Add dashboard')" :title="t('Add dashboard')" @click.stop="prepareAddDashboard(device)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><button type="button" :aria-label="t('Rename device')" :title="t('Rename device')" @click.stop="prepareEditDevice(device)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/></svg></button><button type="button" :aria-label="t('Delete device')" :title="t('Delete device')" @click.stop="deleteDevice(device.groupKey)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2m-11 0 1 14h12l1-14M10 10v6m4-6v6"/></svg></button></div></div>
+          <div class="device-heading-row"><div class="device-heading" role="button" tabindex="0" :aria-expanded="expandedDevices.includes(device.groupKey)" :aria-label="(expandedDevices.includes(device.groupKey) ? translate('Collapse ') : translate('Expand ')) + device.name + translate(' dashboards')" @click="toggleDevice(device.groupKey)" @keydown.enter.prevent="toggleDevice(device.groupKey)" @keydown.space.prevent="toggleDevice(device.groupKey)"><div class="device-copy"><strong>{{ device.name }}</strong><span>{{ safeDisplayUrl(device.controller) }}</span><small>{{ formatDashboardCount(device.dashboards.length) }}</small></div></div><div class="device-actions"><button type="button" :aria-label="translate('Add dashboard')" :title="translate('Add dashboard')" @click.stop="prepareAddDashboard(device)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><button type="button" :aria-label="translate('Rename device')" :title="translate('Rename device')" @click.stop="prepareEditDevice(device)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/></svg></button><button type="button" :aria-label="translate('Delete device')" :title="translate('Delete device')" @click.stop="deleteDevice(device.groupKey)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2m-11 0 1 14h12l1-14M10 10v6m4-6v6"/></svg></button></div></div>
           <Transition name="device-expand">
           <div v-if="expandedDevices.includes(device.groupKey)" class="device-dashboards">
             <div class="dashboard-grid" :class="'dashboard-count-' + device.dashboards.length">
-              <button v-for="dashboard in device.dashboards" :key="dashboard.id" class="dashboard-tile" type="button" :aria-label="t('Open {name} dashboard; long press to edit', { name: dashboard.name })" @pointerdown="startDashboardLongPress(dashboard, $event)" @pointerup="cancelDashboardLongPress" @pointercancel="cancelDashboardLongPress" @pointerleave="cancelDashboardLongPress" @click="openDashboardFromTile(dashboard)"><span class="tile-open-indicator"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></span><strong>{{ dashboard.name }}</strong><span class="tile-url">{{ safeDisplayUrl(dashboard.panelUrl) }}</span></button>
+              <button v-for="dashboard in device.dashboards" :key="dashboard.id" class="dashboard-tile" type="button" :aria-label="translate('Open {name} dashboard; long press to edit', { name: dashboard.name })" @pointerdown="startDashboardLongPress(dashboard, $event)" @pointerup="cancelDashboardLongPress" @pointercancel="cancelDashboardLongPress" @pointerleave="cancelDashboardLongPress" @click="openDashboardFromTile(dashboard)"><span class="tile-open-indicator"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></span><strong>{{ dashboard.name }}</strong><span class="tile-url">{{ safeDisplayUrl(dashboard.panelUrl) }}</span></button>
             </div>
             
           </div>
           </Transition>
         </article>
       </div>
-      <div v-else class="empty-state"><div class="empty-state-icon"><span>◇</span><span>⌁</span><span>▦</span></div><h3>{{ t('Nothing connected yet') }}</h3><p>{{ t('Add your first Mihomo device to keep its dashboards together in one place.') }}</p><button class="add-button empty-add-button" @click="prepareAddDevice"><span class="plus">＋</span> {{ t('Add your first device') }}</button></div>
+      <div v-else class="empty-state"><div class="empty-state-icon"><span>◇</span><span>⌁</span><span>▦</span></div><h3>{{ translate('Nothing connected yet') }}</h3><p>{{ translate('Add your first Mihomo device to keep its dashboards together in one place.') }}</p><button class="add-button empty-add-button" @click="prepareAddDevice"><span class="plus">＋</span> {{ translate('Add your first device') }}</button></div>
       
-    </section>    <footer>{{ t('EARLY PROTOTYPE') }}</footer>
+    </section>    <footer>{{ translate('EARLY PROTOTYPE') }}</footer>
     </template>
 
     <Transition name="settings-exit">
     <div v-if="showSettings" class="modal-backdrop" @click.self="showSettings = false">
       <section class="modal card settings-modal">
-        <div class="section-heading"><div><span class="eyebrow">{{ t('PREFERENCES & BACKUP') }}</span><h2>{{ t('Settings') }}</h2></div><button class="close" :aria-label="t('Close settings')" @click="showSettings = false">×</button></div>
-        <label for="theme-choice">{{ t('Appearance') }}</label>
+        <div class="section-heading"><div><span class="eyebrow">{{ translate('PREFERENCES & BACKUP') }}</span><h2>{{ translate('Settings') }}</h2></div><button class="close" :aria-label="translate('Close settings')" @click="showSettings = false">×</button></div>
+        <label for="theme-choice">{{ translate('Appearance') }}</label>
         <div class="theme-picker">
           <button id="theme-choice" class="theme-picker-trigger" type="button" :aria-expanded="themeMenuOpen" aria-haspopup="listbox" @click="themeMenuOpen = !themeMenuOpen">
             <span>{{ themeLabels[theme] }}</span><span class="theme-picker-chevron" :class="{ open: themeMenuOpen }">⌄</span>
           </button>
-          <div v-if="themeMenuOpen" class="theme-picker-menu" role="listbox" :aria-label="t('Appearance')">
+          <div v-if="themeMenuOpen" class="theme-picker-menu" role="listbox" :aria-label="translate('Appearance')">
             <button v-for="option in (['system', 'light', 'dark'] as Theme[])" :key="option" class="theme-picker-option" type="button" role="option" :aria-selected="theme === option" @click="theme = option; themeMenuOpen = false">
               <span>{{ themeLabels[option] }}</span><span v-if="theme === option" class="theme-picker-check">✓</span>
             </button>
           </div>
         </div>
-        <label for="language-choice">{{ t('Language') }}</label>
+        <label for="language-choice">{{ translate('Language') }}</label>
         <div class="theme-picker">
           <button id="language-choice" class="theme-picker-trigger" type="button" :aria-expanded="languageMenuOpen" aria-haspopup="listbox" @click="languageMenuOpen = !languageMenuOpen">
-            <span>{{ language === 'ru' ? t('Russian') : t('English') }}</span><span class="theme-picker-chevron" :class="{ open: languageMenuOpen }">⌄</span>
+            <span>{{ language === 'ru' ? translate('Russian') : translate('English') }}</span><span class="theme-picker-chevron" :class="{ open: languageMenuOpen }">⌄</span>
           </button>
-          <div v-if="languageMenuOpen" class="theme-picker-menu" role="listbox" :aria-label="t('Language')">
+          <div v-if="languageMenuOpen" class="theme-picker-menu" role="listbox" :aria-label="translate('Language')">
             <button v-for="option in ([{ value: 'en', label: 'English' }, { value: 'ru', label: 'Russian' }] as const)" :key="option.value" class="theme-picker-option" type="button" role="option" :aria-selected="language === option.value" @click="language = option.value; languageMenuOpen = false">
-              <span>{{ t(option.label) }}</span><span v-if="language === option.value" class="theme-picker-check">✓</span>
+              <span>{{ translate(option.label) }}</span><span v-if="language === option.value" class="theme-picker-check">✓</span>
             </button>
           </div>
         </div>
         <div class="settings-divider"></div>
         <div class="animation-setting">
-          <div class="animation-setting-copy"><strong>{{ t('Interface animations') }}</strong><span>{{ t('Subtle transitions and button feedback') }}</span></div>
+          <div class="animation-setting-copy"><strong>{{ translate('Interface animations') }}</strong><span>{{ translate('Subtle transitions and button feedback') }}</span></div>
           <button class="switch" type="button" role="switch" :aria-checked="animationsEnabled" :class="{ enabled: animationsEnabled }" @click="animationsEnabled = !animationsEnabled"><span></span></button>
         </div>
         <div class="settings-divider"></div>
         <div class="animation-setting">
-          <div class="animation-setting-copy"><strong>{{ t('Hide dashboard toolbar') }}</strong><span>{{ t('Hide the in-app back and reload buttons while viewing a panel') }}</span></div>
+          <div class="animation-setting-copy"><strong>{{ translate('Hide dashboard toolbar') }}</strong><span>{{ translate('Hide the in-app back and reload buttons while viewing a panel') }}</span></div>
           <button class="switch" type="button" role="switch" :aria-checked="hidePanelToolbar" :class="{ enabled: hidePanelToolbar }" @click="hidePanelToolbar = !hidePanelToolbar"><span></span></button>
         </div>
         <div class="settings-divider"></div>
-        <div class="animation-setting"><div class="animation-setting-copy"><strong>{{ t('Override dashboard Back gesture') }}</strong><span>{{ t('Make Android Back close the dashboard instead of navigating inside it') }}</span></div><button class="switch" type="button" role="switch" :aria-checked="interceptPanelBack" :class="{ enabled: interceptPanelBack }" @click="interceptPanelBack = !interceptPanelBack"><span></span></button></div>
+        <div class="animation-setting"><div class="animation-setting-copy"><strong>{{ translate('Override dashboard Back gesture') }}</strong><span>{{ translate('Make Android Back close the dashboard instead of navigating inside it') }}</span></div><button class="switch" type="button" role="switch" :aria-checked="interceptPanelBack" :class="{ enabled: interceptPanelBack }" @click="interceptPanelBack = !interceptPanelBack"><span></span></button></div>
         <div class="settings-divider"></div>
-        <button class="settings-subsection" type="button" @click="showTemplateSettings = true"><div class="settings-subsection-copy"><strong>{{ t('Dashboard templates') }}</strong><span>{{ t('Manage, edit and add dashboard URL templates') }}</span></div><span class="settings-subsection-arrow">›</span></button>
+        <button class="settings-subsection" type="button" @click="showTemplateSettings = true"><div class="settings-subsection-copy"><strong>{{ translate('Dashboard templates') }}</strong><span>{{ translate('Manage, edit and add dashboard URL templates') }}</span></div><span class="settings-subsection-arrow">›</span></button>
         <div class="settings-divider"></div>
-        <div class="backup-title">{{ t('Backup & restore') }}</div>
-        <p v-if="profileStorageWarning || settingsStorageWarning" class="import-message" role="alert">{{ [profileStorageWarning, settingsStorageWarning].filter(Boolean).join(' ') }} {{ t('Export a backup to avoid losing changes.') }}</p>
-        <p class="hint">{{ t('Export or restore all saved controller connections, panel URLs and appearance settings in one JSON file.') }}</p>
-        <button class="backup-button" @click="exportSettings">{{ t('Export settings') }}</button>
-        <button class="backup-button secondary-backup" @click="importInput?.click()">{{ t('Import settings') }}</button>
+        <div class="backup-title">{{ translate('Backup & restore') }}</div>
+        <p v-if="profileStorageWarning || settingsStorageWarning" class="import-message" role="alert">{{ [profileStorageWarning, settingsStorageWarning].filter(Boolean).join(' ') }} {{ translate('Export a backup to avoid losing changes.') }}</p>
+        <p class="hint">{{ translate('Export or restore all saved controller connections, panel URLs and appearance settings in one JSON file.') }}</p>
+        <button class="backup-button" @click="exportSettings">{{ translate('Export settings') }}</button>
+        <button class="backup-button secondary-backup" @click="importInput?.click()">{{ translate('Import settings') }}</button>
         <input ref="importInput" class="file-input" type="file" accept=".json,application/json" @change="importSettings" />
         <p v-if="importMessage" class="import-message" role="status">{{ importMessage }}</p>
-        <p class="hint security-note">{{ t('The backup contains your saved addresses. Keep the file private if it includes internal network details.') }}</p>
+        <p class="hint security-note">{{ translate('The backup contains your saved addresses. Keep the file private if it includes internal network details.') }}</p>
         <div class="settings-divider"></div>
-        <button class="about-button" @click="showAbout = true">{{ t('About') }}</button>
+        <button class="about-button" @click="showAbout = true">{{ translate('About') }}</button>
       </section>
     </div>
     </Transition>
 
     <div v-if="showTemplateSettings" class="modal-backdrop" @click.self="showTemplateSettings = false">
       <section class="modal card settings-modal template-settings-modal">
-        <div class="section-heading"><div><span class="eyebrow">{{ t('DASHBOARD') }}</span><h2>{{ t('Dashboard templates') }}</h2></div><button class="close" :aria-label="t('Close template settings')" @click="showTemplateSettings = false">×</button></div>
-        <p class="hint">{{ t('A template connects a dashboard URL to your controller. Use placeholders') }} <code>%host</code>, <code>%port</code> {{ t('and') }} <code>%secret</code> {{ t('for connection details. Use') }} <code>%http</code> {{ t('to add the HTTP backend flag when a dashboard supports it.') }}</p>
-        <button class="secondary template-reset-button" type="button" @click="resetTemplatesToDefaults">{{ t('Restore built-in templates') }}</button>
+        <div class="section-heading"><div><span class="eyebrow">{{ translate('DASHBOARD') }}</span><h2>{{ translate('Dashboard templates') }}</h2></div><button class="close" :aria-label="translate('Close template settings')" @click="showTemplateSettings = false">×</button></div>
+        <p class="hint">{{ translate('A template connects a dashboard URL to your controller. Use placeholders') }} <code>%host</code>, <code>%port</code> {{ translate('and') }} <code>%secret</code> {{ translate('for connection details. Use') }} <code>%http</code> {{ translate('to add the HTTP backend flag when a dashboard supports it.') }}</p>
+        <button class="secondary template-reset-button" type="button" @click="resetTemplatesToDefaults">{{ translate('Restore built-in templates') }}</button>
         <div v-if="panelTemplates.length" class="template-management-list">
-          <div v-for="t in panelTemplates" :key="t.id" class="template-management-card"><div class="template-management-copy"><strong>{{ t.name }}</strong><code>{{ t.url }}</code></div><div class="template-management-actions"><button type="button" @click="editTemplate(t)">{{ t('Edit') }}</button><button type="button" class="template-remove" @click="deleteTemplate(t.id)">{{ t('Remove') }}</button></div></div>
-        </div><div v-else class="quick-shortcut-empty">{{ t('No templates yet. Create one below.') }}</div>
-        <div class="template-form-heading"><strong>{{ editingTemplateId ? t('Edit template') : t('Create a template') }}</strong><button v-if="editingTemplateId" type="button" class="template-cancel-edit" @click="editingTemplateId='';templateName='';templateUrl=''">{{ t('Cancel edit') }}</button></div>
-        <label for="template-name">{{ t('Template name') }}</label><input id="template-name" v-model="templateName" :placeholder="t('e.g. My dashboard')"/>
-        <label for="template-url">{{ t('Dashboard URL template') }}</label><textarea id="template-url" v-model="templateUrl" rows="3" placeholder="https://example.com/?hostname=%host&port=%port&secret=%secret"></textarea>
-        <p class="hint template-placeholder-help">{{ t('Use placeholders in the URL to insert controller details automatically. They can be anywhere in the URL.') }}</p>
-        <div class="modal-actions"><button class="secondary" @click="editingTemplateId='';templateName='';templateUrl=''">{{ editingTemplateId ? t('Cancel') : t('Clear form') }}</button><button @click="saveTemplate" :disabled="!templateName.trim() || !templateUrl.trim()">{{ editingTemplateId ? t('Save changes') : t('Create template') }}</button></div>
+          <div v-for="t in panelTemplates" :key="t.id" class="template-management-card"><div class="template-management-copy"><strong>{{ t.name }}</strong><code>{{ t.url }}</code></div><div class="template-management-actions"><button type="button" @click="editTemplate(t)">{{ translate('Edit') }}</button><button type="button" class="template-remove" @click="deleteTemplate(t.id)">{{ translate('Remove') }}</button></div></div>
+        </div><div v-else class="quick-shortcut-empty">{{ translate('No templates yet. Create one below.') }}</div>
+        <div class="template-form-heading"><strong>{{ editingTemplateId ? translate('Edit template') : translate('Create a template') }}</strong><button v-if="editingTemplateId" type="button" class="template-cancel-edit" @click="editingTemplateId='';templateName='';templateUrl=''">{{ translate('Cancel edit') }}</button></div>
+        <label for="template-name">{{ translate('Template name') }}</label><input id="template-name" v-model="templateName" :placeholder="translate('e.g. My dashboard')"/>
+        <label for="template-url">{{ translate('Dashboard URL template') }}</label><textarea id="template-url" v-model="templateUrl" rows="3" placeholder="https://example.com/?hostname=%host&port=%port&secret=%secret"></textarea>
+        <p class="hint template-placeholder-help">{{ translate('Use placeholders in the URL to insert controller details automatically. They can be anywhere in the URL.') }}</p>
+        <div class="modal-actions"><button class="secondary" @click="editingTemplateId='';templateName='';templateUrl=''">{{ editingTemplateId ? translate('Cancel') : translate('Clear form') }}</button><button @click="saveTemplate" :disabled="!templateName.trim() || !templateUrl.trim()">{{ editingTemplateId ? translate('Save changes') : translate('Create template') }}</button></div>
       </section>
     </div>
 
     <div v-if="showAbout" class="modal-backdrop about-backdrop" @click.self="showAbout = false">
       <section class="modal card about-modal">
-        <div class="section-heading"><div><span class="eyebrow">{{ t('APPLICATION') }}</span><h2>{{ t('About') }}</h2></div><button class="close" :aria-label="t('Close about')" @click="showAbout = false">×</button></div>
-        <div class="about-brand"><div class="about-logo" :aria-label="t('Mihomo MultiPanel app icon')"><svg viewBox="0 0 512 512" role="img" aria-hidden="true"><g transform="translate(92 92) scale(.64)"><path fill="currentColor" d="M256 64 432 160 432 352 256 448 80 352 80 160Z"/><g fill="none" stroke="#fff" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"><path d="M256 64 432 160 432 352 256 448 80 352 80 160Z"/></g></g></svg></div><div><strong>Mihomo MultiPanel</strong><span>{{ t('Version 0.1.0') }}</span></div></div>
-        <p class="hint about-description">{{ t('A simple hub for managing Mihomo controllers and web dashboards.') }}</p>
-        <a class="about-link" href="https://github.com/kwerty2897/mihomo-multipanel" target="_blank" rel="noreferrer">{{ t('GitHub project') }} <span>↗</span></a>
-        <p class="about-footer">{{ t('Made for the Mihomo community.') }}</p>
+        <div class="section-heading"><div><span class="eyebrow">{{ translate('APPLICATION') }}</span><h2>{{ translate('About') }}</h2></div><button class="close" :aria-label="translate('Close about')" @click="showAbout = false">×</button></div>
+        <div class="about-brand"><div class="about-logo" :aria-label="translate('Mihomo MultiPanel app icon')"><svg viewBox="0 0 512 512" role="img" aria-hidden="true"><g transform="translate(92 92) scale(.64)"><path fill="currentColor" d="M256 64 432 160 432 352 256 448 80 352 80 160Z"/><g fill="none" stroke="#fff" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"><path d="M256 64 432 160 432 352 256 448 80 352 80 160Z"/></g></g></svg></div><div><strong>Mihomo MultiPanel</strong><span>{{ translate('Version 0.1.0') }}</span></div></div>
+        <p class="hint about-description">{{ translate('A simple hub for managing Mihomo controllers and web dashboards.') }}</p>
+        <a class="about-link" href="https://github.com/kwerty2897/mihomo-multipanel" target="_blank" rel="noreferrer">{{ translate('GitHub project') }} <span>↗</span></a>
+        <p class="about-footer">{{ translate('Made for the Mihomo community.') }}</p>
       </section>
     </div>
 
 
-    <div v-if="showDeviceEdit" class="modal-backdrop" @click.self="showDeviceEdit=false"><section class="modal card device-management-modal"><div class="section-heading"><div><span class="eyebrow">{{ t('DEVICE') }}</span><h2>{{ t('Edit device') }}</h2></div><button class="close" @click="showDeviceEdit=false">×</button></div><label for="device-name-edit">{{ t('Device name') }}</label><input id="device-name-edit" v-model="deviceEditName" :placeholder="t('Home, VPS, Router…')"/><label>{{ t('Connections') }}</label><div class="device-connection-edit-list"><div v-for="profile in profiles.filter(p => deviceKey(p) === editingDeviceController)" :key="profile.id" class="device-connection-edit-row"><div><strong>{{ profile.name }}</strong><span>{{ safeDisplayUrl(profile.panelUrl) }}</span></div><button type="button" @click="prepareEditDashboard(profile)">{{ t('Edit connection') }}</button></div></div><div class="modal-actions"><button class="secondary" @click="showDeviceEdit=false">{{ t('Cancel') }}</button><button class="device-name-save" @click="saveDeviceName" :disabled="!deviceEditName.trim()">{{ t('Save name') }}</button></div></section></div>
+    <div v-if="showDeviceEdit" class="modal-backdrop" @click.self="showDeviceEdit=false"><section class="modal card device-management-modal"><div class="section-heading"><div><span class="eyebrow">{{ translate('DEVICE') }}</span><h2>{{ translate('Edit device') }}</h2></div><button class="close" @click="showDeviceEdit=false">×</button></div><label for="device-name-edit">{{ translate('Device name') }}</label><input id="device-name-edit" v-model="deviceEditName" :placeholder="translate('Home, VPS, Router…')"/><label>{{ translate('Connections') }}</label><div class="device-connection-edit-list"><div v-for="profile in profiles.filter(p => deviceKey(p) === editingDeviceController)" :key="profile.id" class="device-connection-edit-row"><div><strong>{{ profile.name }}</strong><span>{{ safeDisplayUrl(profile.panelUrl) }}</span></div><button type="button" @click="prepareEditDashboard(profile)">{{ translate('Edit connection') }}</button></div></div><div class="modal-actions"><button class="secondary" @click="showDeviceEdit=false">{{ translate('Cancel') }}</button><button class="device-name-save" @click="saveDeviceName" :disabled="!deviceEditName.trim()">{{ translate('Save name') }}</button></div></section></div>
     <div v-if="showEdit" class="modal-backdrop" @click.self="showEdit = false">
       <section class="modal card">
-        <div class="section-heading"><div><span class="eyebrow">{{ t('CONNECTION') }}</span><h2>{{ t('Edit controller') }}</h2></div><button class="close" @click="showEdit = false">×</button></div>
-        <label for="edit-profile-name">{{ t('Name (optional)') }}</label><input id="edit-profile-name" v-model="name" :placeholder="t('Home, VPS, Router…')"/>
+        <div class="section-heading"><div><span class="eyebrow">{{ translate('CONNECTION') }}</span><h2>{{ translate('Edit controller') }}</h2></div><button class="close" @click="showEdit = false">×</button></div>
+        <label for="edit-profile-name">{{ translate('Name (optional)') }}</label><input id="edit-profile-name" v-model="name" :placeholder="translate('Home, VPS, Router…')"/>
 
-        <template v-if="selectedTemplate"><label for="edit-host">{{ t('Host / IP') }}</label><input id="edit-host" v-model="host" placeholder="192.168.1.1" autocapitalize="none" spellcheck="false" @focus="scrollInputIntoView"/><label for="edit-port">{{ t('Port') }}</label><input id="edit-port" v-model="port" inputmode="numeric" placeholder="9090" @focus="scrollInputIntoView"/><label>{{ t('Backend protocol') }}</label><div class="backend-protocol-control" role="group" :aria-label="t('Backend protocol')"><button type="button" :class="{ selected: backendProtocol === 'http' }" :aria-pressed="backendProtocol === 'http'" @click="backendProtocol = 'http'">HTTP</button><button type="button" :class="{ selected: backendProtocol === 'https' }" :aria-pressed="backendProtocol === 'https'" @click="backendProtocol = 'https'">HTTPS</button></div><p class="hint">{{ t('HTTP is the default for Mihomo. Choose HTTPS only when the controller has TLS enabled.') }}</p><label for="edit-secret">{{ t('Secret (optional)') }}</label><div class="secret-input-wrap"><input id="edit-secret" v-model="secret" :type="revealSecret ? 'text' : 'password'" autocapitalize="none" spellcheck="false" autocomplete="new-password" @focus="scrollInputIntoView"/><button type="button" class="secret-toggle" @click="revealSecret = !revealSecret">{{ revealSecret ? t('Hide') : t('Show') }}</button></div><label for="edit-mihomo-url">{{ t('Mihomo URL (optional)') }}</label><input id="edit-mihomo-url" v-model="mihomoUrl" placeholder="http://192.168.1.1:9090" autocapitalize="none" spellcheck="false" @focus="scrollInputIntoView"/><p class="hint">{{ t('Use this if Mihomo is managed through another dashboard or its API is exposed at a different address.') }}</p></template><template v-else><label for="edit-manual-panel-url">{{ t('Dashboard URL') }}</label><input id="edit-manual-panel-url" v-model="manualPanelUrl" placeholder="https://dashboard.example" autocapitalize="none" spellcheck="false" @focus="scrollInputIntoView"/><p class="hint">{{ t('Configure the connection manually inside the dashboard.') }}</p></template>
-        <label>{{ t('Dashboard template') }}</label><div class="template-picker"><button type="button" class="template-picker-trigger" aria-haspopup="dialog" :aria-expanded="editTemplatePickerOpen" @click="editTemplatePickerOpen = !editTemplatePickerOpen"><span>{{ panelTemplates.find(t => t.id === selectedTemplateId)?.name || t('Not selected') }}</span><span class="picker-chevron">⌄</span></button><div v-if="editTemplatePickerOpen" class="template-picker-backdrop" @click.self="editTemplatePickerOpen = false"><section class="template-picker-dialog" role="dialog" aria-modal="true" :aria-label="t('Choose a dashboard template')"><div class="template-picker-menu-heading">{{ t('Choose a dashboard template') }}</div><button type="button" class="template-picker-option template-picker-option-rich" @click="selectedTemplateId = ''; editTemplatePickerOpen = false"><span class="template-option-icon">○</span><span class="template-option-copy"><strong>{{ t('Not selected') }}</strong><small>{{ t('Configure dashboard URL manually') }}</small></span></button><button v-for="t in panelTemplates" :key="t.id" type="button" class="template-picker-option template-picker-option-rich" @click="selectedTemplateId = t.id; editTemplatePickerOpen = false"><span class="template-option-icon">▤</span><span class="template-option-copy"><strong>{{ t.name }}</strong><small>{{ t('Use this dashboard preset') }}</small></span><span class="template-option-check">{{ selectedTemplateId === t.id ? '✓' : '' }}</span></button></section></div></div>
-        <div class="modal-actions"><button class="secondary" @click="showEdit = false">{{ t('Cancel') }}</button><button @click="saveEdit" :disabled="editSaveDisabled">{{ t('Save') }}</button><button class="secondary" @click="removeProfile(editingId!); showEdit = false">{{ t('Delete') }}</button></div>
+        <template v-if="selectedTemplate"><label for="edit-host">{{ translate('Host / IP') }}</label><input id="edit-host" v-model="host" placeholder="192.168.1.1" autocapitalize="none" spellcheck="false" @focus="scrollInputIntoView"/><label for="edit-port">{{ translate('Port') }}</label><input id="edit-port" v-model="port" inputmode="numeric" placeholder="9090" @focus="scrollInputIntoView"/><label>{{ translate('Backend protocol') }}</label><div class="backend-protocol-control" role="group" :aria-label="translate('Backend protocol')"><button type="button" :class="{ selected: backendProtocol === 'http' }" :aria-pressed="backendProtocol === 'http'" @click="backendProtocol = 'http'">HTTP</button><button type="button" :class="{ selected: backendProtocol === 'https' }" :aria-pressed="backendProtocol === 'https'" @click="backendProtocol = 'https'">HTTPS</button></div><p class="hint">{{ translate('HTTP is the default for Mihomo. Choose HTTPS only when the controller has TLS enabled.') }}</p><label for="edit-secret">{{ translate('Secret (optional)') }}</label><div class="secret-input-wrap"><input id="edit-secret" v-model="secret" :type="revealSecret ? 'text' : 'password'" autocapitalize="none" spellcheck="false" autocomplete="new-password" @focus="scrollInputIntoView"/><button type="button" class="secret-toggle" @click="revealSecret = !revealSecret">{{ revealSecret ? translate('Hide') : translate('Show') }}</button></div><label for="edit-mihomo-url">{{ translate('Mihomo URL (optional)') }}</label><input id="edit-mihomo-url" v-model="mihomoUrl" placeholder="http://192.168.1.1:9090" autocapitalize="none" spellcheck="false" @focus="scrollInputIntoView"/><p class="hint">{{ translate('Use this if Mihomo is managed through another dashboard or its API is exposed at a different address.') }}</p></template><template v-else><label for="edit-manual-panel-url">{{ translate('Dashboard URL') }}</label><input id="edit-manual-panel-url" v-model="manualPanelUrl" placeholder="https://dashboard.example" autocapitalize="none" spellcheck="false" @focus="scrollInputIntoView"/><p class="hint">{{ translate('Configure the connection manually inside the dashboard.') }}</p></template>
+        <label>{{ translate('Dashboard template') }}</label><div class="template-picker"><button type="button" class="template-picker-trigger" aria-haspopup="dialog" :aria-expanded="editTemplatePickerOpen" @click="editTemplatePickerOpen = !editTemplatePickerOpen"><span>{{ panelTemplates.find(t => t.id === selectedTemplateId)?.name || translate('Not selected') }}</span><span class="picker-chevron">⌄</span></button><div v-if="editTemplatePickerOpen" class="template-picker-backdrop" @click.self="editTemplatePickerOpen = false"><section class="template-picker-dialog" role="dialog" aria-modal="true" :aria-label="translate('Choose a dashboard template')"><div class="template-picker-menu-heading">{{ translate('Choose a dashboard template') }}</div><button type="button" class="template-picker-option template-picker-option-rich" @click="selectedTemplateId = ''; editTemplatePickerOpen = false"><span class="template-option-icon">○</span><span class="template-option-copy"><strong>{{ translate('Not selected') }}</strong><small>{{ translate('Configure dashboard URL manually') }}</small></span></button><button v-for="t in panelTemplates" :key="t.id" type="button" class="template-picker-option template-picker-option-rich" @click="selectedTemplateId = t.id; editTemplatePickerOpen = false"><span class="template-option-icon">▤</span><span class="template-option-copy"><strong>{{ t.name }}</strong><small>{{ translate('Use this dashboard preset') }}</small></span><span class="template-option-check">{{ selectedTemplateId === t.id ? '✓' : '' }}</span></button></section></div></div>
+        <div class="modal-actions"><button class="secondary" @click="showEdit = false">{{ translate('Cancel') }}</button><button @click="saveEdit" :disabled="editSaveDisabled">{{ translate('Save') }}</button><button class="secondary" @click="removeProfile(editingId!); showEdit = false">{{ translate('Delete') }}</button></div>
       </section>
     </div>
 
     <div v-if="showAdd" class="modal-backdrop" @click.self="showAdd = false">
       <section class="modal card">
-        <div class="section-heading"><div><span class="eyebrow">{{ t('NEW CONNECTION') }}</span><h2>{{ t('Add controller') }}</h2></div><button class="close" @click="showAdd = false">×</button></div>
-        <label for="profile-name">{{ t('Name (optional)') }}</label><input id="profile-name" v-model="name" :placeholder="t('Home, VPS, Router…')"/>
-        <label>{{ t('Dashboard template') }}</label><div class="template-picker"><button type="button" class="template-picker-trigger" aria-haspopup="dialog" :aria-expanded="templatePickerOpen" @click="templatePickerOpen = !templatePickerOpen"><span>{{ panelTemplates.find(t => t.id === selectedTemplateId)?.name || t('Not selected') }}</span><span class="picker-chevron">⌄</span></button><div v-if="templatePickerOpen" class="template-picker-backdrop" @click.self="templatePickerOpen = false"><section class="template-picker-dialog" role="dialog" aria-modal="true" :aria-label="t('Choose a dashboard template')"><div class="template-picker-menu-heading">{{ t('Choose a dashboard template') }}</div><button type="button" class="template-picker-option template-picker-option-rich" @click="selectedTemplateId = ''; templatePickerOpen = false"><span class="template-option-icon">○</span><span class="template-option-copy"><strong>{{ t('Not selected') }}</strong><small>{{ t('Configure dashboard URL manually') }}</small></span></button><button v-for="t in panelTemplates" :key="t.id" type="button" class="template-picker-option template-picker-option-rich" @click="selectedTemplateId = t.id; templatePickerOpen = false"><span class="template-option-icon">▤</span><span class="template-option-copy"><strong>{{ t.name }}</strong><small>{{ t('Use this dashboard preset') }}</small></span><span class="template-option-check">{{ selectedTemplateId === t.id ? '✓' : '' }}</span></button></section></div></div>
-        <template v-if="selectedTemplate"><p class="hint live-template-url">{{ t('URL preview:') }} {{ safeDisplayUrl(livePanelUrl) }}</p><label for="add-host">{{ t('Host / IP') }}</label><input id="add-host" v-model="host" placeholder="192.168.1.1" autocapitalize="none" spellcheck="false" @focus="scrollInputIntoView"/><label for="add-port">{{ t('Port') }}</label><input id="add-port" v-model="port" inputmode="numeric" placeholder="9090" @focus="scrollInputIntoView"/><label>{{ t('Backend protocol') }}</label><div class="backend-protocol-control" role="group" :aria-label="t('Backend protocol')"><button type="button" :class="{ selected: backendProtocol === 'http' }" :aria-pressed="backendProtocol === 'http'" @click="backendProtocol = 'http'">HTTP</button><button type="button" :class="{ selected: backendProtocol === 'https' }" :aria-pressed="backendProtocol === 'https'" @click="backendProtocol = 'https'">HTTPS</button></div><p class="hint">{{ t('HTTP is the default for Mihomo. Choose HTTPS only when the controller has TLS enabled.') }}</p><label for="add-secret">{{ t('Secret (optional)') }}</label><div class="secret-input-wrap"><input id="add-secret" v-model="secret" :type="revealSecret ? 'text' : 'password'" autocapitalize="none" spellcheck="false" autocomplete="new-password" @focus="scrollInputIntoView"/><button type="button" class="secret-toggle" @click="revealSecret = !revealSecret">{{ revealSecret ? 'Hide' : 'Show' }}</button></div><label for="add-mihomo-url">{{ t('Mihomo URL (optional)') }}</label><input id="add-mihomo-url" v-model="mihomoUrl" placeholder="http://192.168.1.1:9090" autocapitalize="none" spellcheck="false" @focus="scrollInputIntoView"/><p class="hint">{{ t('Optional direct API address, used for availability checks if the dashboard is hosted elsewhere.') }}</p></template>
-        <template v-else><label for="manual-panel-url">{{ t('Dashboard URL') }}</label><input id="manual-panel-url" v-model="manualPanelUrl" placeholder="https://dashboard.example" autocapitalize="none" spellcheck="false" @focus="scrollInputIntoView"/><p class="hint">{{ t('The dashboard will open as entered. Configure its connection manually inside the dashboard.') }}</p></template>
-        <div class="modal-actions"><button class="secondary" @click="showAdd = false">{{ t('Cancel') }}</button><button @click="addProfile" :disabled="addSaveDisabled">{{ t('Save') }}</button></div>
+        <div class="section-heading"><div><span class="eyebrow">{{ translate('NEW CONNECTION') }}</span><h2>{{ translate('Add controller') }}</h2></div><button class="close" @click="showAdd = false">×</button></div>
+        <label for="profile-name">{{ translate('Name (optional)') }}</label><input id="profile-name" v-model="name" :placeholder="translate('Home, VPS, Router…')"/>
+        <label>{{ translate('Dashboard template') }}</label><div class="template-picker"><button type="button" class="template-picker-trigger" aria-haspopup="dialog" :aria-expanded="templatePickerOpen" @click="templatePickerOpen = !templatePickerOpen"><span>{{ panelTemplates.find(t => t.id === selectedTemplateId)?.name || translate('Not selected') }}</span><span class="picker-chevron">⌄</span></button><div v-if="templatePickerOpen" class="template-picker-backdrop" @click.self="templatePickerOpen = false"><section class="template-picker-dialog" role="dialog" aria-modal="true" :aria-label="translate('Choose a dashboard template')"><div class="template-picker-menu-heading">{{ translate('Choose a dashboard template') }}</div><button type="button" class="template-picker-option template-picker-option-rich" @click="selectedTemplateId = ''; templatePickerOpen = false"><span class="template-option-icon">○</span><span class="template-option-copy"><strong>{{ translate('Not selected') }}</strong><small>{{ translate('Configure dashboard URL manually') }}</small></span></button><button v-for="t in panelTemplates" :key="t.id" type="button" class="template-picker-option template-picker-option-rich" @click="selectedTemplateId = t.id; templatePickerOpen = false"><span class="template-option-icon">▤</span><span class="template-option-copy"><strong>{{ t.name }}</strong><small>{{ translate('Use this dashboard preset') }}</small></span><span class="template-option-check">{{ selectedTemplateId === t.id ? '✓' : '' }}</span></button></section></div></div>
+        <template v-if="selectedTemplate"><p class="hint live-template-url">{{ translate('URL preview:') }} {{ safeDisplayUrl(livePanelUrl) }}</p><label for="add-host">{{ translate('Host / IP') }}</label><input id="add-host" v-model="host" placeholder="192.168.1.1" autocapitalize="none" spellcheck="false" @focus="scrollInputIntoView"/><label for="add-port">{{ translate('Port') }}</label><input id="add-port" v-model="port" inputmode="numeric" placeholder="9090" @focus="scrollInputIntoView"/><label>{{ translate('Backend protocol') }}</label><div class="backend-protocol-control" role="group" :aria-label="translate('Backend protocol')"><button type="button" :class="{ selected: backendProtocol === 'http' }" :aria-pressed="backendProtocol === 'http'" @click="backendProtocol = 'http'">HTTP</button><button type="button" :class="{ selected: backendProtocol === 'https' }" :aria-pressed="backendProtocol === 'https'" @click="backendProtocol = 'https'">HTTPS</button></div><p class="hint">{{ translate('HTTP is the default for Mihomo. Choose HTTPS only when the controller has TLS enabled.') }}</p><label for="add-secret">{{ translate('Secret (optional)') }}</label><div class="secret-input-wrap"><input id="add-secret" v-model="secret" :type="revealSecret ? 'text' : 'password'" autocapitalize="none" spellcheck="false" autocomplete="new-password" @focus="scrollInputIntoView"/><button type="button" class="secret-toggle" @click="revealSecret = !revealSecret">{{ revealSecret ? 'Hide' : 'Show' }}</button></div><label for="add-mihomo-url">{{ translate('Mihomo URL (optional)') }}</label><input id="add-mihomo-url" v-model="mihomoUrl" placeholder="http://192.168.1.1:9090" autocapitalize="none" spellcheck="false" @focus="scrollInputIntoView"/><p class="hint">{{ translate('Optional direct API address, used for availability checks if the dashboard is hosted elsewhere.') }}</p></template>
+        <template v-else><label for="manual-panel-url">{{ translate('Dashboard URL') }}</label><input id="manual-panel-url" v-model="manualPanelUrl" placeholder="https://dashboard.example" autocapitalize="none" spellcheck="false" @focus="scrollInputIntoView"/><p class="hint">{{ translate('The dashboard will open as entered. Configure its connection manually inside the dashboard.') }}</p></template>
+        <div class="modal-actions"><button class="secondary" @click="showAdd = false">{{ translate('Cancel') }}</button><button @click="addProfile" :disabled="addSaveDisabled">{{ translate('Save') }}</button></div>
       </section>
     </div>
   </main>
