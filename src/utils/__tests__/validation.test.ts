@@ -73,7 +73,7 @@ describe('dashboard template rendering', () => {
   })
 
   it('replaces custom placeholders with URL-encoded per-panel values', () => {
-    const template = 'https://dash.test/?token={{token}}&region={{region}}'
+    const template = 'https://dash.test/?token=%token&region={{region}}'
     expect(renderTemplateUrl(template, { ...values, custom: { token: 'a b&c', region: 'eu west' } })).toBe('https://dash.test/?token=a%20b%26c&region=eu%20west')
     expect(renderTemplateUrl(template, { ...values, custom: { token: '', region: 'eu' } })).toBe('https://dash.test/?token=&region=eu')
   })
