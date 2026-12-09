@@ -138,5 +138,7 @@
   "For this template, HTTP also adds the http=true compatibility parameter to its setup URL.": "For this template, HTTP also adds the http=true compatibility parameter to its setup URL.",
   "This template does not use the http=true compatibility parameter.": "This template does not use the http=true compatibility parameter.",
   "Mihomo controller protocol": "Mihomo controller protocol",
-  "Controls the scheme used to build the controller address from Host / IP and Port. A manually entered Mihomo URL takes precedence. It does not change the dashboard website URL.": "Controls the scheme used to build the controller address from Host / IP and Port. A manually entered Mihomo URL takes precedence. It does not change the dashboard website URL."
+  "Controls the scheme used to build the controller address from Host / IP and Port. A manually entered Mihomo URL takes precedence. It does not change the dashboard website URL.": "Controls the scheme used to build the controller address from Host / IP and Port. A manually entered Mihomo URL takes precedence. It does not change the dashboard website URL.",
+  "HTTP compatibility parameter": "HTTP compatibility parameter",
+  "Add http=true to this dashboard setup URL. This is separate from the controller protocol.": "Add http=true to this dashboard setup URL. This is separate from the controller protocol."
 }
