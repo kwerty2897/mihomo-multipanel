@@ -132,12 +132,15 @@ watch([theme, animationsEnabled, hidePanelToolbar, interceptPanelBack, panelTemp
   }
 }, { immediate: true })
 
-watch([theme, animationsEnabled], ([themeValue, animationsValue]) => {
+watch(theme, themeValue => {
   const root = document.documentElement
   root.setAttribute('data-theme', themeValue === 'system' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : themeValue)
-  root.setAttribute('data-animations', animationsValue ? 'on' : 'off')
   nativeBridge.send({ action: 'setTheme', theme: themeValue })
   applyAndroidPalette()
+}, { immediate: true })
+
+watch(animationsEnabled, enabled => {
+  document.documentElement.setAttribute('data-animations', enabled ? 'on' : 'off')
 }, { immediate: true })
 
 watch(interceptPanelBack, enabled => {
