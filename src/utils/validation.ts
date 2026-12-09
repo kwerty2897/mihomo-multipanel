@@ -28,7 +28,7 @@ export function isValidProfile(item: unknown): item is Profile {
   return true
 }
 export function isValidTemplateUrl(value: string) {
-  const sample = value.trim().replace(/%host(?![a-zA-Z0-9_])/g, '192.0.2.1').replace(/%port(?![a-zA-Z0-9_])/g, '9090').replace(/%secret(?![a-zA-Z0-9_])/g, 'sample-secret').replace(/%http(?![a-zA-Z0-9_])/g, '').replace(/\{\{\s*[a-zA-Z][a-zA-Z0-9_]{0,31}\s*\}\}/g, 'sample-value').replace(/%(?![0-9A-Fa-f]{2})([a-zA-Z][a-zA-Z0-9_]{0,31})/g, 'sample-value')
+  const sample = value.trim().replace(/%host(?![a-zA-Z0-9_])/g, '192.0.2.1').replace(/%port(?![a-zA-Z0-9_])/g, '9090').replace(/%secret(?![a-zA-Z0-9_])/g, 'sample-secret').replace(/%httphostname|%http(?![a-zA-Z0-9_])/g, '').replace(/\{\{\s*[a-zA-Z][a-zA-Z0-9_]{0,31}\s*\}\}/g, 'sample-value').replace(/%(?![0-9A-Fa-f]{2})([a-zA-Z][a-zA-Z0-9_]{0,31})/g, 'sample-value')
   try { const u = new URL(sample); return ['http:', 'https:'].includes(u.protocol) && !!u.hostname && !u.username && !u.password } catch { return false }
 }
 const VARIABLE_NAME = /^[a-zA-Z][a-zA-Z0-9_]{0,31}$/
@@ -36,7 +36,7 @@ const RESERVED_VARIABLE_NAMES = new Set(['host', 'port', 'secret', 'http'])
 
 export function detectTemplateVariableNames(url: string): string[] {
   const names = new Set<string>()
-  const normalizedUrl = url.replace(/%http(?![a-zA-Z0-9_])/g, '')
+  const normalizedUrl = url.replace(/%httphostname|%http(?![a-zA-Z0-9_])/g, '')
   const patterns = [
     /\{\{\s*([a-zA-Z][a-zA-Z0-9_]{0,31})\s*\}\}/g,
     /%(?![0-9A-Fa-f]{2})([a-zA-Z][a-zA-Z0-9_]{0,31})/g,
@@ -138,6 +138,7 @@ export function renderTemplateUrl(
       .replace(/\?&?(?=#|$)|&(?=#|$)/g, '')
   }
   return result
+    .replace(/%httphostname/g, values.allowHttp ? 'http=true&hostname' : 'hostname')
     .replace(/%http(?![a-zA-Z0-9_])/g, values.allowHttp ? 'http=true&' : '')
     .replace(/%host(?![a-zA-Z0-9_])/g, encodeURIComponent(values.host.trim()))
     .replace(/%port(?![a-zA-Z0-9_])/g, encodeURIComponent(values.port.trim()))
