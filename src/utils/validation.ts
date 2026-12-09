@@ -1,5 +1,6 @@
-export type Profile = { id: number; name: string; deviceName?: string; deviceGroupId?: string; controller: string; panelUrl: string; panelTemplateId?: string; host?: string; port?: string; secret?: string; mihomoUrl?: string; backendProtocol?: 'http' | 'https'; httpCompatibilityEnabled?: boolean }
-export type PanelTemplate = { id: string; name: string; url: string; httpCompatibilityEnabled?: boolean }
+export type TemplateVariable = { name: string; label: string; defaultValue?: string; sensitive?: boolean }
+export type Profile = { id: number; name: string; deviceName?: string; deviceGroupId?: string; controller: string; panelUrl: string; panelTemplateId?: string; host?: string; port?: string; secret?: string; mihomoUrl?: string; backendProtocol?: 'http' | 'https'; httpCompatibilityEnabled?: boolean; templateValues?: Record<string, string> }
+export type PanelTemplate = { id: string; name: string; url: string; httpCompatibilityEnabled?: boolean; variables?: TemplateVariable[] }
 
 export function normalizeUrl(value: string) {
   const v = value.trim()
@@ -23,12 +24,35 @@ export function isValidProfile(item: unknown): item is Profile {
   if (p.mihomoUrl !== undefined && (typeof p.mihomoUrl !== 'string' || (p.mihomoUrl.trim() !== '' && !isCredentialFreeUrl(p.mihomoUrl)))) return false
   if (p.backendProtocol !== undefined && p.backendProtocol !== 'http' && p.backendProtocol !== 'https') return false
   if (p.httpCompatibilityEnabled !== undefined && typeof p.httpCompatibilityEnabled !== 'boolean') return false
+  if (p.templateValues !== undefined && (!p.templateValues || typeof p.templateValues !== 'object' || Array.isArray(p.templateValues) || Object.values(p.templateValues).some(value => typeof value !== 'string'))) return false
   return true
 }
 export function isValidTemplateUrl(value: string) {
-  const sample = value.trim().replace(/%host/g, '192.0.2.1').replace(/%port/g, '9090').replace(/%secret/g, 'sample-secret')
+  const sample = value.trim().replace(/%host/g, '192.0.2.1').replace(/%port/g, '9090').replace(/%secret/g, 'sample-secret').replace(/%http/g, '').replace(/\\{\\{\\s*[a-zA-Z][a-zA-Z0-9_]{0,31}\\s*\\}\\}/g, 'sample-value')
   try { const u = new URL(sample); return ['http:', 'https:'].includes(u.protocol) && !!u.hostname && !u.username && !u.password } catch { return false }
 }
+const VARIABLE_NAME = /^[a-zA-Z][a-zA-Z0-9_]{0,31}$/
+const RESERVED_VARIABLE_NAMES = new Set(['host', 'port', 'secret', 'http'])
+
+export function detectTemplateVariableNames(url: string): string[] {
+  const names = new Set<string>()
+  for (const match of url.matchAll(/\\{\\{\\s*([a-zA-Z][a-zA-Z0-9_]{0,31})\\s*\\}\\}/g)) {
+    const name = match[1]
+    if (!RESERVED_VARIABLE_NAMES.has(name.toLowerCase())) names.add(name)
+  }
+  return [...names]
+}
+
+export function reconcileTemplateVariables(url: string, existing: TemplateVariable[] = []): TemplateVariable[] {
+  const previous = new Map(existing.map(variable => [variable.name, variable]))
+  return detectTemplateVariableNames(url).map(name => previous.get(name) || {
+    name,
+    label: name.replace(/([a-z0-9])([A-Z])/g, '$1 $2').replace(/[_-]+/g, ' ').replace(/^./, char => char.toUpperCase()),
+    defaultValue: '',
+    sensitive: /secret|token|password|credential|api.?key|auth/i.test(name),
+  })
+}
+
 export function validateTemplates(value: unknown, defaults: PanelTemplate[]): PanelTemplate[] {
   if (!Array.isArray(value)) return defaults
   const ids = new Set<string>(), names = new Set<string>()
@@ -43,7 +67,9 @@ export function validateTemplates(value: unknown, defaults: PanelTemplate[]): Pa
     if (!id || !name || !url || !isValidTemplateUrl(url) || ids.has(id) || names.has(normalizedName)) continue
     ids.add(id)
     names.add(normalizedName)
-    validated.push({ id, name, url, ...(typeof t.httpCompatibilityEnabled === 'boolean' ? { httpCompatibilityEnabled: t.httpCompatibilityEnabled } : {}) })
+    const rawVariables = Array.isArray(t.variables) ? t.variables : []
+    const variables = reconcileTemplateVariables(url, rawVariables.filter((variable): variable is TemplateVariable => !!variable && typeof variable === 'object' && typeof (variable as TemplateVariable).name === 'string').filter(variable => VARIABLE_NAME.test(variable.name) && !RESERVED_VARIABLE_NAMES.has(variable.name.toLowerCase()) && typeof variable.label === 'string').map(variable => ({ name: variable.name, label: variable.label.trim() || variable.name, ...(typeof variable.defaultValue === 'string' ? { defaultValue: variable.defaultValue } : {}), ...(typeof variable.sensitive === 'boolean' ? { sensitive: variable.sensitive } : {}) })))
+    validated.push({ id, name, url, ...(typeof t.httpCompatibilityEnabled === 'boolean' ? { httpCompatibilityEnabled: t.httpCompatibilityEnabled } : {}), ...(variables.length ? { variables } : {}) })
   }
   // If a non-empty template list is entirely invalid, recover with known-safe defaults.
   return value.length > 0 && validated.length === 0 ? defaults : validated
@@ -92,7 +118,7 @@ export function validateQuickTemplateIds(value: unknown, templates: PanelTemplat
  */
 export function renderTemplateUrl(
   template: string,
-  values: { host: string; port: string; secret: string; allowHttp: boolean },
+  values: { host: string; port: string; secret: string; allowHttp: boolean; custom?: Record<string, string> },
 ) {
   let result = template
   if (!values.secret) {
@@ -109,6 +135,7 @@ export function renderTemplateUrl(
     .replace(/%host/g, encodeURIComponent(values.host.trim()))
     .replace(/%port/g, encodeURIComponent(values.port.trim()))
     .replace(/%secret/g, encodeURIComponent(values.secret))
+    .replace(/\\{\\{\\s*([a-zA-Z][a-zA-Z0-9_]{0,31})\\s*\\}\\}/g, (_match, name: string) => encodeURIComponent(values.custom?.[name] ?? ''))
 }
 
 export function resolveProfileName(name: string, presetName: string | undefined, fallback: string) {
