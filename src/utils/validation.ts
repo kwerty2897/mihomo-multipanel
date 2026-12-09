@@ -81,3 +81,26 @@ export function validateQuickTemplateIds(value: unknown, templates: PanelTemplat
   const recovered = Array.isArray(value) && value.length > 0 && candidate.length === 0 ? defaultIds.filter(id => validIds.has(id)) : candidate
   return Array.from(new Set(recovered))
 }
+
+/**
+ * Resolve dashboard URL placeholders. An unset secret removes its complete
+ * query parameter without leaving empty or doubled separators.
+ */
+export function renderTemplateUrl(
+  template: string,
+  values: { host: string; port: string; secret: string; allowHttp: boolean },
+) {
+  let result = template
+  if (!values.secret) {
+    result = result
+      .replace(/([?&#])([^?&#=]+)=%secret(?=([&#]|$))/g,
+        (_match, separator: string, _key: string, next: string | undefined) =>
+          separator === '?' && next === '&' ? '?' : '')
+      .replace(/\?&(?=[^?&#=]+=)/g, '?')
+  }
+  return result
+    .replace(/%http/g, values.allowHttp ? 'http=true&' : '')
+    .replace(/%host/g, encodeURIComponent(values.host.trim()))
+    .replace(/%port/g, encodeURIComponent(values.port.trim()))
+    .replace(/%secret/g, encodeURIComponent(values.secret))
+}

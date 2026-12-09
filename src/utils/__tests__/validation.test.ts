@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isValidProfile, isValidTemplateUrl, normalizeUrl, migrateLegacyTemplates, areStoredTemplatesValid, validateQuickTemplateIds, validateTemplates, type Profile, type PanelTemplate } from '../validation'
+import { isValidProfile, isValidTemplateUrl, normalizeUrl, migrateLegacyTemplates, areStoredTemplatesValid, validateQuickTemplateIds, validateTemplates, renderTemplateUrl, type Profile, type PanelTemplate } from '../validation'
 import { getDeviceGroupKey, groupProfiles } from '../deviceGroups'
 
 const defaults: PanelTemplate[] = [
@@ -36,6 +36,31 @@ describe('profile validation', () => {
     expect(isValidProfile(null)).toBe(false)
   })
 })
+describe('dashboard template rendering', () => {
+  const values = { host: 'router.local', port: '9090', secret: '', allowHttp: false }
+
+  it('omits an empty secret parameter at the beginning, middle, and end', () => {
+    expect(renderTemplateUrl('https://dash.test/?secret=%secret&hostname=%host', values)).toBe('https://dash.test/?hostname=router.local')
+    expect(renderTemplateUrl('https://dash.test/?hostname=%host&secret=%secret&port=%port', values)).toBe('https://dash.test/?hostname=router.local&port=9090')
+    expect(renderTemplateUrl('https://dash.test/?hostname=%host&secret=%secret', values)).toBe('https://dash.test/?hostname=router.local')
+  })
+
+  it('omits an empty secret in hash-router query strings without damaging the route', () => {
+    expect(renderTemplateUrl('https://dash.test/#/setup?secret=%secret&hostname=%host', values)).toBe('https://dash.test/#/setup?hostname=router.local')
+    expect(renderTemplateUrl('https://dash.test/#/setup?hostname=%host&secret=%secret', values)).toBe('https://dash.test/#/setup?hostname=router.local')
+  })
+
+  it('preserves and URL-encodes a supplied secret', () => {
+    expect(renderTemplateUrl('https://dash.test/?hostname=%host&secret=%secret', { ...values, secret: 'a b&c' })).toBe('https://dash.test/?hostname=router.local&secret=a%20b%26c')
+  })
+
+  it('adds the HTTP compatibility flag only when requested', () => {
+    const template = 'https://dash.test/#/setup?%httphostname=%host&port=%port'
+    expect(renderTemplateUrl(template, values)).toBe('https://dash.test/#/setup?hostname=router.local&port=9090')
+    expect(renderTemplateUrl(template, { ...values, allowHttp: true })).toBe('https://dash.test/#/setup?http=true&hostname=router.local&port=9090')
+  })
+})
+
 describe('template validation', () => {
   it('supports HTTP(S) templates and placeholders', () => {
     expect(isValidTemplateUrl('https://example.test/?host=%host&port=%port&secret=%secret')).toBe(true)
