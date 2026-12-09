@@ -183,7 +183,7 @@ describe('custom template variables', () => {
   it('treats placeholders beginning with http as custom variables, not the HTTP flag', () => {
     const template = 'https://dash.test/#/setup?%httphostname=%host&token=%httpToken'
     expect(detectTemplateVariableNames(template)).toEqual(['httpToken'])
-    expect(renderTemplateUrl(template, { ...values, allowHttp: true, custom: { httpToken: 'secure value' } })).toBe('https://dash.test/#/setup?http=true&hostname=router.local&token=secure%20value')
+    expect(renderTemplateUrl(template, { host: 'router.local', port: '9090', secret: '', allowHttp: true, custom: { httpToken: 'secure value' } })).toBe('https://dash.test/#/setup?http=true&hostname=router.local&token=secure%20value')
     expect(isValidTemplateUrl(template)).toBe(true)
   })
 
