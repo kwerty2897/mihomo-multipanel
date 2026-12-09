@@ -62,6 +62,12 @@ describe('dashboard template rendering', () => {
     expect(renderTemplateUrl('https://dash.test/?hostname=%host&secret=%secret', { ...values, secret: 'a b&c' })).toBe('https://dash.test/?hostname=router.local&secret=a%20b%26c')
   })
 
+  it('does not alter templates that do not declare the HTTP compatibility placeholder', () => {
+    const template = 'https://yacd.example/?hostname=%host&port=%port'
+    expect(renderTemplateUrl(template, { ...values, allowHttp: true })).toBe('https://yacd.example/?hostname=router.local&port=9090')
+    expect(renderTemplateUrl(template, { ...values, allowHttp: false })).toBe('https://yacd.example/?hostname=router.local&port=9090')
+  })
+
   it('adds the HTTP compatibility flag only when requested', () => {
     const template = 'https://dash.test/#/setup?%httphostname=%host&port=%port'
     expect(renderTemplateUrl(template, values)).toBe('https://dash.test/#/setup?hostname=router.local&port=9090')
