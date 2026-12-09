@@ -73,9 +73,9 @@ describe('dashboard template rendering', () => {
   })
 
   it('replaces custom placeholders with URL-encoded per-panel values', () => {
-    const template = 'https://dash.test/?token={{token}}&region={{region}}'
-    expect(renderTemplateUrl(template, { ...values, custom: { token: 'a b&c', region: 'eu west' } })).toBe('https://dash.test/?token=a%20b%26c&region=eu%20west')
-    expect(renderTemplateUrl(template, { ...values, custom: { token: '', region: 'eu' } })).toBe('https://dash.test/?token=&region=eu')
+    const template = 'https://dash.test/?token=%token&region={{region}}&hostname=%hostname'
+    expect(renderTemplateUrl(template, { ...values, custom: { token: 'a b&c', region: 'eu west', hostname: 'router.example' } })).toBe('https://dash.test/?token=a%20b%26c&region=eu%20west&hostname=router.example')
+    expect(renderTemplateUrl(template, { ...values, custom: { token: '', region: 'eu', hostname: '' } })).toBe('https://dash.test/?token=&region=eu&hostname=')
   })
 
   it('adds the HTTP compatibility flag only when the preset setting enables it', () => {
@@ -176,6 +176,10 @@ describe('device grouping', () => {
 
 
 describe('custom template variables', () => {
+  it('detects percent placeholders and excludes built-in variables and encoded bytes', () => {
+    expect(detectTemplateVariableNames('https://dash.test/?token=%token&region=%region&again=%token&host=%host&port=%port&secret=%secret&flag=%http&path=%2F&customHost=%hostname&compat=%httphostname')).toEqual(['token', 'region', 'hostname'])
+  })
+
   it('detects unique placeholders while excluding reserved built-ins', () => {
     expect(detectTemplateVariableNames('https://dash.test/?token={{token}}&region={{region}}&again={{token}}&host={{host}}')).toEqual(['token', 'region'])
   })
