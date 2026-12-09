@@ -92,11 +92,11 @@ export function renderTemplateUrl(
 ) {
   let result = template
   if (!values.secret) {
-    result = result.replace(/([?&#])([^?&#=]+)=%secret(&?)(?=[&#]|$)/g,
-      (_match, separator: string, _key: string, trailingSeparator: string) => {
-        if (separator === '?') return trailingSeparator ? '?' : ''
-        return trailingSeparator ? separator : ''
-      })
+    result = result
+      .replace(/([?&#])([^?&#=]+)=%secret(?=([&#]|$))/g,
+        (_match, separator: string, _key: string, next: string | undefined) =>
+          separator === '?' && next === '&' ? '?' : '')
+      .replace(/\\?&(?=[^?&#=]+=)/g, '?')
   }
   return result
     .replace(/%http/g, values.allowHttp ? 'http=true&' : '')
