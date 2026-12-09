@@ -96,7 +96,7 @@ export function renderTemplateUrl(
       .replace(/([?&#])([^?&#=]+)=%secret(?=([&#]|$))/g,
         (_match, separator: string, _key: string, next: string | undefined) =>
           separator === '?' && next === '&' ? '?' : '')
-      .replace(/\\?&(?=[^?&#=]+=)/g, '?')
+      .replace(/\?&(?=[^?&#=]+=)/g, '?')
   }
   return result
     .replace(/%http/g, values.allowHttp ? 'http=true&' : '')
