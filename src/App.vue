@@ -413,12 +413,12 @@ function addTemplateVariable() {
   newTemplateVariableName.value = ''
 }
 function removeTemplateVariable(name: string) {
-  const parameterPattern = /([?&#])([^?&#=]+)=(%[a-zA-Z][a-zA-Z0-9_]{0,31}|\\{\\{\\s*[a-zA-Z][a-zA-Z0-9_]{0,31}\\s*\\}\\})(?=([&#]|$))/g
+  const parameterPattern = /([?&#])([^?&#=]+)=(%[a-zA-Z][a-zA-Z0-9_]{0,31}|\{\{\s*[a-zA-Z][a-zA-Z0-9_]{0,31}\s*\}\})(?=([&#]|$))/g
   templateUrl.value = templateUrl.value.replace(parameterPattern, (match, separator: string, _key: string, placeholder: string, next: string | undefined) => {
-    const variableName = placeholder.startsWith('%') ? placeholder.slice(1) : placeholder.replace(/[{}\\s]/g, '')
+    const variableName = placeholder.startsWith('%') ? placeholder.slice(1) : placeholder.replace(/[{}\s]/g, '')
     return variableName === name ? (separator === '?' && next === '&' ? '?' : '') : match
-  }).replace(new RegExp('%' + name + '(?![a-zA-Z0-9_])|\\\\{\\\\{\\\\s*' + name + '\\\\s*\\\\}\\\\}', 'g'), '')
-    .replace(/\\?&(?=[^?&#=]+=)/g, '?').replace(/\\?&?(?=#|$)|&(?=#|$)/g, '')
+  }).replace(new RegExp('%' + name + '(?![a-zA-Z0-9_])|\\{\\{\\s*' + name + '\\s*\\}\\}', 'g'), '')
+    .replace(/\?&(?=[^?&#=]+=)/g, '?').replace(/\?&?(?=#|$)|&(?=#|$)/g, '')
   templateVariableDrafts.value = templateVariableDrafts.value.filter(variable => variable.name !== name)
 }
 function saveTemplateVariableEditor() {
