@@ -56,11 +56,12 @@ function migrateLegacyTemplateEntries(value: unknown, defaults: PanelTemplate[])
   const migrated = value.map(item => {
     if (!item || typeof item !== 'object' || Array.isArray(item)) return item
     const template = item as Partial<PanelTemplate>
+    const withCompatibility = typeof template.httpCompatibilityEnabled === 'boolean'
+      ? template
+      : { ...template, httpCompatibilityEnabled: template.id === 'metacubexd' }
     return template.id === 'metacubexd' && template.url === legacyMetaCubeUrl && currentMetaCube
-      ? { ...template, url: currentMetaCube.url, httpCompatibilityEnabled: typeof template.httpCompatibilityEnabled === 'boolean' ? template.httpCompatibilityEnabled : true }
-      : template.id === 'metacubexd' && typeof template.httpCompatibilityEnabled !== 'boolean'
-        ? { ...template, httpCompatibilityEnabled: true }
-        : item
+      ? { ...withCompatibility, url: currentMetaCube.url, httpCompatibilityEnabled: typeof template.httpCompatibilityEnabled === 'boolean' ? template.httpCompatibilityEnabled : true }
+      : withCompatibility
   })
   return migrated
 }
