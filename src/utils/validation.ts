@@ -46,6 +46,21 @@ export function validateTemplates(value: unknown, defaults: PanelTemplate[]): Pa
   // If a non-empty template list is entirely invalid, recover with known-safe defaults.
   return value.length > 0 && validated.length === 0 ? defaults : validated
 }
+// Upgrade the original built-in MetaCubeXD preset without overwriting user-customized templates.
+export function migrateLegacyTemplates(value: unknown, defaults: PanelTemplate[]): PanelTemplate[] {
+  if (!Array.isArray(value)) return validateTemplates(value, defaults)
+  const currentMetaCube = defaults.find(template => template.id === 'metacubexd')
+  const legacyMetaCubeUrl = 'https://metacubex.github.io/metacubexd/#/setup?hostname=%host&port=%port&secret=%secret'
+  const migrated = value.map(item => {
+    if (!item || typeof item !== 'object' || Array.isArray(item)) return item
+    const template = item as Partial<PanelTemplate>
+    return template.id === 'metacubexd' && template.url === legacyMetaCubeUrl && currentMetaCube
+      ? { ...template, url: currentMetaCube.url }
+      : item
+  })
+  return validateTemplates(migrated, defaults)
+}
+
 export function validateQuickTemplateIds(value: unknown, templates: PanelTemplate[], defaultIds: string[]): string[] {
   const validIds = new Set(templates.map(t => t.id))
   const candidate = Array.isArray(value) ? value.filter((id): id is string => typeof id === 'string' && validIds.has(id)) : defaultIds.filter(id => validIds.has(id))
