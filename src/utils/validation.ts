@@ -28,7 +28,7 @@ export function isValidProfile(item: unknown): item is Profile {
   return true
 }
 export function isValidTemplateUrl(value: string) {
-  const sample = value.trim().replace(/%host/g, '192.0.2.1').replace(/%port/g, '9090').replace(/%secret/g, 'sample-secret').replace(/%http/g, '').replace(/\\{\\{\\s*[a-zA-Z][a-zA-Z0-9_]{0,31}\\s*\\}\\}/g, 'sample-value')
+  const sample = value.trim().replace(/%host/g, '192.0.2.1').replace(/%port/g, '9090').replace(/%secret/g, 'sample-secret').replace(/%http/g, '').replace(/\{\{\s*[a-zA-Z][a-zA-Z0-9_]{0,31}\s*\}\}/g, 'sample-value')
   try { const u = new URL(sample); return ['http:', 'https:'].includes(u.protocol) && !!u.hostname && !u.username && !u.password } catch { return false }
 }
 const VARIABLE_NAME = /^[a-zA-Z][a-zA-Z0-9_]{0,31}$/
@@ -36,7 +36,7 @@ const RESERVED_VARIABLE_NAMES = new Set(['host', 'port', 'secret', 'http'])
 
 export function detectTemplateVariableNames(url: string): string[] {
   const names = new Set<string>()
-  for (const match of url.matchAll(/\\{\\{\\s*([a-zA-Z][a-zA-Z0-9_]{0,31})\\s*\\}\\}/g)) {
+  for (const match of url.matchAll(/\{\{\s*([a-zA-Z][a-zA-Z0-9_]{0,31})\s*\}\}/g)) {
     const name = match[1]
     if (!RESERVED_VARIABLE_NAMES.has(name.toLowerCase())) names.add(name)
   }
@@ -135,7 +135,7 @@ export function renderTemplateUrl(
     .replace(/%host/g, encodeURIComponent(values.host.trim()))
     .replace(/%port/g, encodeURIComponent(values.port.trim()))
     .replace(/%secret/g, encodeURIComponent(values.secret))
-    .replace(/\\{\\{\\s*([a-zA-Z][a-zA-Z0-9_]{0,31})\\s*\\}\\}/g, (_match, name: string) => encodeURIComponent(values.custom?.[name] ?? ''))
+    .replace(/\{\{\s*([a-zA-Z][a-zA-Z0-9_]{0,31})\s*\}\}/g, (_match, name: string) => encodeURIComponent(values.custom?.[name] ?? ''))
 }
 
 export function resolveProfileName(name: string, presetName: string | undefined, fallback: string) {
