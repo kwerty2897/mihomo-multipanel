@@ -720,3 +720,21 @@ html,body,#app{width:100%;max-width:100%;overflow-x:hidden;margin:0}
 .device-heading-row .device-heading{cursor:default}
 .device-actions button:first-child{color:inherit;background:var(--mp-neutral);border-color:var(--mp-outline)}
 :root[data-monet="on"] .device-actions button:first-child{color:var(--mp-neutral-on);background:var(--mp-neutral);border-color:var(--mp-outline)}
+
+
+/* Tablet and large-screen layouts: use available width without stretching controls. */
+@media (min-width: 700px) {
+  .shell { max-width: 1120px; padding: 32px 28px 48px; }
+  .device-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 16px; }
+  .modal { width: min(560px, calc(100vw - 48px)); }
+  .settings-modal { width: min(640px, calc(100vw - 48px)); }
+}
+@media (min-width: 1200px) {
+  .shell { max-width: 1360px; padding-inline: 36px; }
+  .device-list { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+}
+
+/* Device headers act as one accessible accordion control. */
+.device-heading-row { cursor: pointer; }
+.device-heading-row .device-heading { cursor: inherit; }
+.device-heading-row:focus-visible { outline: 2px solid var(--mp-accent); outline-offset: -3px; border-radius: 14px; }
