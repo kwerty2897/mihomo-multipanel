@@ -180,6 +180,13 @@ describe('custom template variables', () => {
     expect(detectTemplateVariableNames('https://dash.test/?token=%token&region=%region&again=%token&host=%host&port=%port&secret=%secret&flag=%http&path=%2F&customHost=%hostname&compat=%httphostname')).toEqual(['token', 'region', 'hostname'])
   })
 
+  it('treats placeholders beginning with http as custom variables, not the HTTP flag', () => {
+    const template = 'https://dash.test/#/setup?%httphostname=%host&token=%httpToken'
+    expect(detectTemplateVariableNames(template)).toEqual(['httpToken'])
+    expect(renderTemplateUrl(template, { host: 'router.local', port: '9090', secret: '', allowHttp: true, custom: { httpToken: 'secure value' } })).toBe('https://dash.test/#/setup?http=true&hostname=router.local&token=secure%20value')
+    expect(isValidTemplateUrl(template)).toBe(true)
+  })
+
   it('detects unique placeholders while excluding reserved built-ins', () => {
     expect(detectTemplateVariableNames('https://dash.test/?token={{token}}&region={{region}}&again={{token}}&host={{host}}')).toEqual(['token', 'region'])
   })
