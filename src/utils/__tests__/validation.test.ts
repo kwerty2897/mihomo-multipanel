@@ -105,6 +105,13 @@ describe('template validation', () => {
     const currentMetaCube = { id: 'metacubexd', name: 'MetaCubeXD', url: 'https://metacubex.github.io/metacubexd/#/setup?%httphostname=%host&port=%port&secret=%secret', httpCompatibilityEnabled: true }
     expect(migrateLegacyTemplates([...defaults, oldMetaCube], [...defaults, currentMetaCube])).toEqual([...defaults, currentMetaCube])
   })
+  it('migrates missing per-preset compatibility settings without invalidating existing settings', () => {
+    const legacy = [...defaults, { id: 'metacubexd', name: 'MetaCubeXD', url: 'https://metacubex.github.io/metacubexd/#/setup?%httphostname=%host&port=%port&secret=%secret' }]
+    const migrated = migrateLegacyTemplates(legacy, [...defaults, { id: 'metacubexd', name: 'MetaCubeXD', url: 'https://metacubex.github.io/metacubexd/#/setup?%httphostname=%host&port=%port&secret=%secret', httpCompatibilityEnabled: true }])
+    expect(migrated.find(item => item.id === 'metacubexd')?.httpCompatibilityEnabled).toBe(true)
+    expect(migrated.find(item => item.id === 'yacd')?.httpCompatibilityEnabled).toBe(false)
+    expect(areStoredTemplatesValid(legacy, [...defaults, { id: 'metacubexd', name: 'MetaCubeXD', url: 'https://metacubex.github.io/metacubexd/#/setup?%httphostname=%host&port=%port&secret=%secret', httpCompatibilityEnabled: true }])).toBe(true)
+  })
   it('accepts a known legacy MetaCubeXD preset as safely migratable stored data', () => {
     const oldMetaCube = { id: 'metacubexd', name: 'MetaCubeXD', url: 'https://metacubex.github.io/metacubexd/#/setup?hostname=%host&port=%port&secret=%secret' }
     const currentMetaCube = { id: 'metacubexd', name: 'MetaCubeXD', url: 'https://metacubex.github.io/metacubexd/#/setup?%httphostname=%host&port=%port&secret=%secret' }
