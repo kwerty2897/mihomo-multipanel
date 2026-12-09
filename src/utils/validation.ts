@@ -28,7 +28,7 @@ export function isValidProfile(item: unknown): item is Profile {
   return true
 }
 export function isValidTemplateUrl(value: string) {
-  const sample = value.trim().replace(/%host/g, '192.0.2.1').replace(/%port/g, '9090').replace(/%secret/g, 'sample-secret').replace(/%http/g, '').replace(/\{\{\s*[a-zA-Z][a-zA-Z0-9_]{0,31}\s*\}\}/g, 'sample-value').replace(/%(?![0-9A-Fa-f]{2})([a-zA-Z][a-zA-Z0-9_]{0,31})/g, 'sample-value')
+  const sample = value.trim().replace(/%host(?![a-zA-Z0-9_])/g, '192.0.2.1').replace(/%port(?![a-zA-Z0-9_])/g, '9090').replace(/%secret(?![a-zA-Z0-9_])/g, 'sample-secret').replace(/%http/g, '').replace(/\{\{\s*[a-zA-Z][a-zA-Z0-9_]{0,31}\s*\}\}/g, 'sample-value').replace(/%(?![0-9A-Fa-f]{2})([a-zA-Z][a-zA-Z0-9_]{0,31})/g, 'sample-value')
   try { const u = new URL(sample); return ['http:', 'https:'].includes(u.protocol) && !!u.hostname && !u.username && !u.password } catch { return false }
 }
 const VARIABLE_NAME = /^[a-zA-Z][a-zA-Z0-9_]{0,31}$/
