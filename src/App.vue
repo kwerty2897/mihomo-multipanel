@@ -398,7 +398,7 @@ function reloadPanel() {
   const frame = document.querySelector<HTMLIFrameElement>('.panel-frame')
   if (frame) frame.src = current.value.panelUrl
 }
-function formatVariablePlaceholder(name: string) { return `{{${name}}}` }
+function formatVariablePlaceholder(name: string) { return `%${name}` }
 function openTemplateVariableEditor() {
   templateVariableDrafts.value = reconcileTemplateVariables(templateUrl.value, templateVariableDrafts.value).map(variable => ({ ...variable }))
   newTemplateVariableName.value = ''
@@ -406,16 +406,18 @@ function openTemplateVariableEditor() {
 }
 function addTemplateVariable() {
   const name = newTemplateVariableName.value.trim()
-  if (!/^[a-zA-Z][a-zA-Z0-9_]{0,31}$/.test(name) || ['host', 'port', 'secret', 'http'].includes(name.toLowerCase()) || templateVariableDrafts.value.some(variable => variable.name.toLowerCase() === name.toLowerCase()) || templateUrl.value.includes('{{' + name + '}}')) return
+  if (!/^[a-zA-Z][a-zA-Z0-9_]{0,31}$/.test(name) || ['host', 'port', 'secret', 'http'].includes(name.toLowerCase()) || templateVariableDrafts.value.some(variable => variable.name.toLowerCase() === name.toLowerCase()) || detectTemplateVariableNames(templateUrl.value).some(existing => existing.toLowerCase() === name.toLowerCase())) return
   templateVariableDrafts.value = [...templateVariableDrafts.value, { name, label: name.replace(/[_-]+/g, ' ').replace(/^./, char => char.toUpperCase()), defaultValue: '', sensitive: /secret|token|password|credential|api.?key|auth/i.test(name) }]
   const separator = templateUrl.value.includes('?') ? '&' : '?'
-  templateUrl.value = templateUrl.value + separator + encodeURIComponent(name) + '={{' + name + '}}'
+  templateUrl.value = templateUrl.value + separator + encodeURIComponent(name) + '=%' + name
   newTemplateVariableName.value = ''
 }
 function removeTemplateVariable(name: string) {
-  templateUrl.value = templateUrl.value.replace(/([?&#])([^?&#=]+)=\{\{\s*([a-zA-Z][a-zA-Z0-9_]{0,31})\s*\}\}(?=([&#]|$))/g, (match, separator: string, _key: string, variableName: string, next: string | undefined) => variableName === name ? (separator === '?' && next === '&' ? '?' : '') : match)
-    .replace(/\{\{\s*([a-zA-Z][a-zA-Z0-9_]{0,31})\s*\}\}/g, (match, variableName: string) => variableName === name ? '' : match)
-    .replace(/\?&(?=[^?&#=]+=)/g, '?').replace(/\?&?(?=#|$)|&(?=#|$)/g, '')
+  const escapedName = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  const parameterPattern = new RegExp(`([?&#])([^?&#=]+)=(?:%${escapedName}(?![a-zA-Z0-9_])|\\{\\{\\s*${escapedName}\\s*\\}\\})(?=([&#]|$))`, 'g')
+  const placeholderPattern = new RegExp(`%${escapedName}(?![a-zA-Z0-9_])|\\{\\{\\s*${escapedName}\\s*\\}\\}`, 'g')
+  templateUrl.value = templateUrl.value.replace(parameterPattern, (_match, separator: string, _key: string, next: string | undefined) => separator === '?' && next === '&' ? '?' : '')
+    .replace(placeholderPattern, '').replace(/\?&(?=[^?&#=]+=)/g, '?').replace(/\?&?(?=#|$)|&(?=#|$)/g, '')
   templateVariableDrafts.value = templateVariableDrafts.value.filter(variable => variable.name !== name)
 }
 function saveTemplateVariableEditor() {
@@ -614,15 +616,15 @@ onUnmounted(() => {
     <div v-if="templateVariableEditorOpen" class="modal-backdrop template-variable-backdrop" @click.self="templateVariableEditorOpen = false">
       <section class="modal card template-variable-modal" role="dialog" aria-modal="true" :aria-label="translate('Template variables')">
         <div class="section-heading"><div><span class="eyebrow">{{ translate('TEMPLATE VARIABLES') }}</span><h2>{{ translate('Template variables') }}</h2></div><button class="close" :aria-label="translate('Close template variables')" @click="templateVariableEditorOpen = false">×</button></div>
-        <p class="hint">{{ translate('Variables detected in the URL are listed here. Change their labels and defaults, or add another placeholder.') }}</p>
+        <p class="hint">{{ translate('Custom placeholders such as %token or {{token}} are detected here. Built-in %host, %port and %secret fields are handled automatically.') }}</p>
         <div v-if="templateVariableDrafts.length" class="template-variable-list">
           <div v-for="variable in templateVariableDrafts" :key="variable.name" class="template-variable-editor-row">
             <div class="template-variable-editor-fields"><label>{{ translate('Variable') }} · <code>{{ formatVariablePlaceholder(variable.name) }}</code></label><input v-model="variable.label" :aria-label="translate('Variable label')"/><label>{{ translate('Default value') }}</label><input v-model="variable.defaultValue" :type="variable.sensitive ? 'password' : 'text'" :aria-label="translate('Default value')"/><label class="template-variable-sensitive"><input v-model="variable.sensitive" type="checkbox"/> {{ translate('Treat as sensitive') }}</label></div>
             <button type="button" class="template-remove" @click="removeTemplateVariable(variable.name)">{{ translate('Remove') }}</button>
           </div>
         </div>
-        <p v-else class="hint">{{ translate('No custom variables detected yet.') }}</p>
-        <div class="template-variable-add-row"><input v-model="newTemplateVariableName" :placeholder="translate('Variable name, e.g. token')" autocapitalize="none" spellcheck="false"/><button type="button" @click="addTemplateVariable" :disabled="!newTemplateVariableName.trim()">{{ translate('Add') }}</button></div>
+        <p v-else class="hint">{{ translate('No custom variables detected. Built-in %host, %port and %secret placeholders are handled automatically.') }}</p>
+        <div class="template-variable-add-row"><input v-model="newTemplateVariableName" :placeholder="translate('Variable name, e.g. token')" autocapitalize="none" spellcheck="false"/><button class="template-variable-add-button" type="button" @click="addTemplateVariable" :disabled="!newTemplateVariableName.trim()">{{ translate('Add') }}</button></div>
         <p class="hint">{{ translate('Adding a variable inserts its placeholder as a URL parameter. You can move it in the URL afterwards.') }}</p>
         <div class="modal-actions"><button class="secondary" @click="templateVariableEditorOpen = false">{{ translate('Cancel') }}</button><button @click="saveTemplateVariableEditor">{{ translate('Done') }}</button></div>
       </section>
