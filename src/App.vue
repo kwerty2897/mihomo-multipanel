@@ -412,9 +412,9 @@ function addTemplateVariable() {
   newTemplateVariableName.value = ''
 }
 function removeTemplateVariable(name: string) {
-  templateUrl.value = templateUrl.value.replace(/\{\{\s*([a-zA-Z][a-zA-Z0-9_]{0,31})\s*\}\}/g, (match, variableName: string) => variableName === name ? '' : match)
-    .replace(/\?&(?=[^?&#=]+=)/g, '?')
-    .replace(/\?&?(?=#|$)|&(?=#|$)/g, '')
+  templateUrl.value = templateUrl.value.replace(/([?&#])([^?&#=]+)=\{\{\s*([a-zA-Z][a-zA-Z0-9_]{0,31})\s*\}\}(?=([&#]|$))/g, (match, separator: string, _key: string, variableName: string, next: string | undefined) => variableName === name ? (separator === '?' && next === '&' ? '?' : '') : match)
+    .replace(/\{\{\s*([a-zA-Z][a-zA-Z0-9_]{0,31})\s*\}\}/g, (match, variableName: string) => variableName === name ? '' : match)
+    .replace(/\?&(?=[^?&#=]+=)/g, '?').replace(/\?&?(?=#|$)|&(?=#|$)/g, '')
   templateVariableDrafts.value = templateVariableDrafts.value.filter(variable => variable.name !== name)
 }
 function saveTemplateVariableEditor() {
