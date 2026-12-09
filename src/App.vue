@@ -58,7 +58,11 @@ watch(showSettings, value => {
 
 const themeMenuOpen = ref(false)
 const themeLabels: Record<Theme, string> = { system: 'Use system theme', light: 'Light', dark: 'Dark' }
-const greeting = computed(() => { const hour = new Date().getHours(); return hour < 5 ? 'Good night.' : hour < 12 ? 'Good morning.' : hour < 18 ? 'Good afternoon.' : hour < 22 ? 'Good evening.' : 'Good night.' })
+const greetingTime = ref(Date.now())
+const greeting = computed(() => { const hour = new Date(greetingTime.value).getHours(); return hour < 5 ? 'Good night' : hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : hour < 22 ? 'Good evening' : 'Good night' })
+let greetingTimer: number | undefined
+function refreshGreeting() { greetingTime.value = Date.now() }
+function handleGreetingVisibilityChange() { if (document.visibilityState === 'visible') refreshGreeting() }
 const importInput = ref<HTMLInputElement | null>(null)
 const importMessage = ref('')
 const profileStorageWarning = ref('')
@@ -387,6 +391,9 @@ watch(appOverlayOpen, open => {
   nativeBridge.send({ action: 'setOverlayOpen', open })
 }, { flush: 'sync', immediate: true })
 onMounted(() => {
+  refreshGreeting()
+  greetingTimer = window.setInterval(refreshGreeting, 60_000)
+  document.addEventListener('visibilitychange', handleGreetingVisibilityChange)
   window.addEventListener('android-back', handleAndroidBack)
   // Re-send persisted state after Vue has mounted and the native bridge is available.
   nativeBridge.send({ action: 'setBackInterceptEnabled', enabled: interceptPanelBack.value })
@@ -394,6 +401,8 @@ onMounted(() => {
   nativeBridge.send({ action: 'setOverlayOpen', open: appOverlayOpen.value })
 })
 onUnmounted(() => {
+  if (greetingTimer !== undefined) window.clearInterval(greetingTimer)
+  document.removeEventListener('visibilitychange', handleGreetingVisibilityChange)
   systemThemeQuery.removeEventListener('change', handleSystemThemeChange)
   window.removeEventListener('android-back', handleAndroidBack)
   document.body.style.overflow = ''
