@@ -58,7 +58,22 @@ watch(showSettings, value => {
 
 const themeMenuOpen = ref(false)
 const themeLabels: Record<Theme, string> = { system: 'Use system theme', light: 'Light', dark: 'Dark' }
-const greeting = computed(() => { const hour = new Date().getHours(); return hour < 5 ? 'Good night.' : hour < 12 ? 'Good morning.' : hour < 18 ? 'Good afternoon.' : hour < 22 ? 'Good evening.' : 'Good night.' })
+const greetingTime = ref(Date.now())
+const greeting = computed(() => { const hour = new Date(greetingTime.value).getHours(); return hour < 5 ? 'Good night' : hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : hour < 22 ? 'Good evening' : 'Good night' })
+let greetingTimer: number | undefined
+function scheduleGreetingRefresh() {
+  if (greetingTimer !== undefined) window.clearTimeout(greetingTimer)
+  const now = new Date()
+  greetingTime.value = now.getTime()
+  const nextBoundary = new Date(now)
+  const nextHour = [5, 12, 18, 22].find(hour => hour > now.getHours())
+  if (nextHour === undefined) nextBoundary.setDate(nextBoundary.getDate() + 1)
+  nextBoundary.setHours(nextHour ?? 5, 0, 0, 0)
+  greetingTimer = window.setTimeout(scheduleGreetingRefresh, Math.max(0, nextBoundary.getTime() - now.getTime() + 50))
+}
+function handleGreetingVisibilityChange() {
+  if (document.visibilityState === 'visible') scheduleGreetingRefresh()
+}
 const importInput = ref<HTMLInputElement | null>(null)
 const importMessage = ref('')
 const profileStorageWarning = ref('')
@@ -172,13 +187,22 @@ function safeDisplayUrl(value: string) {
       const hashQueryIndex = url.hash.indexOf('?')
       url.hash = url.hash.slice(0, hashQueryIndex) + maskQuery(url.hash.slice(hashQueryIndex))
     }
-    return url.toString()
+    return url.toString().replace(/%E2%80%A2/gi, '•')
   } catch {
     return maskQuery(value).replace(/(#[^?]*\?[^#]*)/g, match => maskQuery(match))
   }
 }
 function normalizedSecret() { return /^•+$/u.test(secret.value) ? '' : secret.value }
-function renderTemplate(template: string) { return template.replace(/%http/g, backendProtocol.value === 'http' ? 'http=true&' : '').replace(/%host/g, encodeURIComponent(host.value.trim())).replace(/%port/g, encodeURIComponent(port.value.trim())).replace(/%secret/g, encodeURIComponent(normalizedSecret())) }
+function renderTemplate(template: string) {
+  const value = normalizedSecret()
+  // Secret is an optional query parameter: omit the whole key/value pair when unset.
+  const withoutEmptySecret = value ? template : template.replace(/([?&#])([^?&#=]+)=%secret(?=([&#]|$))/g, (_match, separator: string, _key: string, next: string | undefined) => next && separator === '?' ? '?' : '')
+  return withoutEmptySecret
+    .replace(/%http/g, backendProtocol.value === 'http' ? 'http=true&' : '')
+    .replace(/%host/g, encodeURIComponent(host.value.trim()))
+    .replace(/%port/g, encodeURIComponent(port.value.trim()))
+    .replace(/%secret/g, encodeURIComponent(value))
+}
 function controllerFromFields() { const raw = host.value.trim().replace(/^https?:\/\//, '').trim(); const pt = port.value.trim(); if (!raw || /[\s/?#@]/.test(raw) || !/^\d{1,5}$/.test(pt) || Number(pt) < 1 || Number(pt) > 65535) return ''; const address = raw.includes(':') && !raw.startsWith('[') ? '[' + raw + ']' : raw; try { const u = new URL(backendProtocol.value + '://' + address + ':' + pt); if (!u.hostname || u.pathname !== '/' || u.search || u.hash) return ''; return u.origin } catch { return '' } }
 const current = computed(() => profiles.value.find(p => p.id === activeId.value) ?? null)
 const deviceKey = getDeviceGroupKey
@@ -378,6 +402,8 @@ watch(appOverlayOpen, open => {
   nativeBridge.send({ action: 'setOverlayOpen', open })
 }, { flush: 'sync', immediate: true })
 onMounted(() => {
+  scheduleGreetingRefresh()
+  document.addEventListener('visibilitychange', handleGreetingVisibilityChange)
   window.addEventListener('android-back', handleAndroidBack)
   // Re-send persisted state after Vue has mounted and the native bridge is available.
   nativeBridge.send({ action: 'setBackInterceptEnabled', enabled: interceptPanelBack.value })
@@ -385,6 +411,8 @@ onMounted(() => {
   nativeBridge.send({ action: 'setOverlayOpen', open: appOverlayOpen.value })
 })
 onUnmounted(() => {
+  if (greetingTimer !== undefined) window.clearTimeout(greetingTimer)
+  document.removeEventListener('visibilitychange', handleGreetingVisibilityChange)
   systemThemeQuery.removeEventListener('change', handleSystemThemeChange)
   window.removeEventListener('android-back', handleAndroidBack)
   document.body.style.overflow = ''
@@ -411,12 +439,12 @@ onUnmounted(() => {
       <div class="hero-top"><h1><em>{{ greeting }}</em></h1><button class="settings-button" aria-label="Settings" title="Settings" @click="showSettings = true">⚙</button></div>
     </section>
     <section id="connections" class="connection card device-hub">
-      <div class="section-heading"><div><span class="eyebrow">DEVICES</span><h2>Your devices</h2></div></div>
+      <div class="section-heading"><div><span class="eyebrow">DEVICES</span><h2>Your devices</h2></div><button v-if="devices.length" class="section-add-button" type="button" aria-label="Add device" title="Add device" @click="prepareAddDevice"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div>
       <div v-if="showDeviceSearch" class="device-search"><span class="device-search-icon">⌕</span><input v-model="deviceSearch" type="search" aria-label="Search devices and dashboards" placeholder="Search devices or dashboards"/><button v-if="deviceSearch" type="button" aria-label="Clear search" @click="deviceSearch = ''">×</button></div>
       <div v-if="devices.length && deviceSearch && !filteredDevices.length" class="search-empty"><strong>No matches</strong><span>Try another device or dashboard name.</span></div>
       <div v-if="devices.length" class="device-list">
         <article v-for="device in filteredDevices" :key="device.groupKey" class="device-card">
-          <div class="device-heading-row"><div class="device-heading"><div class="device-copy"><strong>{{ device.name }}</strong><span>{{ safeDisplayUrl(device.controller) }}</span><small>{{ device.dashboards.length }} dashboard{{ device.dashboards.length === 1 ? "" : "s" }}</small></div></div><div class="device-actions"><button type="button" :aria-label="expandedDevices.includes(device.groupKey) ? 'Collapse dashboards' : 'Expand dashboards'" :title="expandedDevices.includes(device.groupKey) ? 'Collapse dashboards' : 'Expand dashboards'" @click="toggleDevice(device.groupKey)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6" :transform="expandedDevices.includes(device.groupKey) ? 'rotate(90 12 12)' : undefined"/></svg></button><button type="button" aria-label="Add dashboard" title="Add dashboard" @click="prepareAddDashboard(device)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><button type="button" aria-label="Rename device" title="Rename device" @click="prepareEditDevice(device)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/></svg></button><button type="button" aria-label="Delete device" title="Delete device" @click="deleteDevice(device.groupKey)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2m-11 0 1 14h12l1-14M10 10v6m4-6v6"/></svg></button></div></div>
+          <div class="device-heading-row"><div class="device-heading" role="button" tabindex="0" :aria-expanded="expandedDevices.includes(device.groupKey)" :aria-label="(expandedDevices.includes(device.groupKey) ? 'Collapse ' : 'Expand ') + device.name + ' dashboards'" @click="toggleDevice(device.groupKey)" @keydown.enter.prevent="toggleDevice(device.groupKey)" @keydown.space.prevent="toggleDevice(device.groupKey)"><div class="device-copy"><strong>{{ device.name }}</strong><span>{{ safeDisplayUrl(device.controller) }}</span><small>{{ device.dashboards.length }} dashboard{{ device.dashboards.length === 1 ? "" : "s" }}</small></div></div><div class="device-actions"><button type="button" aria-label="Add dashboard" title="Add dashboard" @click.stop="prepareAddDashboard(device)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><button type="button" aria-label="Rename device" title="Rename device" @click.stop="prepareEditDevice(device)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/></svg></button><button type="button" aria-label="Delete device" title="Delete device" @click.stop="deleteDevice(device.groupKey)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2m-11 0 1 14h12l1-14M10 10v6m4-6v6"/></svg></button></div></div>
           <Transition name="device-expand">
           <div v-if="expandedDevices.includes(device.groupKey)" class="device-dashboards">
             <div class="dashboard-grid" :class="'dashboard-count-' + device.dashboards.length">
@@ -428,7 +456,7 @@ onUnmounted(() => {
         </article>
       </div>
       <div v-else class="empty-state"><div class="empty-state-icon"><span>◇</span><span>⌁</span><span>▦</span></div><h3>Nothing connected yet</h3><p>Add your first Mihomo device to keep its dashboards together in one place.</p><button class="add-button empty-add-button" @click="prepareAddDevice"><span class="plus">＋</span> Add your first device</button></div>
-      <button v-if="devices.length" class="add-button" @click="prepareAddDevice"><span class="plus">＋</span> Add device</button>
+      
     </section>    <footer>EARLY PROTOTYPE</footer>
     </template>
 
@@ -519,7 +547,7 @@ onUnmounted(() => {
         <div class="section-heading"><div><span class="eyebrow">NEW CONNECTION</span><h2>Add controller</h2></div><button class="close" @click="showAdd = false">×</button></div>
         <label for="profile-name">Name (optional)</label><input id="profile-name" v-model="name" placeholder="Home, VPS, Router…"/>
         <label>Dashboard template</label><div class="template-picker"><button type="button" class="template-picker-trigger" aria-haspopup="dialog" :aria-expanded="templatePickerOpen" @click="templatePickerOpen = !templatePickerOpen"><span>{{ panelTemplates.find(t => t.id === selectedTemplateId)?.name || 'Not selected' }}</span><span class="picker-chevron">⌄</span></button><div v-if="templatePickerOpen" class="template-picker-backdrop" @click.self="templatePickerOpen = false"><section class="template-picker-dialog" role="dialog" aria-modal="true" aria-label="Choose a dashboard template"><div class="template-picker-menu-heading">Choose a dashboard template</div><button type="button" class="template-picker-option template-picker-option-rich" @click="selectedTemplateId = ''; templatePickerOpen = false"><span class="template-option-icon">○</span><span class="template-option-copy"><strong>Not selected</strong><small>Configure dashboard URL manually</small></span></button><button v-for="t in panelTemplates" :key="t.id" type="button" class="template-picker-option template-picker-option-rich" @click="selectedTemplateId = t.id; templatePickerOpen = false"><span class="template-option-icon">▤</span><span class="template-option-copy"><strong>{{ t.name }}</strong><small>Use this dashboard preset</small></span><span class="template-option-check">{{ selectedTemplateId === t.id ? '✓' : '' }}</span></button></section></div></div>
-        <template v-if="selectedTemplate"><p class="hint live-template-url">URL preview: {{ safeDisplayUrl(livePanelUrl) }}</p><label for="add-host">Host / IP</label><input id="add-host" v-model="host" placeholder="192.168.1.1" autocapitalize="none" spellcheck="false" @focus="scrollInputIntoView"/><label for="add-port">Port</label><input id="add-port" v-model="port" inputmode="numeric" placeholder="9090" @focus="scrollInputIntoView"/><label>Backend protocol</label><div class="backend-protocol-control" role="group" aria-label="Backend protocol"><button type="button" :class="{ selected: backendProtocol === 'http' }" :aria-pressed="backendProtocol === 'http'" @click="backendProtocol = 'http'">HTTP</button><button type="button" :class="{ selected: backendProtocol === 'https' }" :aria-pressed="backendProtocol === 'https'" @click="backendProtocol = 'https'">HTTPS</button></div><p class="hint">HTTP is the default for Mihomo. Choose HTTPS only when the controller has TLS enabled.</p><label for="add-secret">Secret (optional)</label><div class="secret-input-wrap"><input id="add-secret" v-model="secret" :type="revealSecret ? 'text' : 'password'" autocapitalize="none" spellcheck="false" @focus="scrollInputIntoView"/><button type="button" class="secret-toggle" @click="revealSecret = !revealSecret">{{ revealSecret ? 'Hide' : 'Show' }}</button></div><label for="add-mihomo-url">Mihomo URL (optional)</label><input id="add-mihomo-url" v-model="mihomoUrl" placeholder="http://192.168.1.1:9090" autocapitalize="none" spellcheck="false" @focus="scrollInputIntoView"/><p class="hint">Optional direct API address, used for availability checks if the dashboard is hosted elsewhere.</p></template>
+        <template v-if="selectedTemplate"><p class="hint live-template-url">URL preview: {{ safeDisplayUrl(livePanelUrl) }}</p><label for="add-host">Host / IP</label><input id="add-host" v-model="host" placeholder="192.168.1.1" autocapitalize="none" spellcheck="false" @focus="scrollInputIntoView"/><label for="add-port">Port</label><input id="add-port" v-model="port" inputmode="numeric" placeholder="9090" @focus="scrollInputIntoView"/><label>Backend protocol</label><div class="backend-protocol-control" role="group" aria-label="Backend protocol"><button type="button" :class="{ selected: backendProtocol === 'http' }" :aria-pressed="backendProtocol === 'http'" @click="backendProtocol = 'http'">HTTP</button><button type="button" :class="{ selected: backendProtocol === 'https' }" :aria-pressed="backendProtocol === 'https'" @click="backendProtocol = 'https'">HTTPS</button></div><p class="hint">HTTP is the default for Mihomo. Choose HTTPS only when the controller has TLS enabled.</p><label for="add-secret">Secret (optional)</label><div class="secret-input-wrap"><input id="add-secret" v-model="secret" :type="revealSecret ? 'text' : 'password'" autocapitalize="none" spellcheck="false" autocomplete="new-password" @focus="scrollInputIntoView"/><button type="button" class="secret-toggle" @click="revealSecret = !revealSecret">{{ revealSecret ? 'Hide' : 'Show' }}</button></div><label for="add-mihomo-url">Mihomo URL (optional)</label><input id="add-mihomo-url" v-model="mihomoUrl" placeholder="http://192.168.1.1:9090" autocapitalize="none" spellcheck="false" @focus="scrollInputIntoView"/><p class="hint">Optional direct API address, used for availability checks if the dashboard is hosted elsewhere.</p></template>
         <template v-else><label for="manual-panel-url">Dashboard URL</label><input id="manual-panel-url" v-model="manualPanelUrl" placeholder="https://dashboard.example" autocapitalize="none" spellcheck="false" @focus="scrollInputIntoView"/><p class="hint">The dashboard will open as entered. Configure its connection manually inside the dashboard.</p></template>
         <div class="modal-actions"><button class="secondary" @click="showAdd = false">Cancel</button><button @click="addProfile" :disabled="addSaveDisabled">Save</button></div>
       </section>
