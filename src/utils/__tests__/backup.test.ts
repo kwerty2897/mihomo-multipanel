@@ -3,7 +3,7 @@ import { parseBackup, encodeSecret } from '../backup'
 import type { Profile, PanelTemplate } from '../validation'
 
 const templates: PanelTemplate[] = [{ id: 'yacd', name: 'YACD', url: 'https://example.test/?host=%host' }]
-const profile: Profile = { id: 5, name: 'Test', controller: 'http://192.168.1.1:9090', panelUrl: 'https://dash.test', secret: 'секрет' }
+const profile: Profile = { id: 5, name: 'Test', controller: 'http://192.168.1.1:9090', panelUrl: 'https://dash.test', secret: 'секрет', templateValues: { token: 'private-value' } }
 const payload = { profiles: [profile], settings: { theme: 'dark', animations: false } }
 function wrap(version: 2 | 3, inner: unknown) {
   return { app: 'mihomo-multipanel', version, secret: encodeSecret(JSON.stringify(inner)) }
@@ -22,12 +22,14 @@ describe('backup parsing', () => {
   it('preserves custom templates and decodes profile secrets in a v3 backup', () => {
     const customTemplates: PanelTemplate[] = [
       ...templates,
-      { id: 'custom-zash', name: 'Private Zash', url: 'https://dash.example.test/#/setup?hostname=%host&port=%port&secret=%secret' },
+      { id: 'custom-zash', name: 'Private Zash', url: 'https://dash.example.test/#/setup?hostname=%host&port=%port&secret=%secret&token={{token}}', variables: [{ name: 'token', label: 'API token', defaultValue: '', sensitive: true }] },
     ]
     const inner = { ...payload, profiles: [{ ...profile, secret: encodeSecret(profile.secret ?? '') }], profileSecretsEncoded: true, settings: { ...payload.settings, panelTemplates: customTemplates } }
     const result = parseBackup(wrap(3, inner), templates, ['yacd'])
     expect(result.settings.panelTemplates).toEqual(customTemplates)
     expect(result.profiles[0].secret).toBe('секрет')
+    expect(result.profiles[0].templateValues).toEqual({ token: 'private-value' })
+    expect((result.settings.panelTemplates as PanelTemplate[])[1].variables).toEqual([{ name: 'token', label: 'API token', defaultValue: '', sensitive: true }])
   })
   it('preserves an intentionally empty dashboard template list', () => {
     const result = parseBackup(wrap(2, { ...payload, settings: { panelTemplates: [] } }), templates, ['yacd'])
