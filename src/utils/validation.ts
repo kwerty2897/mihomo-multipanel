@@ -36,12 +36,13 @@ const RESERVED_VARIABLE_NAMES = new Set(['host', 'port', 'secret', 'http'])
 
 export function detectTemplateVariableNames(url: string): string[] {
   const names = new Set<string>()
+  const normalizedUrl = url.replace(/%http/g, '')
   const patterns = [
     /\{\{\s*([a-zA-Z][a-zA-Z0-9_]{0,31})\s*\}\}/g,
     /%(?![0-9A-Fa-f]{2})([a-zA-Z][a-zA-Z0-9_]{0,31})/g,
   ]
   for (const pattern of patterns) {
-    for (const match of url.matchAll(pattern)) {
+    for (const match of normalizedUrl.matchAll(pattern)) {
       const name = match[1]
       if (!RESERVED_VARIABLE_NAMES.has(name.toLowerCase())) names.add(name)
     }
@@ -138,9 +139,9 @@ export function renderTemplateUrl(
   }
   return result
     .replace(/%http/g, values.allowHttp ? 'http=true&' : '')
-    .replace(/%host/g, encodeURIComponent(values.host.trim()))
-    .replace(/%port/g, encodeURIComponent(values.port.trim()))
-    .replace(/%secret/g, encodeURIComponent(values.secret))
+    .replace(/%host(?![a-zA-Z0-9_])/g, encodeURIComponent(values.host.trim()))
+    .replace(/%port(?![a-zA-Z0-9_])/g, encodeURIComponent(values.port.trim()))
+    .replace(/%secret(?![a-zA-Z0-9_])/g, encodeURIComponent(values.secret))
     .replace(/\{\{\s*([a-zA-Z][a-zA-Z0-9_]{0,31})\s*\}\}/g, (_match, name: string) => encodeURIComponent(values.custom?.[name] ?? ''))
     .replace(/%(?![0-9A-Fa-f]{2})([a-zA-Z][a-zA-Z0-9_]{0,31})/g, (match, name: string) => RESERVED_VARIABLE_NAMES.has(name.toLowerCase()) ? match : encodeURIComponent(values.custom?.[name] ?? ''))
 }
