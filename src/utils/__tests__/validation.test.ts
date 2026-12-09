@@ -103,7 +103,7 @@ describe('template validation', () => {
   it('migrates the original built-in MetaCubeXD URL and enables its compatibility flag by default', () => {
     const oldMetaCube = { id: 'metacubexd', name: 'MetaCubeXD', url: 'https://metacubex.github.io/metacubexd/#/setup?hostname=%host&port=%port&secret=%secret' }
     const currentMetaCube = { id: 'metacubexd', name: 'MetaCubeXD', url: 'https://metacubex.github.io/metacubexd/#/setup?%httphostname=%host&port=%port&secret=%secret', httpCompatibilityEnabled: true }
-    expect(migrateLegacyTemplates([...defaults, oldMetaCube], [...defaults, currentMetaCube])).toEqual([...defaults, currentMetaCube])
+    expect(migrateLegacyTemplates([...defaults, oldMetaCube], [...defaults, currentMetaCube])).toEqual([{ ...defaults[0], httpCompatibilityEnabled: false }, { ...defaults[1], httpCompatibilityEnabled: false }, currentMetaCube])
   })
   it('migrates missing per-preset compatibility settings without invalidating existing settings', () => {
     const legacy = [...defaults, { id: 'metacubexd', name: 'MetaCubeXD', url: 'https://metacubex.github.io/metacubexd/#/setup?%httphostname=%host&port=%port&secret=%secret' }]
