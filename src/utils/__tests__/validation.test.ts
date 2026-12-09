@@ -50,6 +50,14 @@ describe('dashboard template rendering', () => {
     expect(renderTemplateUrl('https://dash.test/#/setup?hostname=%host&secret=%secret', values)).toBe('https://dash.test/#/setup?hostname=router.local')
   })
 
+  it('removes a lone empty secret parameter and dangling query separators', () => {
+    expect(renderTemplateUrl('https://dash.test/?secret=%secret', values)).toBe('https://dash.test/')
+    expect(renderTemplateUrl('https://dash.test/?secret=%secret&', values)).toBe('https://dash.test/')
+    expect(renderTemplateUrl('https://dash.test/?hostname=%host&secret=%secret&', values)).toBe('https://dash.test/?hostname=router.local')
+    expect(renderTemplateUrl('https://dash.test/#/setup?secret=%secret&', values)).toBe('https://dash.test/#/setup')
+    expect(renderTemplateUrl('https://dash.test/#/setup?hostname=%host&secret=%secret&', values)).toBe('https://dash.test/#/setup?hostname=router.local')
+  })
+
   it('preserves and URL-encodes a supplied secret', () => {
     expect(renderTemplateUrl('https://dash.test/?hostname=%host&secret=%secret', { ...values, secret: 'a b&c' })).toBe('https://dash.test/?hostname=router.local&secret=a%20b%26c')
   })
