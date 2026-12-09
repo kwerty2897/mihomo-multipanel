@@ -32,6 +32,8 @@ describe('profile validation', () => {
     expect(isValidProfile({ ...profile, mihomoUrl: 'ftp://example.test' })).toBe(false)
     expect(isValidProfile({ ...profile, backendProtocol: 'ftp' })).toBe(false)
     expect(isValidProfile({ ...profile, backendProtocol: 'https' })).toBe(true)
+    expect(isValidProfile({ ...profile, httpCompatibilityEnabled: true })).toBe(true)
+    expect(isValidProfile({ ...profile, httpCompatibilityEnabled: 'yes' })).toBe(false)
     expect(isValidProfile([])).toBe(false)
     expect(isValidProfile(null)).toBe(false)
   })
@@ -68,7 +70,7 @@ describe('dashboard template rendering', () => {
     expect(renderTemplateUrl(template, { ...values, allowHttp: false })).toBe('https://yacd.example/?hostname=router.local&port=9090')
   })
 
-  it('adds the HTTP compatibility flag only when requested', () => {
+  it('adds the HTTP compatibility flag only when the preset setting enables it', () => {
     const template = 'https://dash.test/#/setup?%httphostname=%host&port=%port'
     expect(renderTemplateUrl(template, values)).toBe('https://dash.test/#/setup?hostname=router.local&port=9090')
     expect(renderTemplateUrl(template, { ...values, allowHttp: true })).toBe('https://dash.test/#/setup?http=true&hostname=router.local&port=9090')
@@ -98,10 +100,17 @@ describe('template validation', () => {
       { id: '', name: 'Invalid', url: 'https://example.test' }, { id: 'bad', name: 'Bad', url: 'javascript:alert(1)' },
     ], defaults)).toEqual([defaults[0]])
   })
-  it('migrates the original built-in MetaCubeXD URL to the HTTP-aware setup URL', () => {
+  it('migrates the original built-in MetaCubeXD URL and enables its compatibility flag by default', () => {
     const oldMetaCube = { id: 'metacubexd', name: 'MetaCubeXD', url: 'https://metacubex.github.io/metacubexd/#/setup?hostname=%host&port=%port&secret=%secret' }
-    const currentMetaCube = { id: 'metacubexd', name: 'MetaCubeXD', url: 'https://metacubex.github.io/metacubexd/#/setup?%httphostname=%host&port=%port&secret=%secret' }
-    expect(migrateLegacyTemplates([...defaults, oldMetaCube], [...defaults, currentMetaCube])).toEqual([...defaults, currentMetaCube])
+    const currentMetaCube = { id: 'metacubexd', name: 'MetaCubeXD', url: 'https://metacubex.github.io/metacubexd/#/setup?%httphostname=%host&port=%port&secret=%secret', httpCompatibilityEnabled: true }
+    expect(migrateLegacyTemplates([...defaults, oldMetaCube], [...defaults, currentMetaCube])).toEqual([{ ...defaults[0], httpCompatibilityEnabled: false }, { ...defaults[1], httpCompatibilityEnabled: false }, currentMetaCube])
+  })
+  it('migrates missing per-preset compatibility settings without invalidating existing settings', () => {
+    const legacy = [...defaults, { id: 'metacubexd', name: 'MetaCubeXD', url: 'https://metacubex.github.io/metacubexd/#/setup?%httphostname=%host&port=%port&secret=%secret' }]
+    const migrated = migrateLegacyTemplates(legacy, [...defaults, { id: 'metacubexd', name: 'MetaCubeXD', url: 'https://metacubex.github.io/metacubexd/#/setup?%httphostname=%host&port=%port&secret=%secret', httpCompatibilityEnabled: true }])
+    expect(migrated.find(item => item.id === 'metacubexd')?.httpCompatibilityEnabled).toBe(true)
+    expect(migrated.find(item => item.id === 'yacd')?.httpCompatibilityEnabled).toBe(false)
+    expect(areStoredTemplatesValid(legacy, [...defaults, { id: 'metacubexd', name: 'MetaCubeXD', url: 'https://metacubex.github.io/metacubexd/#/setup?%httphostname=%host&port=%port&secret=%secret', httpCompatibilityEnabled: true }])).toBe(true)
   })
   it('accepts a known legacy MetaCubeXD preset as safely migratable stored data', () => {
     const oldMetaCube = { id: 'metacubexd', name: 'MetaCubeXD', url: 'https://metacubex.github.io/metacubexd/#/setup?hostname=%host&port=%port&secret=%secret' }
@@ -111,7 +120,7 @@ describe('template validation', () => {
   })
   it('does not overwrite a customized MetaCubeXD template', () => {
     const customMetaCube = { id: 'metacubexd', name: 'My MetaCubeXD', url: 'https://example.test/#/setup?hostname=%host' }
-    expect(migrateLegacyTemplates([...defaults, customMetaCube], [...defaults, { id: 'metacubexd', name: 'MetaCubeXD', url: 'https://metacubex.github.io/metacubexd/#/setup?%httphostname=%host&port=%port&secret=%secret' }])).toEqual([...defaults, customMetaCube])
+    expect(migrateLegacyTemplates([...defaults, customMetaCube], [...defaults, { id: 'metacubexd', name: 'MetaCubeXD', url: 'https://metacubex.github.io/metacubexd/#/setup?%httphostname=%host&port=%port&secret=%secret' }])).toEqual([{ ...defaults[0], httpCompatibilityEnabled: false }, { ...defaults[1], httpCompatibilityEnabled: false }, { ...customMetaCube, httpCompatibilityEnabled: false }])
   })
   it('uses defaults when persisted value is not an array', () => { expect(validateTemplates(null, defaults)).toBe(defaults) })
 })

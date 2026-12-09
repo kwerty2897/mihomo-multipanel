@@ -135,8 +135,9 @@
   "Backup contains duplicate connection IDs.": "В резервной копии есть повторяющиеся идентификаторы подключений.",
   "Import {count} connection(s) and settings? This will replace current saved data.": "Импортировать подключений: {count} и настройки? Текущие сохранённые данные будут заменены.",
   "Open {name} dashboard; long press to edit": "Открыть панель {name}; удерживайте для редактирования",
-  "For this template, HTTP also adds the http=true compatibility parameter to its setup URL.": "Для этого шаблона HTTP также добавляет параметр совместимости http=true в ссылку настройки.",
-  "This template does not use the http=true compatibility parameter.": "Этот шаблон не использует параметр совместимости http=true.",
   "Mihomo controller protocol": "Протокол контроллера Mihomo",
-  "Controls the scheme used to build the controller address from Host / IP and Port. A manually entered Mihomo URL takes precedence. It does not change the dashboard website URL.": "Задаёт протокол адреса контроллера, формируемого из полей «Хост / IP» и «Порт». Если указан отдельный адрес Mihomo, используется он. На адрес сайта панели это не влияет."
+  "Controls the scheme used to build the controller address from Host / IP and Port. A manually entered Mihomo URL takes precedence. It does not change the dashboard website URL.": "Задаёт протокол адреса контроллера, формируемого из полей «Хост / IP» и «Порт». Если указан отдельный адрес Mihomo, используется он. На адрес сайта панели это не влияет.",
+  "HTTP compatibility parameter": "Параметр совместимости HTTP",
+  "Add http=true to this dashboard setup URL. This is separate from the controller protocol.": "Добавляет http=true в ссылку настройки этой панели. Не зависит от протокола контроллера.",
+  "Add http=true when this preset is used.": "Добавлять http=true при использовании этого пресета."
 }
