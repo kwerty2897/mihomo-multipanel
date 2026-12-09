@@ -1,4 +1,4 @@
-export type Profile = { id: number; name: string; deviceName?: string; deviceGroupId?: string; controller: string; panelUrl: string; panelTemplateId?: string; host?: string; port?: string; secret?: string; mihomoUrl?: string }
+export type Profile = { id: number; name: string; deviceName?: string; deviceGroupId?: string; controller: string; panelUrl: string; panelTemplateId?: string; host?: string; port?: string; secret?: string; mihomoUrl?: string; backendProtocol?: 'http' | 'https' }
 export type PanelTemplate = { id: string; name: string; url: string }
 
 export function normalizeUrl(value: string) {
@@ -21,6 +21,7 @@ export function isValidProfile(item: unknown): item is Profile {
   if (p.port !== undefined && typeof p.port !== 'string') return false
   if (p.secret !== undefined && typeof p.secret !== 'string') return false
   if (p.mihomoUrl !== undefined && (typeof p.mihomoUrl !== 'string' || (p.mihomoUrl.trim() !== '' && !isCredentialFreeUrl(p.mihomoUrl)))) return false
+  if (p.backendProtocol !== undefined && p.backendProtocol !== 'http' && p.backendProtocol !== 'https') return false
   return true
 }
 export function isValidTemplateUrl(value: string) {
@@ -47,8 +48,8 @@ export function validateTemplates(value: unknown, defaults: PanelTemplate[]): Pa
   return value.length > 0 && validated.length === 0 ? defaults : validated
 }
 // Upgrade the original built-in MetaCubeXD preset without overwriting user-customized templates.
-export function migrateLegacyTemplates(value: unknown, defaults: PanelTemplate[]): PanelTemplate[] {
-  if (!Array.isArray(value)) return validateTemplates(value, defaults)
+function migrateLegacyTemplateEntries(value: unknown, defaults: PanelTemplate[]): unknown[] | null {
+  if (!Array.isArray(value)) return null
   const currentMetaCube = defaults.find(template => template.id === 'metacubexd')
   const legacyMetaCubeUrl = 'https://metacubex.github.io/metacubexd/#/setup?hostname=%host&port=%port&secret=%secret'
   const migrated = value.map(item => {
@@ -58,7 +59,19 @@ export function migrateLegacyTemplates(value: unknown, defaults: PanelTemplate[]
       ? { ...template, url: currentMetaCube.url }
       : item
   })
-  return validateTemplates(migrated, defaults)
+  return migrated
+}
+
+export function migrateLegacyTemplates(value: unknown, defaults: PanelTemplate[]): PanelTemplate[] {
+  const migrated = migrateLegacyTemplateEntries(value, defaults)
+  return validateTemplates(migrated ?? value, defaults)
+}
+
+// Stored templates are valid when normalization changes nothing except the known legacy preset migration.
+export function areStoredTemplatesValid(value: unknown, defaults: PanelTemplate[]): boolean {
+  const migrated = migrateLegacyTemplateEntries(value, defaults)
+  if (!migrated) return false
+  return JSON.stringify(validateTemplates(migrated, defaults)) === JSON.stringify(migrated)
 }
 
 export function validateQuickTemplateIds(value: unknown, templates: PanelTemplate[], defaultIds: string[]): string[] {
