@@ -358,7 +358,6 @@ html,body,#app{width:100%;max-width:100%;overflow-x:hidden;margin:0}
 
 
 /* Main screen polish: compact tiles, quieter URL metadata and clear drag states. */
-.device-card{transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease}
 .device-heading{padding:13px 14px}
 .device-copy{gap:3px}
 .device-copy strong{font-size:15px;letter-spacing:-.015em}
