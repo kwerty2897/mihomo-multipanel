@@ -144,7 +144,7 @@
   "Template variables": "Template variables",
   "TEMPLATE VARIABLES": "TEMPLATE VARIABLES",
   "Close template variables": "Close template variables",
-  "Custom placeholders such as %token or {{token}} are detected here. Built-in %host, %port and %secret fields are handled automatically.": "Custom placeholders such as %token or {{token}} are detected here. Built-in %host, %port and %secret fields are handled automatically.",
+  "Custom placeholders such as %token are detected here. Built-in %host, %port and %secret fields are handled automatically.": "Custom placeholders such as %token are detected here. Built-in %host, %port and %secret fields are handled automatically.",
   "Variable": "Variable",
   "Variable label": "Variable label",
   "Default value": "Default value",
