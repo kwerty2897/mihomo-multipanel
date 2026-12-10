@@ -174,7 +174,7 @@ export function renderTemplateUrl(
 ) {
   let result = template
   const secretAliases = Object.entries(values.sources || {}).filter(([, source]) => source === 'secret').map(([name]) => name)
-  const emptySecretNames = ['secret', ...secretAliases].filter(name => !(name === 'secret' ? values.secret : values.custom?.[name]))
+  const emptySecretNames = ['secret', ...secretAliases].filter(name => !((name === 'secret' || values.sources?.[name] === 'secret') ? values.secret : values.custom?.[name]))
   result = result.replace(/([?&#])([^?&#=]+)=(%[a-zA-Z][a-zA-Z0-9_]{0,31}|\{\{\s*([a-zA-Z][a-zA-Z0-9_]{0,31})\s*\}\})(?=([&#]|$))/g,
     (match, separator: string, _key: string, placeholder: string, doubleName: string | undefined, next: string | undefined) => {
       const name = placeholder.startsWith('%') ? placeholder.slice(1) : doubleName
