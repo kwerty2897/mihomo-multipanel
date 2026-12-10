@@ -14,6 +14,7 @@ on:
       - 'package-lock.json'
       - '.github/workflows/android-apk.yml'
       - '.github/renovate.json'
+      - '.github/workflows/update-android-sdk.yml'
   push:
     branches: [main]
     paths:
@@ -26,6 +27,7 @@ on:
       - 'package-lock.json'
       - '.github/workflows/android-apk.yml'
       - '.github/renovate.json'
+      - '.github/workflows/update-android-sdk.yml'
 
 permissions:
   contents: read
