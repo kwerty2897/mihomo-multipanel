@@ -173,22 +173,17 @@ export function renderTemplateUrl(
   values: { host: string; port: string; secret: string; allowHttp: boolean; custom?: Record<string, string>; sources?: Record<string, 'custom' | 'host' | 'port' | 'secret'> },
 ) {
   let result = template
-  const emptySecretAliases = Object.entries(values.sources || {}).filter(([, source]) => source === 'secret').map(([name]) => name)
-  const emptySecretPlaceholders = ['secret', ...emptySecretAliases].filter(name => !(name === 'secret' ? values.secret : values.custom?.[name]))
-  for (const name of emptySecretPlaceholders) {
-    const escaped = name.replace(/[.*+?^${}()|[\\]\\]/g, '\\  let result = template
-  if (!values.secret) {')
-    const placeholder = new RegExp('([?&#])([^?&#=]+)=(?:%' + escaped + '|\\{\\{\\s*' + escaped + '\\s*\\}\\})(?=([&#]|$))', 'g')
-    result = result.replace(placeholder, (_match, separator: string, _key: string, next: string | undefined) => separator === '?' && next === '&' ? '?' : '')
+  const secretAliases = Object.entries(values.sources || {}).filter(([, source]) => source === 'secret').map(([name]) => name)
+  const emptySecretNames = ['secret', ...secretAliases].filter(name => !(name === 'secret' ? values.secret : values.custom?.[name]))
+  for (const name of emptySecretNames) {
+    const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+    const parameter = new RegExp('([?&#])([^?&#=]+)=(?:%' + escaped + '|\\{\\{\\s*' + escaped + '\\s*\\}\\})(?=([&#]|$))', 'g')
+    result = result.replace(parameter, (_match, separator: string, _key: string, next: string | undefined) => separator === '?' && next === '&' ? '?' : '')
   }
-  if (emptySecretPlaceholders.length) {
+  if (emptySecretNames.length) {
     result = result
-      .replace(/([?&#])([^?&#=]+)=%secret(?=([&#]|$))/g,
-        (_match, separator: string, _key: string, next: string | undefined) =>
-          separator === '?' && next === '&' ? '?' : '')
-      .replace(/\?&(?=[^?&#=]+=)/g, '?')
-      // Remove a leftover query separator when the empty secret was the final parameter.
-      .replace(/\?&?(?=#|$)|&(?=#|$)/g, '')
+      .replace(/\\?&(?=[^?&#=]+=)/g, '?')
+      .replace(/\\?&?(?=#|$)|&(?=#|$)/g, '')
   }
   const variableValue = (name: string) => {
     const source = values.sources?.[name] || 'custom'
@@ -203,10 +198,9 @@ export function renderTemplateUrl(
     .replace(/%host(?![a-zA-Z0-9_])/g, encodeURIComponent(values.host.trim()))
     .replace(/%port(?![a-zA-Z0-9_])/g, encodeURIComponent(values.port.trim()))
     .replace(/%secret(?![a-zA-Z0-9_])/g, encodeURIComponent(values.secret))
-    .replace(/\{\{\s*([a-zA-Z][a-zA-Z0-9_]{0,31})\s*\}\}/g, (_match, name: string) => encodeURIComponent(values.custom?.[name] ?? ''))
-    .replace(/%(?![0-9A-Fa-f]{2})([a-zA-Z][a-zA-Z0-9_]{0,31})/g, (match, name: string) => RESERVED_VARIABLE_NAMES.has(name.toLowerCase()) ? match : encodeURIComponent(values.custom?.[name] ?? ''))
+    .replace(/\\{\\{\\s*([a-zA-Z][a-zA-Z0-9_]{0,31})\\s*\\}\\}/g, (_match, name: string) => encodeURIComponent(variableValue(name)))
+    .replace(/%(?![0-9A-Fa-f]{2})([a-zA-Z][a-zA-Z0-9_]{0,31})/g, (match, name: string) => RESERVED_VARIABLE_NAMES.has(name.toLowerCase()) ? match : encodeURIComponent(variableValue(name)))
 }
-
 export function resolveProfileName(name: string, presetName: string | undefined, fallback: string) {
   return name.trim() || presetName || fallback
 }
