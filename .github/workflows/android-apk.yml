@@ -64,6 +64,8 @@ jobs:
         with:
           path: ${{ runner.temp }}/android-sdk
           key: android-sdk-${{ runner.os }}-platform37.0-build-tools35-ndk27.2.12479018-v1
+          restore-keys: |
+            android-sdk-${{ runner.os }}-
 
       - name: Install Android CLI
         run: |
