@@ -60,7 +60,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/android-sdk"
 
       - name: Cache Android SDK
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ${{ runner.temp }}/android-sdk
           key: android-sdk-${{ runner.os }}-platform36-build-tools35-ndk27.2.12479018-v1
