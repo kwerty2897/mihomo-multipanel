@@ -270,7 +270,7 @@ function safeProfilePanelUrl(profile: Profile) {
   const template = panelTemplates.value.find(item => item.id === profile.panelTemplateId)
   const templateVariables = template?.variables || []
   const storedSensitiveVariables = (profile.sensitiveTemplateVariables || []).filter(name => !templateVariables.some(variable => variable.name === name)).map(name => ({ name, label: name, sensitive: true }))
-  const variables = [...templateVariables.map(variable => variable.source === 'secret' ? { ...variable, sensitive: true } : variable), ...storedSensitiveVariables]
+  const variables = [...templateVariables.map(variable => variable.source === 'secret' || profile.sensitiveTemplateVariables?.includes(variable.name) ? { ...variable, sensitive: true } : variable), ...storedSensitiveVariables]
   const sensitiveValues = { ...(profile.templateValues || {}) }
   for (const variable of templateVariables) if (variable.source === 'secret') sensitiveValues[variable.name] = profile.secret || ''
   for (const name of profile.sensitiveTemplateVariables || []) if (!(name in sensitiveValues)) sensitiveValues[name] = profile.secret || profile.templateValues?.[name] || ''
