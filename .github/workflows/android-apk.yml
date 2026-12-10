@@ -208,6 +208,7 @@ jobs:
           text = gradle.read_text()
           dependency = 'implementation("androidx.webkit:webkit:1.14.0")'
           core_dependency = 'implementation("androidx.core:core-ktx:1.16.0")'
+          activity_dependency = 'implementation("androidx.activity:activity:1.10.1")'
           if gradle.name.endswith(".kts"):
               if dependency not in text:
                   text = re.sub(r'(dependencies\s*\{)', r'\1\n    '+dependency, text, count=1)
@@ -223,6 +224,10 @@ jobs:
               text, count = re.subn(r'(dependencies\s*\{)', r'\1\n    '+core_dependency, text, count=1)
               if count != 1:
                   raise SystemExit("Unable to add AndroidX Core dependency")
+          if "androidx.activity:activity:1.10.1" not in text:
+              text, count = re.subn(r'(dependencies\s*\{)', r'\1\n    '+activity_dependency, text, count=1)
+              if count != 1:
+                  raise SystemExit("Unable to add AndroidX Activity dependency")
           gradle.write_text(text)
 
           candidates = list(Path("src-tauri/gen/android").rglob("MainActivity.kt"))
@@ -247,8 +252,7 @@ jobs:
           import androidx.core.view.WindowCompat
           import androidx.core.view.WindowInsetsCompat
           import androidx.core.view.WindowInsetsControllerCompat
-          import android.window.OnBackInvokedCallback
-          import android.window.OnBackInvokedDispatcher
+          import androidx.activity.OnBackPressedCallback
           import androidx.webkit.WebViewCompat
           import androidx.webkit.WebViewFeature
           import org.json.JSONObject
@@ -258,15 +262,19 @@ jobs:
               private var backInterceptEnabled = false
               private var panelOpen = false
               private var overlayOpen = false
-              private var panelBackCallbackRegistered = false
-              // Keep the API 33 callback out of the Activity's field signature for minSdk 24.
-              private var panelBackCallback: Any? = null
+              private lateinit var panelBackCallback: OnBackPressedCallback
 
               private var safeAreaTopDp = 0f
               private var safeAreaBottomDp = 0f
 
               override fun onCreate(savedInstanceState: android.os.Bundle?) {{
                   super.onCreate(savedInstanceState)
+                  panelBackCallback = object : OnBackPressedCallback(false) {{
+                      override fun handleOnBackPressed() {{
+                          webView?.evaluateJavascript("window.dispatchEvent(new Event('android-back'))", null)
+                      }}
+                  }}
+                  onBackPressedDispatcher.addCallback(this, panelBackCallback)
                   configureEdgeToEdge()
                   ViewCompat.setOnApplyWindowInsetsListener(window.decorView) {{ _, insets ->
                       val density = resources.displayMetrics.density
@@ -301,45 +309,7 @@ jobs:
               }}
 
               private fun updatePanelBackCallback() {{
-                  if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
-                  val shouldRegister = overlayOpen || (backInterceptEnabled && panelOpen)
-                  if (shouldRegister && !panelBackCallbackRegistered) {{
-                      val callback = OnBackInvokedCallback {{
-                          webView?.evaluateJavascript("window.dispatchEvent(new Event('android-back'))", null)
-                      }}
-                      panelBackCallback = callback
-                      onBackInvokedDispatcher.registerOnBackInvokedCallback(
-                          OnBackInvokedDispatcher.PRIORITY_DEFAULT,
-                          callback
-                      )
-                      panelBackCallbackRegistered = true
-                  }} else if (!shouldRegister && panelBackCallbackRegistered) {{
-                      (panelBackCallback as? OnBackInvokedCallback)?.let {{
-                          onBackInvokedDispatcher.unregisterOnBackInvokedCallback(it)
-                      }}
-                      panelBackCallback = null
-                      panelBackCallbackRegistered = false
-                  }}
-              }}
-
-              @Suppress("DEPRECATION")
-              override fun onBackPressed() {{
-                  if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU && (overlayOpen || (backInterceptEnabled && panelOpen))) {{
-                      webView?.evaluateJavascript("window.dispatchEvent(new Event('android-back'))", null)
-                      return
-                  }}
-                  super.onBackPressed()
-              }}
-
-              override fun onDestroy() {{
-                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && panelBackCallbackRegistered) {{
-                      (panelBackCallback as? OnBackInvokedCallback)?.let {{
-                          onBackInvokedDispatcher.unregisterOnBackInvokedCallback(it)
-                      }}
-                      panelBackCallback = null
-                      panelBackCallbackRegistered = false
-                  }}
-                  super.onDestroy()
+                  panelBackCallback.isEnabled = overlayOpen || (backInterceptEnabled && panelOpen)
               }}
 
               private fun systemColor(name: String, fallback: Int): Int {{
@@ -416,7 +386,7 @@ jobs:
                   super.onWebViewCreate(webView)
                   this@MainActivity.webView = webView
                   applySafeAreaInsets()
-                  window.decorView.requestApplyInsets()
+                  ViewCompat.requestApplyInsets(window.decorView)
                   webView.settings.mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
                   if (WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {{
                       WebViewCompat.addWebMessageListener(webView, "MultiPanelNative", setOf("http://tauri.localhost")) {{ _, message, sourceOrigin, isMainFrame, replyProxy ->
@@ -458,6 +428,13 @@ jobs:
           grep -q 'WebViewFeature.WEB_MESSAGE_LISTENER' "$ACTIVITY"
           grep -q 'configureEdgeToEdge()' "$ACTIVITY"
           grep -q 'WindowCompat.setDecorFitsSystemWindows(window, false)' "$ACTIVITY"
+          grep -q 'androidx.activity:activity:1.10.1' src-tauri/gen/android/app/build.gradle* || grep -q 'androidx.activity:activity:1.10.1' src-tauri/gen/android/app/build.gradle.kts
+          grep -q 'onBackPressedDispatcher.addCallback(this, panelBackCallback)' "$ACTIVITY"
+          grep -q 'ViewCompat.requestApplyInsets(window.decorView)' "$ACTIVITY"
+          if grep -Eq 'override fun onBackPressed|OnBackInvokedDispatcher|window\.decorView\.requestApplyInsets' "$ACTIVITY"; then
+            echo '::error::Legacy Android back or inset API remains in generated MainActivity.'
+            exit 1
+          fi
           grep -q 'navigationBarColor = android.graphics.Color.TRANSPARENT' "$ACTIVITY"
           grep -q 'applySafeAreaInsets()' "$ACTIVITY"
           grep -q -- '--safe-area-top' src/style.css
