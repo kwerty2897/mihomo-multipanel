@@ -1,4 +1,4 @@
-export type TemplateVariable = { name: string; label: string; defaultValue?: string; sensitive?: boolean }
+export type TemplateVariable = { name: string; label: string; defaultValue?: string; sensitive?: boolean; source?: 'custom' | 'host' | 'port' | 'secret' }
 export type Profile = { id: number; name: string; deviceName?: string; deviceGroupId?: string; controller: string; panelUrl: string; panelTemplateId?: string; host?: string; port?: string; secret?: string; mihomoUrl?: string; backendProtocol?: 'http' | 'https'; httpCompatibilityEnabled?: boolean; templateValues?: Record<string, string>; sensitiveTemplateVariables?: string[] }
 export type PanelTemplate = { id: string; name: string; url: string; httpCompatibilityEnabled?: boolean; variables?: TemplateVariable[] }
 
@@ -99,7 +99,7 @@ export function validateTemplates(value: unknown, defaults: PanelTemplate[]): Pa
     ids.add(id)
     names.add(normalizedName)
     const rawVariables = Array.isArray(t.variables) ? t.variables : []
-    const variables = reconcileTemplateVariables(url, rawVariables.filter((variable): variable is TemplateVariable => !!variable && typeof variable === 'object' && typeof (variable as TemplateVariable).name === 'string').filter(variable => VARIABLE_NAME.test(variable.name) && !RESERVED_VARIABLE_NAMES.has(variable.name.toLowerCase()) && typeof variable.label === 'string').map(variable => ({ name: variable.name, label: variable.label.trim() || variable.name, ...(typeof variable.defaultValue === 'string' ? { defaultValue: variable.defaultValue } : {}), ...(typeof variable.sensitive === 'boolean' ? { sensitive: variable.sensitive } : {}) })))
+    const variables = reconcileTemplateVariables(url, rawVariables.filter((variable): variable is TemplateVariable => !!variable && typeof variable === 'object' && typeof (variable as TemplateVariable).name === 'string').filter(variable => VARIABLE_NAME.test(variable.name) && !RESERVED_VARIABLE_NAMES.has(variable.name.toLowerCase()) && typeof variable.label === 'string').map(variable => ({ name: variable.name, label: variable.label.trim() || variable.name, ...(typeof variable.defaultValue === 'string' ? { defaultValue: variable.defaultValue } : {}), ...(typeof variable.sensitive === 'boolean' ? { sensitive: variable.sensitive } : {}), ...(['custom', 'host', 'port', 'secret'].includes(String(variable.source)) ? { source: variable.source as TemplateVariable['source'] } : {}) })))
     validated.push({ id, name, url, ...(typeof t.httpCompatibilityEnabled === 'boolean' ? { httpCompatibilityEnabled: t.httpCompatibilityEnabled } : {}), ...(variables.length ? { variables } : {}) })
   }
   // If a non-empty template list is entirely invalid, recover with known-safe defaults.
@@ -170,10 +170,18 @@ export function validateQuickTemplateIds(value: unknown, templates: PanelTemplat
  */
 export function renderTemplateUrl(
   template: string,
-  values: { host: string; port: string; secret: string; allowHttp: boolean; custom?: Record<string, string> },
+  values: { host: string; port: string; secret: string; allowHttp: boolean; custom?: Record<string, string>; sources?: Record<string, 'custom' | 'host' | 'port' | 'secret'> },
 ) {
   let result = template
-  if (!values.secret) {
+  const emptySecretAliases = Object.entries(values.sources || {}).filter(([, source]) => source === 'secret').map(([name]) => name)
+  const emptySecretPlaceholders = ['secret', ...emptySecretAliases].filter(name => !(name === 'secret' ? values.secret : values.custom?.[name]))
+  for (const name of emptySecretPlaceholders) {
+    const escaped = name.replace(/[.*+?^${}()|[\\]\\]/g, '\\  let result = template
+  if (!values.secret) {')
+    const placeholder = new RegExp('([?&#])([^?&#=]+)=(?:%' + escaped + '|\\{\\{\\s*' + escaped + '\\s*\\}\\})(?=([&#]|$))', 'g')
+    result = result.replace(placeholder, (_match, separator: string, _key: string, next: string | undefined) => separator === '?' && next === '&' ? '?' : '')
+  }
+  if (emptySecretPlaceholders.length) {
     result = result
       .replace(/([?&#])([^?&#=]+)=%secret(?=([&#]|$))/g,
         (_match, separator: string, _key: string, next: string | undefined) =>
@@ -181,6 +189,13 @@ export function renderTemplateUrl(
       .replace(/\?&(?=[^?&#=]+=)/g, '?')
       // Remove a leftover query separator when the empty secret was the final parameter.
       .replace(/\?&?(?=#|$)|&(?=#|$)/g, '')
+  }
+  const variableValue = (name: string) => {
+    const source = values.sources?.[name] || 'custom'
+    if (source === 'host') return values.host.trim()
+    if (source === 'port') return values.port.trim()
+    if (source === 'secret') return values.secret
+    return values.custom?.[name] ?? ''
   }
   return result
     .replace(/%httphostname/g, values.allowHttp ? 'http=true&hostname' : 'hostname')
