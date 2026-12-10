@@ -22,14 +22,14 @@ describe('backup parsing', () => {
   it('preserves custom templates and decodes profile secrets in a v3 backup', () => {
     const customTemplates: PanelTemplate[] = [
       ...templates,
-      { id: 'custom-zash', name: 'Private Zash', url: 'https://dash.example.test/#/setup?hostname=%host&port=%port&secret=%secret&token={{token}}', variables: [{ name: 'token', label: 'API token', defaultValue: '', sensitive: true }] },
+      { id: 'custom-zash', name: 'Private Zash', url: 'https://dash.example.test/#/setup?hostname=%host&port=%port&secret=%secret&token={{token}}', variables: [{ name: 'token', label: 'API token', defaultValue: '', sensitive: true, source: 'secret' }] },
     ]
     const inner = { ...payload, profiles: [{ ...profile, secret: encodeSecret(profile.secret ?? '') }], profileSecretsEncoded: true, settings: { ...payload.settings, panelTemplates: customTemplates } }
     const result = parseBackup(wrap(3, inner), templates, ['yacd'])
     expect(result.settings.panelTemplates).toEqual(customTemplates)
     expect(result.profiles[0].secret).toBe('секрет')
     expect(result.profiles[0].templateValues).toEqual({ token: 'private-value' })
-    expect((result.settings.panelTemplates as PanelTemplate[])[1].variables).toEqual([{ name: 'token', label: 'API token', defaultValue: '', sensitive: true }])
+    expect((result.settings.panelTemplates as PanelTemplate[])[1].variables).toEqual([{ name: 'token', label: 'API token', defaultValue: '', sensitive: true, source: 'secret' }])
   })
   it('preserves an intentionally empty dashboard template list', () => {
     const result = parseBackup(wrap(2, { ...payload, settings: { panelTemplates: [] } }), templates, ['yacd'])
