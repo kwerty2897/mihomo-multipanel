@@ -14,11 +14,13 @@ on:
       - 'package-lock.json'
       - '.github/workflows/android-apk.yml'
       - '.github/renovate.json'
+      - '.github/workflows/delete-merged-branch.yml'
       - '.github/workflows/update-android-sdk.yml'
       - '.github/dependabot.yml'
   push:
     branches: [main]
     paths:
+      - '.github/workflows/delete-merged-branch.yml'
       - 'src/**'
       - 'src-tauri/**'
       - 'scripts/**'

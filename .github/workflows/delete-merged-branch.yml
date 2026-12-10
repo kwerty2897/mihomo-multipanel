@@ -1,0 +1,122 @@
+name: Delete merged pull request branches
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    types: [closed]
+  workflow_dispatch:
+    inputs:
+      branch:
+        description: Branch to delete (manual cleanup; merged branches only)
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  cleanup:
+    name: Delete merged source branch
+    if: github.event_name == 'workflow_dispatch' || github.event_name == 'push' || github.event.pull_request.merged == true
+    runs-on: ubuntu-latest
+    steps:
+      - name: Delete merged branch
+        uses: actions/github-script@v8
+        with:
+          script: |
+            const isManual = context.eventName === 'workflow_dispatch';
+            const deleteBranch = async (branch, activeBranches) => {
+              if (!branch || branch === context.payload.repository.default_branch) {
+                core.info('Skipping an empty branch or the default branch.');
+                return;
+              }
+              if (activeBranches.has(branch)) {
+                core.info(`Skipping ${branch}: it is still used by an open pull request.`);
+                return;
+              }
+              try {
+                await github.rest.git.deleteRef({
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  ref: `heads/${branch}`,
+                });
+                core.info(`Deleted merged branch: ${branch}`);
+              } catch (error) {
+                if (error.status === 404) {
+                  core.info(`Branch already absent: ${branch}`);
+                  return;
+                }
+                throw error;
+              }
+            };
+
+            if (context.eventName === 'push') {
+              const [closedPullRequests, openPullRequests] = await Promise.all([
+                github.paginate(github.rest.pulls.list, {
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  state: 'closed',
+                  per_page: 100,
+                }),
+                github.paginate(github.rest.pulls.list, {
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  state: 'open',
+                  per_page: 100,
+                }),
+              ]);
+              const activeBranches = new Set(
+                openPullRequests
+                  .filter((pullRequest) => pullRequest.head.repo?.full_name === context.payload.repository.full_name)
+                  .map((pullRequest) => pullRequest.head.ref)
+              );
+              const mergedBranches = new Set(
+                closedPullRequests
+                  .filter((pullRequest) =>
+                    pullRequest.merged_at &&
+                    pullRequest.head.repo?.full_name === context.payload.repository.full_name &&
+                    !activeBranches.has(pullRequest.head.ref)
+                  )
+                  .map((pullRequest) => pullRequest.head.ref)
+              );
+              for (const branch of mergedBranches) await deleteBranch(branch, activeBranches);
+              return;
+            }
+
+            const branch = isManual
+              ? core.getInput('branch', { required: true }).trim()
+              : context.payload.pull_request.head.ref;
+
+            if (isManual) {
+              const { data: closedPullRequests } = await github.rest.pulls.list({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                state: 'closed',
+                head: `${context.repo.owner}:${branch}`,
+                per_page: 100,
+              });
+              if (!closedPullRequests.some((pullRequest) => pullRequest.merged_at)) {
+                core.setFailed('Manual cleanup is restricted to branches with a merged pull request.');
+                return;
+              }
+            } else {
+              const headRepo = context.payload.pull_request.head.repo?.full_name;
+              if (headRepo !== context.payload.repository.full_name) {
+                core.info('Skipping a branch from a fork; this workflow only deletes branches in this repository.');
+                return;
+              }
+            }
+
+            const openPullRequests = await github.paginate(github.rest.pulls.list, {
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              state: 'open',
+              per_page: 100,
+            });
+            const activeBranches = new Set(
+              openPullRequests
+                .filter((pullRequest) => pullRequest.head.repo?.full_name === context.payload.repository.full_name)
+                .map((pullRequest) => pullRequest.head.ref)
+            );
+            await deleteBranch(branch, activeBranches);
