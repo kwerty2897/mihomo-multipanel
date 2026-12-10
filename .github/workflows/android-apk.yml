@@ -573,9 +573,9 @@ jobs:
           grep -q 'execOperations.exec {' "$BUILD_TASK"
           grep -q 'projectDir: String? = null' "$BUILD_TASK"
           grep -q 'workingDir(File(projectDir, rootDirRel))' "$BUILD_TASK"
-          ! grep -q 'project\\.exec {' "$BUILD_TASK"
-          ! grep -q 'project\\.projectDir' "$BUILD_TASK"
-          ! grep -q 'project\\.logger' "$BUILD_TASK"
+          ! grep -q 'project\.exec {' "$BUILD_TASK"
+          ! grep -q 'project\.projectDir' "$BUILD_TASK"
+          ! grep -q 'project\.logger' "$BUILD_TASK"
           RUST_PLUGIN="$(find src-tauri/gen/android -name RustPlugin.kt -print -quit)"
           grep -q 'projectDir = project.projectDir.path' "$RUST_PLUGIN"
 
