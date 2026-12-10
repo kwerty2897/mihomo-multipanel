@@ -25,7 +25,7 @@ jobs:
         package: [platform, build-tools, ndk]
     steps:
       - name: Checkout
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
 
       - name: Install Android CLI
         run: |
@@ -38,7 +38,7 @@ jobs:
 
       - name: Open update pull request
         id: cpr
-        uses: peter-evans/create-pull-request@v7
+        uses: peter-evans/create-pull-request@v8
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           branch: automation/android-sdk-${{ matrix.package }}
@@ -52,7 +52,7 @@ jobs:
 
       - name: Run full Android CI for the update branch
         if: steps.cpr.outputs.pull-request-operation == 'created' || steps.cpr.outputs.pull-request-operation == 'updated'
-        uses: actions/github-script@v8
+        uses: actions/github-script@v9
         env:
           UPDATE_BRANCH: automation/android-sdk-${{ matrix.package }}
         with:
