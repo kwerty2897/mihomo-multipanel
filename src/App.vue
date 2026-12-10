@@ -266,7 +266,8 @@ function safeTemplatePreviewUrl(value: string) {
 }
 function safeProfilePanelUrl(profile: Profile) {
   const template = panelTemplates.value.find(item => item.id === profile.panelTemplateId)
-  return safeDisplayUrl(maskSensitiveTemplateValues(profile.panelUrl, template?.variables, profile.templateValues))
+  const variables = template?.variables || (profile.sensitiveTemplateVariables || []).map(name => ({ name, label: name, sensitive: true }))
+  return safeDisplayUrl(maskSensitiveTemplateValues(profile.panelUrl, variables, profile.templateValues))
 }
 function renderTemplate(template: string) {
   return renderTemplateUrl(template, {
@@ -351,7 +352,7 @@ function saveEdit() {
   const controller = normalizeUrl(mihomoUrl.value) || baseController
   let parsed: URL
   try { parsed = new URL(baseController) } catch { return }
-  const updatedProfile = { ...profiles.value[index], deviceGroupId: profiles.value[index].deviceGroupId || pendingDeviceGroupId.value || undefined, name: resolveProfileName(name.value, selected?.name, controller), controller, panelUrl: panel, panelTemplateId: selected?.id || '', host: selected ? (host.value.trim() || parsed.hostname) : parsed.hostname, port: selected ? (port.value.trim() || parsed.port || '9090') : (parsed.port || '9090'), secret: normalizedSecret(), mihomoUrl: normalizeUrl(mihomoUrl.value) || '', templateValues: { ...templateValues.value }, backendProtocol: selected?.id === 'metacubexd' ? backendProtocol.value : (profiles.value[index].backendProtocol || 'http') }
+  const updatedProfile = { ...profiles.value[index], deviceGroupId: profiles.value[index].deviceGroupId || pendingDeviceGroupId.value || undefined, name: resolveProfileName(name.value, selected?.name, controller), controller, panelUrl: panel, panelTemplateId: selected?.id || '', host: selected ? (host.value.trim() || parsed.hostname) : parsed.hostname, port: selected ? (port.value.trim() || parsed.port || '9090') : (parsed.port || '9090'), secret: normalizedSecret(), mihomoUrl: normalizeUrl(mihomoUrl.value) || '', templateValues: { ...templateValues.value }, sensitiveTemplateVariables: (selected?.variables || []).filter(variable => variable.sensitive).map(variable => variable.name), backendProtocol: selected?.id === 'metacubexd' ? backendProtocol.value : (profiles.value[index].backendProtocol || 'http') }
   profiles.value = profiles.value.map((profile, profileIndex) => profileIndex === index ? updatedProfile : profile)
   showEdit.value = false
   editingId.value = null
@@ -365,7 +366,7 @@ function addProfile() {
   if (!baseController || !p) return
   const controller = normalizeUrl(mihomoUrl.value) || baseController
   const parsed = (() => { try { return new URL(baseController) } catch { return null } })()
-  const item: Profile = { id: nextProfileId(), deviceGroupId: pendingDeviceGroupId.value || ('device-' + Date.now()), name: resolveProfileName(name.value, selected?.name, controller), controller, panelUrl: p, panelTemplateId: selected?.id || '', host: selected ? (host.value.trim() || parsed?.hostname || '') : (parsed?.hostname || ''), port: selected ? (port.value.trim() || parsed?.port || '9090') : (parsed?.port || '9090'), secret: normalizedSecret(), mihomoUrl: normalizeUrl(mihomoUrl.value) || '', templateValues: { ...templateValues.value }, backendProtocol: selected?.id === 'metacubexd' ? backendProtocol.value : 'http' }
+  const item: Profile = { id: nextProfileId(), deviceGroupId: pendingDeviceGroupId.value || ('device-' + Date.now()), name: resolveProfileName(name.value, selected?.name, controller), controller, panelUrl: p, panelTemplateId: selected?.id || '', host: selected ? (host.value.trim() || parsed?.hostname || '') : (parsed?.hostname || ''), port: selected ? (port.value.trim() || parsed?.port || '9090') : (parsed?.port || '9090'), secret: normalizedSecret(), mihomoUrl: normalizeUrl(mihomoUrl.value) || '', templateValues: { ...templateValues.value }, sensitiveTemplateVariables: (selected?.variables || []).filter(variable => variable.sensitive).map(variable => variable.name), backendProtocol: selected?.id === 'metacubexd' ? backendProtocol.value : 'http' }
   profiles.value = [...profiles.value, item]; activeId.value = item.id; if (!expandedDevices.value.includes(item.deviceGroupId!)) expandedDevices.value.push(item.deviceGroupId!); pendingDeviceGroupId.value = null
   name.value = ''; nameManuallyEdited.value = false; host.value = ''; port.value = '9090'; mihomoUrl.value = ''; manualPanelUrl.value = ''; selectedTemplateId.value = ''; showAdd.value = false
 }
