@@ -214,7 +214,7 @@ jobs:
           gradle = gradle_files[0]
           text = gradle.read_text()
           dependency = 'implementation("androidx.webkit:webkit:1.14.0")'
-          core_dependency = 'implementation("androidx.core:core-ktx:1.16.0")'
+          core_dependency = 'implementation("androidx.core:core-ktx:1.17.0")'
           activity_dependency = 'implementation("androidx.activity:activity:1.10.1")'
           if gradle.name.endswith(".kts"):
               if dependency not in text:
@@ -227,7 +227,7 @@ jobs:
                       raise SystemExit('Unable to add AndroidX WebKit dependency to Groovy Gradle file')
           if "androidx.webkit:webkit:1.14.0" not in text:
               raise SystemExit("Failed to add AndroidX WebKit dependency")
-          if "androidx.core:core-ktx:1.16.0" not in text:
+          if "androidx.core:core-ktx:1.17.0" not in text:
               text, count = re.subn(r'(dependencies\s*\{)', r'\1\n    '+core_dependency, text, count=1)
               if count != 1:
                   raise SystemExit("Unable to add AndroidX Core dependency")
@@ -254,7 +254,6 @@ jobs:
           import android.webkit.WebSettings
           import android.os.Build
           import android.content.res.Configuration
-          import android.view.WindowManager
           import androidx.core.view.ViewCompat
           import androidx.core.view.WindowCompat
           import androidx.core.view.WindowInsetsCompat
@@ -295,18 +294,7 @@ jobs:
               }}
 
               private fun configureEdgeToEdge() {{
-                  WindowCompat.setDecorFitsSystemWindows(window, false)
-                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {{
-                      window.isStatusBarContrastEnforced = false
-                      window.isNavigationBarContrastEnforced = false
-                  }}
-                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {{
-                      val attributes = window.attributes
-                      attributes.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
-                      window.attributes = attributes
-                  }}
-                  window.statusBarColor = android.graphics.Color.TRANSPARENT
-                  window.navigationBarColor = android.graphics.Color.TRANSPARENT
+                  WindowCompat.enableEdgeToEdge(window)
               }}
 
               private fun applySafeAreaInsets() {{
@@ -331,15 +319,9 @@ jobs:
                       "dark" -> false
                       else -> (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) != Configuration.UI_MODE_NIGHT_YES
                   }}
-                  window.statusBarColor = android.graphics.Color.TRANSPARENT
-                  window.navigationBarColor = android.graphics.Color.TRANSPARENT
                   WindowInsetsControllerCompat(window, window.decorView).apply {{
                       isAppearanceLightStatusBars = isLight
                       isAppearanceLightNavigationBars = isLight
-                  }}
-                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {{
-                      window.isStatusBarContrastEnforced = false
-                      window.isNavigationBarContrastEnforced = false
                   }}
               }}
 
@@ -442,7 +424,11 @@ jobs:
             echo '::error::Legacy Android back or inset API remains in generated MainActivity.'
             exit 1
           fi
-          grep -q 'navigationBarColor = android.graphics.Color.TRANSPARENT' "$ACTIVITY"
+          grep -q 'WindowCompat.enableEdgeToEdge(window)' "$ACTIVITY"
+          if grep -Eq 'window\.(statusBarColor|navigationBarColor|isStatusBarContrastEnforced|isNavigationBarContrastEnforced)|WindowCompat\.setDecorFitsSystemWindows' "$ACTIVITY"; then
+            echo '::error::Deprecated system-bar configuration remains in generated MainActivity.'
+            exit 1
+          fi
           grep -q 'applySafeAreaInsets()' "$ACTIVITY"
           grep -q -- '--safe-area-top' src/style.css
           grep -q -- '--safe-area-bottom' src/style.css
