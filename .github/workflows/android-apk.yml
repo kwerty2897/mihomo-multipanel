@@ -73,7 +73,7 @@ jobs:
       - name: Install Android SDK packages
         run: |
           android --sdk="$ANDROID_HOME" --no-metrics sdk install \
-            platforms/android-35 \
+            platforms/android-36 \
             build-tools/35.0.0 \
             platform-tools \
             ndk/27.2.12479018
