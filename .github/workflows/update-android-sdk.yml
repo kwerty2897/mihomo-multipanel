@@ -47,4 +47,3 @@ jobs:
             Automated weekly update for the stable Android SDK ${{ matrix.package }} package.
 
             Only this package is changed in this pull request so compatibility failures remain isolated. The full Android CI workflow must pass before merging.
-          labels: dependencies
