@@ -227,16 +227,16 @@ describe('custom template variables', () => {
     )).toBe('https://dash.test/?credential=••••••&region=eu%20west#token=••••••')
   })
 
-  it('preserves variable metadata and infers sensitive names', () => {
-    const existing = [{ name: 'token', label: 'Access token', defaultValue: 'demo', sensitive: true }]
+  it('maps custom placeholder aliases to built-in controller values', () => {\n    const template = 'https://dash.test/?address=%router&api={{auth}}&p=%apiPort'\n    const sources = { router: 'host' as const, auth: 'secret' as const, apiPort: 'port' as const }\n    expect(renderTemplateUrl(template, { ...values, secret: 's3cr et', sources })).toBe('https://dash.test/?address=router.local&api=s3cr%20et&p=9090')\n    expect(renderTemplateUrl(template, { ...values, sources })).toBe('https://dash.test/?address=router.local&p=9090')\n  })\n\n  it('preserves variable metadata and infers sensitive names', () => {
+    const existing = [{ name: 'token', label: 'Access token', defaultValue: 'demo', sensitive: true, source: 'secret' as const }]
     expect(reconcileTemplateVariables('https://dash.test/?token={{token}}&api={{apiKey}}', existing)).toEqual([
-      { name: 'token', label: 'Access token', defaultValue: 'demo', sensitive: true },
+      { name: 'token', label: 'Access token', defaultValue: 'demo', sensitive: true, source: 'secret' },
       { name: 'apiKey', label: 'Api Key', defaultValue: '', sensitive: true },
     ])
   })
   it('normalizes and stores only variables referenced by the template URL', () => {
-    const templates = validateTemplates([{ id: 'custom', name: 'Custom', url: 'https://dash.test/?token={{token}}', variables: [{ name: 'token', label: 'API token', defaultValue: 'abc', sensitive: true }, { name: 'unused', label: 'Unused' }] }], defaults)
+    const templates = validateTemplates([{ id: 'custom', name: 'Custom', url: 'https://dash.test/?token={{token}}', variables: [{ name: 'token', label: 'API token', defaultValue: 'abc', sensitive: true, source: 'secret' }, { name: 'unused', label: 'Unused' }] }], defaults)
     expect(templates[0].variables).toEqual([{ name: 'token', label: 'API token', defaultValue: 'abc', sensitive: true }])
-    expect(areStoredTemplatesValid([{ id: 'custom', name: 'Custom', url: 'https://dash.test/?token={{token}}', httpCompatibilityEnabled: false, variables: [{ name: 'token', label: 'API token', defaultValue: 'abc', sensitive: true }] }], defaults)).toBe(true)
+    expect(areStoredTemplatesValid([{ id: 'custom', name: 'Custom', url: 'https://dash.test/?token={{token}}', httpCompatibilityEnabled: false, variables: [{ name: 'token', label: 'API token', defaultValue: 'abc', sensitive: true, source: 'secret' }] }], defaults)).toBe(true)
   })
 })
