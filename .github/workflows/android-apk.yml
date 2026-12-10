@@ -538,6 +538,12 @@ jobs:
           grep -q 'execOperations.exec {' "$BUILD_TASK"
           ! grep -q 'project.exec {' "$BUILD_TASK"
 
+      - name: Reveal Gradle deprecation details
+        run: |
+          PROPS="$(find src-tauri/gen/android -maxdepth 2 -name gradle.properties -print -quit)"
+          test -n "$PROPS"
+          printf '\norg.gradle.warning.mode=all\n' >> "$PROPS"
+
       - name: Generate application icons
         run: npx tauri icon src-tauri/icons/icon.svg
 
