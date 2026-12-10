@@ -2,6 +2,11 @@ export type TemplateVariable = { name: string; label: string; defaultValue?: str
 export type Profile = { id: number; name: string; deviceName?: string; deviceGroupId?: string; controller: string; panelUrl: string; panelTemplateId?: string; host?: string; port?: string; secret?: string; mihomoUrl?: string; backendProtocol?: 'http' | 'https'; httpCompatibilityEnabled?: boolean; templateValues?: Record<string, string>; sensitiveTemplateVariables?: string[] }
 export type PanelTemplate = { id: string; name: string; url: string; httpCompatibilityEnabled?: boolean; variables?: TemplateVariable[] }
 
+export function resolveBackendProtocol(saved: unknown, controller: string): 'http' | 'https' {
+  if (saved === 'http' || saved === 'https') return saved
+  try { return new URL(controller).protocol === 'https:' ? 'https' : 'http' } catch { return 'http' }
+}
+
 export function normalizeUrl(value: string) {
   const v = value.trim()
   if (!v) return ''
