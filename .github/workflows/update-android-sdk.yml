@@ -40,7 +40,7 @@ jobs:
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           branch: automation/android-sdk-${{ matrix.package }}
-          delete-branch: false
+          delete-branch: true
           commit-message: 'ci: update Android SDK ${{ matrix.package }} version'
           title: 'ci: update Android SDK ${{ matrix.package }} version'
           body: |
