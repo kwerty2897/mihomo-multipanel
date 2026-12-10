@@ -85,6 +85,17 @@ jobs:
       - name: Cache Gradle
         uses: gradle/actions/setup-gradle@v5
 
+      - name: Regenerate npm lockfile for dependency update
+        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+
+      - name: Export refreshed npm lockfile
+        uses: actions/upload-artifact@v6
+        with:
+          name: npm-lockfile
+          path: package-lock.json
+          if-no-files-found: error
+          retention-days: 1
+
       - name: Install JavaScript dependencies
         run: npm ci
 
