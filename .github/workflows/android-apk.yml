@@ -420,14 +420,14 @@ jobs:
                           try {{
                               val request = JSONObject(message.data ?: return@addWebMessageListener)
                               when (request.optString("action")) {{
-                                  "saveBackup" -> {
+                                  "saveBackup" -> {{
                                       val fileName = request.optString("fileName", "mihomo-multipanel-backup.json")
                                       val contents = request.optString("contents")
-                                      if (contents.isNotEmpty()) runOnUiThread {
+                                      if (contents.isNotEmpty()) runOnUiThread {{
                                           pendingBackupContents = contents
                                           backupSaveLauncher.launch(fileName)
-                                      }
-                                  }
+                                      }}
+                                  }}
                                   "setTheme" -> runOnUiThread {{ applyStatusBarTheme(request.optString("theme", "system")) }}
                                   "setBackInterceptEnabled" -> runOnUiThread {{
                                       backInterceptEnabled = request.optBoolean("enabled", false)
