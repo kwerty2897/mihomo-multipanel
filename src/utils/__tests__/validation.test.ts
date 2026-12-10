@@ -36,6 +36,8 @@ describe('profile validation', () => {
     expect(isValidProfile({ ...profile, httpCompatibilityEnabled: 'yes' })).toBe(false)
     expect(isValidProfile({ ...profile, templateValues: { token: 'abc' } })).toBe(true)
     expect(isValidProfile({ ...profile, templateValues: { token: 42 } })).toBe(false)
+    expect(isValidProfile({ ...profile, sensitiveTemplateVariables: ['token'] })).toBe(true)
+    expect(isValidProfile({ ...profile, sensitiveTemplateVariables: ['token', 42] })).toBe(false)
     expect(isValidProfile([])).toBe(false)
     expect(isValidProfile(null)).toBe(false)
   })
