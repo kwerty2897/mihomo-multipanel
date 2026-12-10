@@ -528,7 +528,7 @@ jobs:
           if "var projectDir: String? = null" not in text:
               text, count = re.subn(
                   r"(?m)^([ \\t]*)var rootDirRel: String\? = null$",
-                  lambda match: match.group(0) + "\\n" + match.group(1) + "@Input\\n" + match.group(1) + "var projectDir: String? = null",
+                  lambda match: match.group(0) + "\n" + match.group(1) + "@Input\n" + match.group(1) + "var projectDir: String? = null",
                   text,
                   count=1,
               )
@@ -548,7 +548,7 @@ jobs:
           if "projectDir = project.projectDir.path" not in plugin_text:
               plugin_text, count = re.subn(
                   r"(?m)^([ \\t]*)rootDirRel = config.rootDirRel$",
-                  lambda match: match.group(0) + "\\n" + match.group(1) + "projectDir = project.projectDir.path",
+                  lambda match: match.group(0) + "\n" + match.group(1) + "projectDir = project.projectDir.path",
                   plugin_text,
                   count=1,
               )
@@ -653,13 +653,13 @@ jobs:
           for apk in "${apks[@]}"; do actual_apks+=("$(basename "$apk")"); done
           if [ "${#actual_apks[@]}" -ne "${#expected_apks[@]}" ]; then
             echo "::error::Expected exactly four split-ABI APKs, found ${#actual_apks[@]}."
-            printf 'Found: %s\\n' "${actual_apks[@]}"
+            printf 'Found: %s\n' "${actual_apks[@]}"
             exit 1
           fi
           for expected in "${expected_apks[@]}"; do
             if [[ ! " ${actual_apks[*]} " =~ " $expected " ]]; then
               echo "::error::Missing expected ABI APK: $expected"
-              printf 'Found: %s\\n' "${actual_apks[@]}"
+              printf 'Found: %s\n' "${actual_apks[@]}"
               exit 1
             fi
           done
