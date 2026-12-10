@@ -266,7 +266,9 @@ function safeTemplatePreviewUrl(value: string) {
 }
 function safeProfilePanelUrl(profile: Profile) {
   const template = panelTemplates.value.find(item => item.id === profile.panelTemplateId)
-  const variables = template?.variables || (profile.sensitiveTemplateVariables || []).map(name => ({ name, label: name, sensitive: true }))
+  const templateVariables = template?.variables || []
+  const storedSensitiveVariables = (profile.sensitiveTemplateVariables || []).filter(name => !templateVariables.some(variable => variable.name === name)).map(name => ({ name, label: name, sensitive: true }))
+  const variables = [...templateVariables, ...storedSensitiveVariables]
   return safeDisplayUrl(maskSensitiveTemplateValues(profile.panelUrl, variables, profile.templateValues))
 }
 function renderTemplate(template: string) {
