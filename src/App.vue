@@ -391,9 +391,15 @@ function exportSettings() {
     importMessage.value = translate('Backup is too large to restore in this app (10 MB limit). Remove some connections or templates and try again.')
     return
   }
+  const fileName = 'mihomo-multipanel-backup-' + new Date().toISOString().slice(0, 10) + '.json'
+  if ((window as Window & { MultiPanelNative?: { postMessage: (message: string) => void } }).MultiPanelNative) {
+    nativeBridge.send({ action: 'saveBackup', fileName, contents })
+    importMessage.value = translate('Choose where to save the backup.')
+    return
+  }
   const blob = new Blob([contents], { type: 'application/json' })
   const url = URL.createObjectURL(blob)
-  const link = document.createElement('a'); link.href = url; link.download = 'mihomo-multipanel-backup-' + new Date().toISOString().slice(0, 10) + '.json'
+  const link = document.createElement('a'); link.href = url; link.download = fileName
   document.body.appendChild(link); link.click(); link.remove(); window.setTimeout(() => URL.revokeObjectURL(url), 1000)
   importMessage.value = translate('Backup exported.')
 }
@@ -572,7 +578,7 @@ onUnmounted(() => {
           <Transition name="device-expand">
           <div v-if="expandedDevices.includes(device.groupKey)" class="device-dashboards">
             <div class="dashboard-grid" :class="'dashboard-count-' + device.dashboards.length">
-              <button v-for="dashboard in device.dashboards" :key="dashboard.id" class="dashboard-tile" type="button" :aria-label="translate('Open {name} dashboard; long press to edit', { name: dashboard.name })" @pointerdown="startDashboardLongPress(dashboard, $event)" @pointerup="cancelDashboardLongPress" @pointercancel="cancelDashboardLongPress" @pointerleave="cancelDashboardLongPress" @click="openDashboardFromTile(dashboard)"><span class="tile-open-indicator"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></span><strong>{{ dashboard.name }}</strong><span class="tile-url">{{ safeProfilePanelUrl(dashboard) }}</span></button>
+              <button v-for="dashboard in device.dashboards" :key="dashboard.id" class="dashboard-tile" type="button" :aria-label="translate('Open {name} dashboard; long press to edit', { name: dashboard.name })" @pointerdown="startDashboardLongPress(dashboard, $event)" @pointerup="cancelDashboardLongPress" @pointercancel="cancelDashboardLongPress" @pointerleave="cancelDashboardLongPress" @click="openDashboardFromTile(dashboard)"><span class="tile-open-indicator"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></span><strong>{{ dashboard.name }}</strong><span v-if="device.dashboards.length > 1" class="tile-url">{{ safeProfilePanelUrl(dashboard) }}</span></button>
             </div>
             
           </div>
