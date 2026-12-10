@@ -95,14 +95,16 @@ const settingsStorageWarning = ref(settingsStorageBlocked.value ? translate('Sto
 const profileStorageBlocked = ref(false)
 const nativeBridge = (() => {
   const bridge = (window as Window & { MultiPanelNative?: { postMessage: (message: string) => void; onmessage?: ((event: MessageEvent) => void) | null } }).MultiPanelNative
-  const pending = new Map<string, (palette: string) => void>()
+  const pending = new Map<string, { callback: (palette: string) => void; timeout: number }>()
   if (bridge) bridge.onmessage = event => {
     try {
       const response = JSON.parse(String(event.data)) as { id?: string; palette?: string }
-      if (response.id && pending.has(response.id)) {
-        pending.get(response.id)?.(response.palette || '')
-        pending.delete(response.id)
-      }
+      if (!response.id) return
+      const request = pending.get(response.id)
+      if (!request) return
+      window.clearTimeout(request.timeout)
+      pending.delete(response.id)
+      request.callback(response.palette || '')
     } catch { /* ignore malformed native responses */ }
   }
   return {
@@ -112,9 +114,8 @@ const nativeBridge = (() => {
     getPalette(callback: (raw: string) => void) {
       if (!bridge) return
       const id = 'palette-' + Date.now() + '-' + Math.random().toString(36).slice(2)
-      pending.set(id, callback)
-      // Bound pending requests if the native bridge never responds.
-      window.setTimeout(() => { pending.delete(id) }, 10000)
+      const timeout = window.setTimeout(() => { pending.delete(id) }, 10000)
+      pending.set(id, { callback, timeout })
       this.send({ action: 'getPalette', id })
     }
   }
