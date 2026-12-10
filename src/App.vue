@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch, onMounted, onUnmounted } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { isValidProfile, isValidTemplateUrl, normalizeUrl, migrateLegacyTemplates, areStoredTemplatesValid, renderTemplateUrl, resolveProfileName, detectTemplateVariableNames, reconcileTemplateVariables, type Profile, type PanelTemplate, type TemplateVariable } from './utils/validation'
+import { isValidProfile, isValidTemplateUrl, normalizeUrl, migrateLegacyTemplates, areStoredTemplatesValid, renderTemplateUrl, resolveProfileName, detectTemplateVariableNames, reconcileTemplateVariables, maskSensitiveTemplateValues, type Profile, type PanelTemplate, type TemplateVariable } from './utils/validation'
 import { getDeviceGroupKey, groupProfiles } from './utils/deviceGroups'
 import { parseBackup, encodeSecret } from './utils/backup'
 
@@ -262,12 +262,11 @@ function safeDisplayUrl(value: string) {
 }
 function normalizedSecret() { return /^•+$/u.test(secret.value) ? '' : secret.value }
 function safeTemplatePreviewUrl(value: string) {
-  let safe = value
-  for (const variable of selectedTemplate.value?.variables || []) {
-    const raw = templateValues.value[variable.name]
-    if (variable.sensitive && raw) safe = safe.split(encodeURIComponent(raw)).join('••••••').split(raw).join('••••••')
-  }
-  return safeDisplayUrl(safe)
+  return safeDisplayUrl(maskSensitiveTemplateValues(value, selectedTemplate.value?.variables, templateValues.value))
+}
+function safeProfilePanelUrl(profile: Profile) {
+  const template = panelTemplates.value.find(item => item.id === profile.panelTemplateId)
+  return safeDisplayUrl(maskSensitiveTemplateValues(profile.panelUrl, template?.variables, profile.templateValues))
 }
 function renderTemplate(template: string) {
   return renderTemplateUrl(template, {
@@ -544,7 +543,7 @@ onUnmounted(() => {
     <section v-if="panelOpen && current" class="panel-viewer" :class="{ toolbarHidden: hidePanelToolbar }">
       <header v-if="!hidePanelToolbar" class="panel-toolbar">
         <button class="panel-toolbar-button" :aria-label="translate('Back to connections')" @click="closePanel">‹</button>
-        <div class="panel-toolbar-title"><strong>{{ current.name }}</strong><span>{{ safeDisplayUrl(current.panelUrl) }}</span></div>
+        <div class="panel-toolbar-title"><strong>{{ current.name }}</strong><span>{{ safeProfilePanelUrl(current) }}</span></div>
         <button class="panel-toolbar-button" :aria-label="translate('Reload panel')" @click="reloadPanel">↻</button>
       </header>
       <div v-if="panelLoading" class="panel-loading" :class="{ toolbarHidden: hidePanelToolbar }" role="status" aria-live="polite">{{ translate('Loading dashboard…') }}</div>
@@ -564,7 +563,7 @@ onUnmounted(() => {
           <Transition name="device-expand">
           <div v-if="expandedDevices.includes(device.groupKey)" class="device-dashboards">
             <div class="dashboard-grid" :class="'dashboard-count-' + device.dashboards.length">
-              <button v-for="dashboard in device.dashboards" :key="dashboard.id" class="dashboard-tile" type="button" :aria-label="translate('Open {name} dashboard; long press to edit', { name: dashboard.name })" @pointerdown="startDashboardLongPress(dashboard, $event)" @pointerup="cancelDashboardLongPress" @pointercancel="cancelDashboardLongPress" @pointerleave="cancelDashboardLongPress" @click="openDashboardFromTile(dashboard)"><span class="tile-open-indicator"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></span><strong>{{ dashboard.name }}</strong><span class="tile-url">{{ safeDisplayUrl(dashboard.panelUrl) }}</span></button>
+              <button v-for="dashboard in device.dashboards" :key="dashboard.id" class="dashboard-tile" type="button" :aria-label="translate('Open {name} dashboard; long press to edit', { name: dashboard.name })" @pointerdown="startDashboardLongPress(dashboard, $event)" @pointerup="cancelDashboardLongPress" @pointercancel="cancelDashboardLongPress" @pointerleave="cancelDashboardLongPress" @click="openDashboardFromTile(dashboard)"><span class="tile-open-indicator"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></span><strong>{{ dashboard.name }}</strong><span class="tile-url">{{ safeProfilePanelUrl(dashboard) }}</span></button>
             </div>
             
           </div>
@@ -684,7 +683,7 @@ onUnmounted(() => {
     </div>
 
 
-    <div v-if="showDeviceEdit" class="modal-backdrop" @click.self="showDeviceEdit=false"><section class="modal card device-management-modal"><div class="section-heading"><div><span class="eyebrow">{{ translate('DEVICE') }}</span><h2>{{ translate('Edit device') }}</h2></div><button class="close" @click="showDeviceEdit=false">×</button></div><label for="device-name-edit">{{ translate('Device name') }}</label><input id="device-name-edit" v-model="deviceEditName" :placeholder="translate('Home, VPS, Router…')"/><label>{{ translate('Connections') }}</label><div class="device-connection-edit-list"><div v-for="profile in profiles.filter(p => deviceKey(p) === editingDeviceController)" :key="profile.id" class="device-connection-edit-row"><div><strong>{{ profile.name }}</strong><span>{{ safeDisplayUrl(profile.panelUrl) }}</span></div><button type="button" @click="prepareEditDashboard(profile)">{{ translate('Edit connection') }}</button></div></div><div class="modal-actions"><button class="secondary" @click="showDeviceEdit=false">{{ translate('Cancel') }}</button><button class="device-name-save" @click="saveDeviceName" :disabled="!deviceEditName.trim()">{{ translate('Save name') }}</button></div></section></div>
+    <div v-if="showDeviceEdit" class="modal-backdrop" @click.self="showDeviceEdit=false"><section class="modal card device-management-modal"><div class="section-heading"><div><span class="eyebrow">{{ translate('DEVICE') }}</span><h2>{{ translate('Edit device') }}</h2></div><button class="close" @click="showDeviceEdit=false">×</button></div><label for="device-name-edit">{{ translate('Device name') }}</label><input id="device-name-edit" v-model="deviceEditName" :placeholder="translate('Home, VPS, Router…')"/><label>{{ translate('Connections') }}</label><div class="device-connection-edit-list"><div v-for="profile in profiles.filter(p => deviceKey(p) === editingDeviceController)" :key="profile.id" class="device-connection-edit-row"><div><strong>{{ profile.name }}</strong><span>{{ safeProfilePanelUrl(profile) }}</span></div><button type="button" @click="prepareEditDashboard(profile)">{{ translate('Edit connection') }}</button></div></div><div class="modal-actions"><button class="secondary" @click="showDeviceEdit=false">{{ translate('Cancel') }}</button><button class="device-name-save" @click="saveDeviceName" :disabled="!deviceEditName.trim()">{{ translate('Save name') }}</button></div></section></div>
     <div v-if="showEdit" class="modal-backdrop" @click.self="showEdit = false">
       <section class="modal card">
         <div class="section-heading"><div><span class="eyebrow">{{ translate('CONNECTION') }}</span><h2>{{ translate('Edit controller') }}</h2></div><button class="close" @click="showEdit = false">×</button></div>
