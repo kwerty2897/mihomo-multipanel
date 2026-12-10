@@ -159,5 +159,10 @@
   "Done": "Готово",
   "Adding a variable inserts its placeholder as a URL parameter. You can move it in the URL afterwards.": "При добавлении переменная вставляется в URL как параметр. После этого её можно переместить в нужное место.",
   "Write a variable in the URL as %token or": "Запишите переменную в URL как %token или",
-  "The app detects it and creates a field for each custom variable.": "Приложение обнаружит её и создаст для неё отдельное поле."
+  "The app detects it and creates a field for each custom variable.": "Приложение обнаружит её и создаст для неё отдельное поле.",
+  "Use value from": "Подставлять значение из",
+  "Custom value": "Собственное значение",
+  "Controller host": "Хост контроллера",
+  "Controller port": "Порт контроллера",
+  "Controller secret": "Секрет контроллера"
 }
