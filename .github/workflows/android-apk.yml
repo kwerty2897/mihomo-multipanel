@@ -62,10 +62,20 @@ jobs:
       - name: Set up Android SDK
         uses: android-actions/setup-android@v4
         with:
-          packages: platform-tools
+          accept-android-sdk-licenses: false
+
+      - name: Install Android CLI
+        run: |
+          curl -fsSL https://dl.google.com/android/cli/latest/linux_x86_64/install.sh | bash
+          command -v android
 
       - name: Install Android SDK packages
-        run: sdkmanager "platforms;android-35" "build-tools;35.0.0" "platform-tools" "ndk;27.2.12479018"
+        run: |
+          android --no-metrics sdk install \
+            platforms/android-35 \
+            build-tools/35.0.0 \
+            platform-tools \
+            ndk/27.2.12479018
 
       - name: Set up Rust
         uses: dtolnay/rust-toolchain@stable
