@@ -177,7 +177,7 @@ export function renderTemplateUrl(
   const emptySecretNames = ['secret', ...secretAliases].filter(name => !(name === 'secret' ? values.secret : values.custom?.[name]))
   for (const name of emptySecretNames) {
     const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-    const parameter = new RegExp('([?&#])([^?&#=]+)=(?:%' + escaped + '|\\{\\{\\s*' + escaped + '\\s*\\}\\})(?=([&#]|$))', 'g')
+    const parameter = new RegExp('([?&#])([^?&#=]+)=(?:%' + escaped + '|\\{\\{\s*' + escaped + '\s*\\}\\})(?=([&#]|$))', 'g')
     result = result.replace(parameter, (_match, separator: string, _key: string, next: string | undefined) => separator === '?' && next === '&' ? '?' : '')
   }
   if (emptySecretNames.length) {
@@ -198,7 +198,7 @@ export function renderTemplateUrl(
     .replace(/%host(?![a-zA-Z0-9_])/g, encodeURIComponent(values.host.trim()))
     .replace(/%port(?![a-zA-Z0-9_])/g, encodeURIComponent(values.port.trim()))
     .replace(/%secret(?![a-zA-Z0-9_])/g, encodeURIComponent(values.secret))
-    .replace(/\\{\\{\\s*([a-zA-Z][a-zA-Z0-9_]{0,31})\\s*\\}\\}/g, (_match, name: string) => encodeURIComponent(variableValue(name)))
+    .replace(/\\{\\{\s*([a-zA-Z][a-zA-Z0-9_]{0,31})\s*\\}\\}/g, (_match, name: string) => encodeURIComponent(variableValue(name)))
     .replace(/%(?![0-9A-Fa-f]{2})([a-zA-Z][a-zA-Z0-9_]{0,31})/g, (match, name: string) => RESERVED_VARIABLE_NAMES.has(name.toLowerCase()) ? match : encodeURIComponent(variableValue(name)))
 }
 export function resolveProfileName(name: string, presetName: string | undefined, fallback: string) {
