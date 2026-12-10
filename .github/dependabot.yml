@@ -32,8 +32,6 @@ updates:
       time: "06:15"
       timezone: Etc/UTC
     open-pull-requests-limit: 10
-    labels:
-      - dependencies
     groups:
       rust-dependencies:
         patterns:
@@ -47,8 +45,6 @@ updates:
       time: "06:30"
       timezone: Etc/UTC
     open-pull-requests-limit: 10
-    labels:
-      - dependencies
     groups:
       github-actions:
         patterns:
