@@ -229,6 +229,7 @@ describe('custom template variables', () => {
 
   it('maps custom placeholder aliases to built-in controller values', () => {
     const template = 'https://dash.test/?address=%router&api={{auth}}&p=%apiPort'
+    const values = { host: 'router.local', port: '9090', secret: '', allowHttp: false }
     const sources = { router: 'host' as const, auth: 'secret' as const, apiPort: 'port' as const }
     expect(renderTemplateUrl(template, { ...values, secret: 's3cr et', sources })).toBe('https://dash.test/?address=router.local&api=s3cr%20et&p=9090')
     expect(renderTemplateUrl(template, { ...values, sources })).toBe('https://dash.test/?address=router.local&p=9090')
