@@ -519,12 +519,34 @@ jobs:
               text = text.replace("project.exec {", "execOperations.exec {")
           if "execOperations.exec {" not in text or "project.exec {" in text:
               raise SystemExit("Unable to modernize generated Gradle ExecOperations usage")
+          if "var projectDir: String? = null" not in text:
+              needle = "    @Input\\n    var rootDirRel: String? = null\\n"
+              if needle not in text:
+                  raise SystemExit("Unable to add the Gradle task projectDir input")
+              text = text.replace(needle, needle + "    @Input\\n    var projectDir: String? = null\\n", 1)
+          text = text.replace("workingDir(File(project.projectDir, rootDirRel))", "workingDir(File(projectDir, rootDirRel))")
+          text = text.replace("project.logger", "logger")
+          if "project.projectDir" in text or "project.logger" in text:
+              raise SystemExit("Deprecated Gradle Task.project access remains in BuildTask.kt")
           build_task.write_text(text)
+
+          rust_plugins = list(generated.rglob("RustPlugin.kt"))
+          if len(rust_plugins) != 1:
+              raise SystemExit(f"Expected one generated RustPlugin.kt, found {len(rust_plugins)}")
+          rust_plugin = rust_plugins[0]
+          plugin_text = rust_plugin.read_text()
+          if "projectDir = project.projectDir.path" not in plugin_text:
+              needle = "                        rootDirRel = config.rootDirRel\\n"
+              if needle not in plugin_text:
+                  raise SystemExit("Unable to inject projectDir into generated RustPlugin.kt")
+              plugin_text = plugin_text.replace(needle, needle + "                        projectDir = project.projectDir.path\\n", 1)
+          rust_plugin.write_text(plugin_text)
 
           print(f"Modernized Wry templates: {len(wry_activities)}")
           print(f"Modernized Tauri AppPlugin templates: {len(app_plugins)}")
           print(f"Removed WebSQL setting from Wry templates: {len(rust_web_views)}")
           print(f"Modernized generated Gradle task: {build_task}")
+          print(f"Modernized generated Rust Gradle plugin: {rust_plugin}")
           PY
           WRY_ACTIVITY="$(find "$CARGO_HOME/registry/src" -path '*/wry-*/src/android/kotlin/WryActivity.kt' -print -quit)"
           RUST_WEBVIEW="$(find "$CARGO_HOME/registry/src" -path '*/wry-*/src/android/kotlin/RustWebView.kt' -print -quit)"
@@ -536,7 +558,13 @@ jobs:
           grep -q 'onBackPressedDispatcher.onBackPressed()' "$WRY_ACTIVITY"
           grep -q 'onBackPressedDispatcher.onBackPressed()' "$APP_PLUGIN"
           grep -q 'execOperations.exec {' "$BUILD_TASK"
-          ! grep -q 'project.exec {' "$BUILD_TASK"
+          grep -q 'projectDir: String? = null' "$BUILD_TASK"
+          grep -q 'workingDir(File(projectDir, rootDirRel))' "$BUILD_TASK"
+          ! grep -q 'project\\.exec {' "$BUILD_TASK"
+          ! grep -q 'project\\.projectDir' "$BUILD_TASK"
+          ! grep -q 'project\\.logger' "$BUILD_TASK"
+          RUST_PLUGIN="$(find src-tauri/gen/android -name RustPlugin.kt -print -quit)"
+          grep -q 'projectDir = project.projectDir.path' "$RUST_PLUGIN"
 
       - name: Reveal Gradle deprecation details
         run: |
