@@ -13,6 +13,7 @@ on:
       - 'package.json'
       - 'package-lock.json'
       - '.github/workflows/android-apk.yml'
+      - '.github/workflows/delete-merged-branch.yml'
       - '.github/renovate.json'
       - '.github/workflows/delete-merged-branch.yml'
       - '.github/dependabot.yml'
