@@ -434,28 +434,35 @@ jobs:
           grep -q -- '--safe-area-bottom' src/style.css
           echo "Edge-to-edge system bars and native safe-area propagation verified."
 
-      - name: Modernize generated Android dependency sources
+      - name: Patch deprecated Android dependency templates
         run: |
+          cargo fetch --manifest-path src-tauri/Cargo.toml
           python3 - <<'PY'
           from pathlib import Path
+          import os
           import re
 
-          root = Path("src-tauri/gen/android")
+          cargo_home = Path(os.environ.get("CARGO_HOME", Path.home() / ".cargo"))
+          registry = cargo_home / "registry" / "src"
 
-          def find_one(name):
-              matches = list(root.rglob(name))
+          def find_crate_file(crate_pattern, relative_path):
+              matches = list(registry.glob(f"*/{crate_pattern}/{relative_path}"))
               if len(matches) != 1:
-                  raise SystemExit(f"Expected one generated {name}, found {len(matches)}")
+                  raise SystemExit(
+                      f"Expected one {crate_pattern}/{relative_path}, found {len(matches)}"
+                  )
               return matches[0]
 
-          wry_activity = find_one("WryActivity.kt")
+          wry_activity = find_crate_file(
+              "wry-*", "src/android/kotlin/WryActivity.kt"
+          )
           text = wry_activity.read_text()
           pattern = re.compile(
               r"(?m)^([ \t]*)this\.isEnabled = false\n"
               r"\1this@WryActivity\.onBackPressed\(\)\n"
               r"\1this\.isEnabled = true$"
           )
-          def replace_back(match):
+          def replace_wry_back(match):
               indent = match.group(1)
               return (
                   f"{indent}this.isEnabled = false\n"
@@ -465,19 +472,40 @@ jobs:
                   f"{indent}    this.isEnabled = true\n"
                   f"{indent}}}"
               )
-          text, count = pattern.subn(replace_back, text)
+          text, count = pattern.subn(replace_wry_back, text)
           if count > 1 or (count == 0 and "this@WryActivity.onBackPressed()" in text):
               raise SystemExit("Unable to safely modernize WryActivity back dispatch")
           wry_activity.write_text(text)
 
-          rust_web_view = find_one("RustWebView.kt")
+          rust_web_view = find_crate_file(
+              "wry-*", "src/android/kotlin/RustWebView.kt"
+          )
           text = rust_web_view.read_text()
           text = text.replace("        settings.databaseEnabled = true\n", "")
           if "settings.databaseEnabled = true" in text:
               raise SystemExit("Deprecated WebView database setting remains")
           rust_web_view.write_text(text)
 
-          build_task = find_one("BuildTask.kt")
+          app_plugin = find_crate_file(
+              "tauri-*", "mobile/android/src/main/java/app/tauri/AppPlugin.kt"
+          )
+          text = app_plugin.read_text()
+          old_back = "          this@AppPlugin.activity.onBackPressed()\n"
+          if old_back in text:
+              text = text.replace(
+                  old_back,
+                  "          (this@AppPlugin.activity as AppCompatActivity).onBackPressedDispatcher.onBackPressed()\n",
+                  1
+              )
+          if "this@AppPlugin.activity.onBackPressed()" in text:
+              raise SystemExit("Deprecated Tauri AppPlugin back call remains")
+          app_plugin.write_text(text)
+
+          generated = Path("src-tauri/gen/android")
+          build_tasks = list(generated.rglob("BuildTask.kt"))
+          if len(build_tasks) != 1:
+              raise SystemExit(f"Expected one generated BuildTask.kt, found {len(build_tasks)}")
+          build_task = build_tasks[0]
           text = build_task.read_text()
           if "project.exec {" in text:
               if text.count("project.exec {") != 1:
@@ -499,13 +527,20 @@ jobs:
           if "execOperations.exec {" not in text or "project.exec {" in text:
               raise SystemExit("Unable to modernize generated Gradle ExecOperations usage")
           build_task.write_text(text)
+
+          print(f"Modernized Wry sources: {wry_activity}, {rust_web_view}")
+          print(f"Modernized Tauri source: {app_plugin}")
+          print(f"Modernized Gradle task: {build_task}")
           PY
-          WRY_ACTIVITY="$(find src-tauri/gen/android -name WryActivity.kt -print -quit)"
-          RUST_WEBVIEW="$(find src-tauri/gen/android -name RustWebView.kt -print -quit)"
+          WRY_ACTIVITY="$(find "$CARGO_HOME/registry/src" -path '*/wry-*/src/android/kotlin/WryActivity.kt' -print -quit)"
+          RUST_WEBVIEW="$(find "$CARGO_HOME/registry/src" -path '*/wry-*/src/android/kotlin/RustWebView.kt' -print -quit)"
+          APP_PLUGIN="$(find "$CARGO_HOME/registry/src" -path '*/tauri-*/mobile/android/src/main/java/app/tauri/AppPlugin.kt' -print -quit)"
           BUILD_TASK="$(find src-tauri/gen/android -name BuildTask.kt -print -quit)"
           ! grep -q 'this@WryActivity.onBackPressed()' "$WRY_ACTIVITY"
           ! grep -q 'settings.databaseEnabled = true' "$RUST_WEBVIEW"
+          ! grep -q 'this@AppPlugin.activity.onBackPressed()' "$APP_PLUGIN"
           grep -q 'onBackPressedDispatcher.onBackPressed()' "$WRY_ACTIVITY"
+          grep -q 'onBackPressedDispatcher.onBackPressed()' "$APP_PLUGIN"
           grep -q 'execOperations.exec {' "$BUILD_TASK"
           ! grep -q 'project.exec {' "$BUILD_TASK"
 
