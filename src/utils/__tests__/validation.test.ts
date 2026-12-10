@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isValidProfile, isValidTemplateUrl, normalizeUrl, migrateLegacyTemplates, areStoredTemplatesValid, validateQuickTemplateIds, validateTemplates, renderTemplateUrl, resolveProfileName, detectTemplateVariableNames, reconcileTemplateVariables, type Profile, type PanelTemplate } from '../validation'
+import { maskSensitiveTemplateValues, isValidProfile, isValidTemplateUrl, normalizeUrl, migrateLegacyTemplates, areStoredTemplatesValid, validateQuickTemplateIds, validateTemplates, renderTemplateUrl, resolveProfileName, detectTemplateVariableNames, reconcileTemplateVariables, type Profile, type PanelTemplate } from '../validation'
 import { getDeviceGroupKey, groupProfiles } from '../deviceGroups'
 
 const defaults: PanelTemplate[] = [
@@ -200,6 +200,18 @@ describe('custom template variables', () => {
   it('detects unique placeholders while excluding reserved built-ins', () => {
     expect(detectTemplateVariableNames('https://dash.test/?token={{token}}&region={{region}}&again={{token}}&host={{host}}')).toEqual(['token', 'region'])
   })
+  it('masks sensitive custom variable values in rendered URLs', () => {
+    const variables = [
+      { name: 'token', label: 'API token', sensitive: true },
+      { name: 'region', label: 'Region', sensitive: false },
+    ]
+    expect(maskSensitiveTemplateValues(
+      'https://dash.test/?credential=a%20b%26c&region=eu%20west#token=a%20b%26c',
+      variables,
+      { token: 'a b&c', region: 'eu west' },
+    )).toBe('https://dash.test/?credential=••••••&region=eu%20west#token=••••••')
+  })
+
   it('preserves variable metadata and infers sensitive names', () => {
     const existing = [{ name: 'token', label: 'Access token', defaultValue: 'demo', sensitive: true }]
     expect(reconcileTemplateVariables('https://dash.test/?token={{token}}&api={{apiKey}}', existing)).toEqual([
