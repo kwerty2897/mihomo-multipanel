@@ -520,10 +520,14 @@ jobs:
           if "execOperations.exec {" not in text or "project.exec {" in text:
               raise SystemExit("Unable to modernize generated Gradle ExecOperations usage")
           if "var projectDir: String? = null" not in text:
-              needle = "    @Input\\n    var rootDirRel: String? = null\\n"
-              if needle not in text:
-                  raise SystemExit("Unable to add the Gradle task projectDir input")
-              text = text.replace(needle, needle + "    @Input\\n    var projectDir: String? = null\\n", 1)
+              text, count = re.subn(
+                  r"(?m)^([ \\t]*)var rootDirRel: String\\? = null$",
+                  lambda match: match.group(0) + "\\n" + match.group(1) + "@Input\\n" + match.group(1) + "var projectDir: String? = null",
+                  text,
+                  count=1,
+              )
+              if count != 1:
+                  raise SystemExit(f"Unable to add the Gradle task projectDir input: {text[:500]!r}")
           text = text.replace("workingDir(File(project.projectDir, rootDirRel))", "workingDir(File(projectDir, rootDirRel))")
           text = text.replace("project.logger", "logger")
           if "project.projectDir" in text or "project.logger" in text:
@@ -536,10 +540,14 @@ jobs:
           rust_plugin = rust_plugins[0]
           plugin_text = rust_plugin.read_text()
           if "projectDir = project.projectDir.path" not in plugin_text:
-              needle = "                        rootDirRel = config.rootDirRel\\n"
-              if needle not in plugin_text:
-                  raise SystemExit("Unable to inject projectDir into generated RustPlugin.kt")
-              plugin_text = plugin_text.replace(needle, needle + "                        projectDir = project.projectDir.path\\n", 1)
+              plugin_text, count = re.subn(
+                  r"(?m)^([ \\t]*)rootDirRel = config.rootDirRel$",
+                  lambda match: match.group(0) + "\\n" + match.group(1) + "projectDir = project.projectDir.path",
+                  plugin_text,
+                  count=1,
+              )
+              if count != 1:
+                  raise SystemExit(f"Unable to inject projectDir into generated RustPlugin.kt: {plugin_text[:1200]!r}")
           rust_plugin.write_text(plugin_text)
 
           print(f"Modernized Wry templates: {len(wry_activities)}")
