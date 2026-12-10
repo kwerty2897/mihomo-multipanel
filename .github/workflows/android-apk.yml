@@ -7,6 +7,7 @@ on:
     paths:
       - 'src/**'
       - 'src-tauri/**'
+      - 'scripts/**'
       - 'android-templates/**'
       - 'index.html'
       - 'package.json'
@@ -18,6 +19,7 @@ on:
     paths:
       - 'src/**'
       - 'src-tauri/**'
+      - 'scripts/**'
       - 'android-templates/**'
       - 'index.html'
       - 'package.json'
@@ -27,6 +29,11 @@ on:
 
 permissions:
   contents: read
+
+env:
+  ANDROID_PLATFORM_VERSION: '37.0'
+  ANDROID_BUILD_TOOLS_VERSION: '35.0.0'
+  ANDROID_NDK_VERSION: '27.2.12479018'
 
 concurrency:
   group: android-apk-${{ github.ref }}
@@ -65,7 +72,7 @@ jobs:
         uses: actions/cache@v6
         with:
           path: ${{ runner.temp }}/android-sdk
-          key: android-sdk-${{ runner.os }}-platform37.0-build-tools35-ndk27.2.12479018-v1
+          key: android-sdk-${{ runner.os }}-platform${{ env.ANDROID_PLATFORM_VERSION }}-build-tools${{ env.ANDROID_BUILD_TOOLS_VERSION }}-ndk${{ env.ANDROID_NDK_VERSION }}-v1
           restore-keys: |
             android-sdk-${{ runner.os }}-
 
@@ -77,16 +84,16 @@ jobs:
       - name: Install Android SDK packages
         run: |
           android --sdk="$ANDROID_HOME" --no-metrics sdk install \
-            platforms/android-37.0 \
-            build-tools/35.0.0 \
+            platforms/android-${ANDROID_PLATFORM_VERSION} \
+            build-tools/${ANDROID_BUILD_TOOLS_VERSION} \
             platform-tools \
-            ndk/27.2.12479018
-          echo "NDK_HOME=$ANDROID_HOME/ndk/27.2.12479018" >> "$GITHUB_ENV"
-          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/27.2.12479018" >> "$GITHUB_ENV"
+            ndk/${ANDROID_NDK_VERSION}
+          echo "NDK_HOME=$ANDROID_HOME/ndk/${ANDROID_NDK_VERSION}" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/${ANDROID_NDK_VERSION}" >> "$GITHUB_ENV"
           echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
-          echo "$ANDROID_HOME/build-tools/35.0.0" >> "$GITHUB_PATH"
-          test -d "$ANDROID_HOME/platforms/android-37.0"
-          test -d "$ANDROID_HOME/ndk/27.2.12479018"
+          echo "$ANDROID_HOME/build-tools/${ANDROID_BUILD_TOOLS_VERSION}" >> "$GITHUB_PATH"
+          test -d "$ANDROID_HOME/platforms/android-${ANDROID_PLATFORM_VERSION}"
+          test -d "$ANDROID_HOME/ndk/${ANDROID_NDK_VERSION}"
 
       - name: Set up Rust
         uses: dtolnay/rust-toolchain@stable
@@ -104,6 +111,9 @@ jobs:
 
       - name: Install JavaScript dependencies
         run: npm ci
+
+      - name: Run Python utility tests
+        run: python3 -m unittest discover -s scripts -p 'test_*.py'
 
       - name: Run regression tests
         run: npm test
@@ -644,7 +654,7 @@ jobs:
       - name: Verify APK outputs and launcher icons
         run: |
           set -euo pipefail
-          AAPT="$ANDROID_HOME/build-tools/35.0.0/aapt"
+          AAPT="$ANDROID_HOME/build-tools/${ANDROID_BUILD_TOOLS_VERSION}/aapt"
           APK_DIR=src-tauri/gen/android/app/build/outputs/apk
           mapfile -t apks < <(find "$APK_DIR" -type f -name '*-unsigned.apk')
           expected_apks=(
@@ -686,7 +696,7 @@ jobs:
         run: |
           set -euo pipefail
           KEYSTORE="$RUNNER_TEMP/multipanel-keystore.jks"
-          APKSIGNER="$ANDROID_HOME/build-tools/35.0.0/apksigner"
+          APKSIGNER="$ANDROID_HOME/build-tools/${ANDROID_BUILD_TOOLS_VERSION}/apksigner"
 
           if [ -n "$SIGNING_KEY_BASE64" ] && [ -n "$SIGNING_KEY_PASSWORD" ]; then
             printf '%s' "$SIGNING_KEY_BASE64" | base64 --decode > "$KEYSTORE"

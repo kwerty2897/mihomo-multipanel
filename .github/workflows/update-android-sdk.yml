@@ -1,0 +1,49 @@
+name: Update Android SDK packages
+
+on:
+  schedule:
+    - cron: '17 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: android-sdk-update-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  update:
+    name: Check ${{ matrix.package }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        package: [platform, build-tools, ndk]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Install Android CLI
+        run: |
+          curl -fsSL https://dl.google.com/android/cli/latest/linux_x86_64/install.sh | bash
+          command -v android
+          android --version
+
+      - name: Check stable SDK package version
+        run: python3 scripts/update_android_sdk_versions.py --package "${{ matrix.package }}"
+
+      - name: Open update pull request
+        uses: peter-evans/create-pull-request@v7
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          branch: automation/android-sdk-${{ matrix.package }}
+          delete-branch: false
+          commit-message: 'ci: update Android SDK ${{ matrix.package }} version'
+          title: 'ci: update Android SDK ${{ matrix.package }} version'
+          body: |
+            Automated weekly update for the stable Android SDK ${{ matrix.package }} package.
+
+            Only this package is changed in this pull request so compatibility failures remain isolated. The full Android CI workflow must pass before merging.
