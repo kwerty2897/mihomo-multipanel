@@ -277,6 +277,7 @@ function renderTemplate(template: string) {
     secret: normalizedSecret(),
     allowHttp: selectedTemplate.value?.httpCompatibilityEnabled === true,
     custom: templateValues.value,
+    sources: Object.fromEntries((selectedTemplate.value?.variables || []).map(variable => [variable.name, variable.source || 'custom'])),
   })
 }
 function controllerFromFields() { const raw = host.value.trim().replace(/^https?:\/\//, '').trim(); const pt = port.value.trim(); if (!raw || /[\s/?#@]/.test(raw) || !/^\d{1,5}$/.test(pt) || Number(pt) < 1 || Number(pt) > 65535) return ''; const address = raw.includes(':') && !raw.startsWith('[') ? '[' + raw + ']' : raw; try { const u = new URL(backendProtocol.value + '://' + address + ':' + pt); if (!u.hostname || u.pathname !== '/' || u.search || u.hash) return ''; return u.origin } catch { return '' } }
