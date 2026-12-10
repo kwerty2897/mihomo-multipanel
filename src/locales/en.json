@@ -159,5 +159,10 @@
   "Done": "Done",
   "Adding a variable inserts its placeholder as a URL parameter. You can move it in the URL afterwards.": "Adding a variable inserts its placeholder as a URL parameter. You can move it in the URL afterwards.",
   "Write a variable in the URL as %token or": "Write a variable in the URL as %token or",
-  "The app detects it and creates a field for each custom variable.": "The app detects it and creates a field for each custom variable."
+  "The app detects it and creates a field for each custom variable.": "The app detects it and creates a field for each custom variable.",
+  "Use value from": "Use value from",
+  "Custom value": "Custom value",
+  "Controller host": "Controller host",
+  "Controller port": "Controller port",
+  "Controller secret": "Controller secret"
 }
