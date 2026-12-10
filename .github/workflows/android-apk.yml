@@ -491,7 +491,7 @@ jobs:
           if grep -q '^android\.builtInKotlin=' "$PROPS"; then
             sed -i 's/^android\.builtInKotlin=.*/android.builtInKotlin=false/' "$PROPS"
           else
-            echo 'android.builtInKotlin=false' >> "$PROPS"
+            printf '\nandroid.builtInKotlin=false\n' >> "$PROPS"
           fi
           sed -i '/^android\.proguard\.failOnMissingFiles=/d' "$PROPS"
 
