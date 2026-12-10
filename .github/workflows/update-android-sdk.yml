@@ -1,0 +1,46 @@
+name: Update Android SDK packages
+
+on:
+  schedule:
+    - cron: '17 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: android-sdk-update
+  cancel-in-progress: false
+
+jobs:
+  update:
+    name: Check stable Android SDK versions
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Install Android CLI
+        run: |
+          curl -fsSL https://dl.google.com/android/cli/latest/linux_x86_64/install.sh | bash
+          command -v android
+          android --version
+
+      - name: Check stable SDK package versions
+        run: python3 scripts/update_android_sdk_versions.py
+
+      - name: Open update pull request
+        uses: peter-evans/create-pull-request@v7
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          branch: automation/android-sdk-updates
+          delete-branch: false
+          commit-message: 'ci: update Android SDK package versions'
+          title: 'ci: update Android SDK package versions'
+          body: |
+            Automated weekly check for newer stable Android SDK Platform, Build Tools, and NDK packages.
+
+            This pull request keeps package versions pinned and relies on the full Android CI workflow to validate compatibility before merging.
+          labels: dependencies
