@@ -60,6 +60,24 @@ export function reconcileTemplateVariables(url: string, existing: TemplateVariab
   })
 }
 
+/** Mask values of custom template variables marked as sensitive before displaying a rendered URL. */
+export function maskSensitiveTemplateValues(
+  value: string,
+  variables: TemplateVariable[] | undefined,
+  values: Record<string, string> | undefined,
+): string {
+  let safe = value
+  for (const variable of variables || []) {
+    if (!variable.sensitive) continue
+    const raw = values?.[variable.name]
+    if (typeof raw !== 'string' || !raw) continue
+    const encoded = encodeURIComponent(raw)
+    safe = safe.split(encoded).join('••••••')
+    if (raw !== encoded) safe = safe.split(raw).join('••••••')
+  }
+  return safe
+}
+
 export function validateTemplates(value: unknown, defaults: PanelTemplate[]): PanelTemplate[] {
   if (!Array.isArray(value)) return defaults
   const ids = new Set<string>(), names = new Set<string>()
