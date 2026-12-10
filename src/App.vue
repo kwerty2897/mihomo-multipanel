@@ -121,17 +121,32 @@ const nativeBridge = (() => {
   }
 })()
 
-// Persist settings in one batched pass; the template array is replaced on every edit.
-watch([theme, animationsEnabled, hidePanelToolbar, interceptPanelBack, panelTemplates, language], ([themeValue, animationsValue, toolbarValue, backValue, templatesValue, languageValue]) => {
-  if (!settingsStorageBlocked.value) {
-    try {
-      localStorage.setItem(SETTINGS_KEY, JSON.stringify({ theme: themeValue, animations: animationsValue, hidePanelToolbar: toolbarValue, interceptPanelBack: backValue, panelTemplates: templatesValue, language: languageValue }))
-      settingsStorageWarning.value = ''
-    } catch {
-      settingsStorageWarning.value = translate('Settings could not be saved locally. Storage may be full or unavailable.')
-    }
+// Persist settings synchronously so a quick app close cannot outrun Vue's queued watcher.
+function persistSettings() {
+  if (settingsStorageBlocked.value) return
+  try {
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify({
+      theme: theme.value,
+      animations: animationsEnabled.value,
+      hidePanelToolbar: hidePanelToolbar.value,
+      interceptPanelBack: interceptPanelBack.value,
+      panelTemplates: panelTemplates.value,
+      language: language.value,
+    }))
+    settingsStorageWarning.value = ''
+  } catch {
+    settingsStorageWarning.value = translate('Settings could not be saved locally. Storage may be full or unavailable.')
   }
-}, { immediate: true })
+}
+
+function handleSettingsVisibilityChange() {
+  if (document.visibilityState === 'hidden') persistSettings()
+}
+
+watch([theme, animationsEnabled, hidePanelToolbar, interceptPanelBack, panelTemplates, language], persistSettings, {
+  immediate: true,
+  flush: 'sync',
+})
 
 watch(theme, themeValue => {
   const root = document.documentElement
@@ -191,10 +206,16 @@ function loadSavedProfiles(): Profile[] {
 }
 const profiles = ref<Profile[]>(loadSavedProfiles())
 const activeId = ref<number | null>(profiles.value[0]?.id ?? null)
-watch(profiles, value => {
+function persistProfiles() {
   if (profileStorageBlocked.value) return
-  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(value)); profileStorageWarning.value = '' } catch { profileStorageWarning.value = translate('Connections could not be saved locally. Storage may be full or unavailable.') }
-})
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(profiles.value))
+    profileStorageWarning.value = ''
+  } catch {
+    profileStorageWarning.value = translate('Connections could not be saved locally. Storage may be full or unavailable.')
+  }
+}
+watch(profiles, persistProfiles, { flush: 'sync' })
 const showAdd = ref(false)
 const showEdit = ref(false)
 const editingId = ref<number | null>(null)
@@ -493,6 +514,9 @@ watch(appOverlayOpen, open => {
 onMounted(() => {
   scheduleGreetingRefresh()
   document.addEventListener('visibilitychange', handleGreetingVisibilityChange)
+  document.addEventListener('visibilitychange', handleSettingsVisibilityChange)
+  window.addEventListener('pagehide', persistSettings)
+  window.addEventListener('pagehide', persistProfiles)
   window.addEventListener('android-back', handleAndroidBack)
   // Re-send persisted state after Vue has mounted and the native bridge is available.
   nativeBridge.send({ action: 'setBackInterceptEnabled', enabled: interceptPanelBack.value })
@@ -502,6 +526,9 @@ onMounted(() => {
 onUnmounted(() => {
   if (greetingTimer !== undefined) window.clearTimeout(greetingTimer)
   document.removeEventListener('visibilitychange', handleGreetingVisibilityChange)
+  document.removeEventListener('visibilitychange', handleSettingsVisibilityChange)
+  window.removeEventListener('pagehide', persistSettings)
+  window.removeEventListener('pagehide', persistProfiles)
   systemThemeQuery.removeEventListener('change', handleSystemThemeChange)
   window.removeEventListener('android-back', handleAndroidBack)
   document.body.style.overflow = ''
