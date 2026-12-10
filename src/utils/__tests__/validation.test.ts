@@ -227,7 +227,14 @@ describe('custom template variables', () => {
     )).toBe('https://dash.test/?credential=••••••&region=eu%20west#token=••••••')
   })
 
-  it('maps custom placeholder aliases to built-in controller values', () => {\n    const template = 'https://dash.test/?address=%router&api={{auth}}&p=%apiPort'\n    const sources = { router: 'host' as const, auth: 'secret' as const, apiPort: 'port' as const }\n    expect(renderTemplateUrl(template, { ...values, secret: 's3cr et', sources })).toBe('https://dash.test/?address=router.local&api=s3cr%20et&p=9090')\n    expect(renderTemplateUrl(template, { ...values, sources })).toBe('https://dash.test/?address=router.local&p=9090')\n  })\n\n  it('preserves variable metadata and infers sensitive names', () => {
+  it('maps custom placeholder aliases to built-in controller values', () => {
+    const template = 'https://dash.test/?address=%router&api={{auth}}&p=%apiPort'
+    const sources = { router: 'host' as const, auth: 'secret' as const, apiPort: 'port' as const }
+    expect(renderTemplateUrl(template, { ...values, secret: 's3cr et', sources })).toBe('https://dash.test/?address=router.local&api=s3cr%20et&p=9090')
+    expect(renderTemplateUrl(template, { ...values, sources })).toBe('https://dash.test/?address=router.local&p=9090')
+  })
+
+  it('preserves variable metadata and infers sensitive names', () => {
     const existing = [{ name: 'token', label: 'Access token', defaultValue: 'demo', sensitive: true, source: 'secret' as const }]
     expect(reconcileTemplateVariables('https://dash.test/?token={{token}}&api={{apiKey}}', existing)).toEqual([
       { name: 'token', label: 'Access token', defaultValue: 'demo', sensitive: true, source: 'secret' },
