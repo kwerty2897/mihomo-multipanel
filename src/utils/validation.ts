@@ -104,11 +104,32 @@ export function migrateLegacyTemplates(value: unknown, defaults: PanelTemplate[]
   return validateTemplates(migrated ?? value, defaults)
 }
 
-// Stored templates are valid when normalization changes nothing except the known legacy preset migration.
+// Older app versions saved an empty variables array for templates without custom placeholders.
+// Treat that as equivalent to an omitted optional field so one harmless shape difference
+// cannot block persistence of every application setting.
 export function areStoredTemplatesValid(value: unknown, defaults: PanelTemplate[]): boolean {
   const migrated = migrateLegacyTemplateEntries(value, defaults)
   if (!migrated) return false
-  return JSON.stringify(validateTemplates(migrated, defaults)) === JSON.stringify(migrated)
+  if (migrated.some(item => !!item && typeof item === 'object' && !Array.isArray(item)
+    && 'variables' in item && !Array.isArray((item as Partial<PanelTemplate>).variables))) return false
+
+  const normalized = validateTemplates(migrated, defaults)
+  if (normalized.length !== migrated.length) return false
+  const comparable = (templates: unknown[]) => templates.map(item => {
+    const template = item as Partial<PanelTemplate>
+    return {
+      id: template.id,
+      name: template.name,
+      url: template.url,
+      ...(typeof template.httpCompatibilityEnabled === 'boolean'
+        ? { httpCompatibilityEnabled: template.httpCompatibilityEnabled }
+        : {}),
+      ...(Array.isArray(template.variables) && template.variables.length > 0
+        ? { variables: template.variables }
+        : {}),
+    }
+  })
+  return JSON.stringify(comparable(normalized)) === JSON.stringify(comparable(migrated))
 }
 
 export function validateQuickTemplateIds(value: unknown, templates: PanelTemplate[], defaultIds: string[]): string[] {
