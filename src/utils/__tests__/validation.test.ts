@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { maskSensitiveTemplateValues, isValidProfile, isValidTemplateUrl, normalizeUrl, migrateLegacyTemplates, areStoredTemplatesValid, validateQuickTemplateIds, validateTemplates, renderTemplateUrl, resolveProfileName, detectTemplateVariableNames, reconcileTemplateVariables, type Profile, type PanelTemplate } from '../validation'
+import { maskSensitiveTemplateValues, resolveBackendProtocol, isValidProfile, isValidTemplateUrl, normalizeUrl, migrateLegacyTemplates, areStoredTemplatesValid, validateQuickTemplateIds, validateTemplates, renderTemplateUrl, resolveProfileName, detectTemplateVariableNames, reconcileTemplateVariables, type Profile, type PanelTemplate } from '../validation'
 import { getDeviceGroupKey, groupProfiles } from '../deviceGroups'
 
 const defaults: PanelTemplate[] = [
@@ -7,6 +7,19 @@ const defaults: PanelTemplate[] = [
   { id: 'zash', name: 'Zash', url: 'https://example.test/#/setup?host=%host' },
 ]
 const profile: Profile = { id: 1, name: 'Router', controller: 'http://192.168.1.1:9090', panelUrl: 'https://dashboard.test', secret: 'abc' }
+
+describe('backend protocol resolution', () => {
+  it('preserves an explicitly saved protocol', () => {
+    expect(resolveBackendProtocol('https', 'http://router.local:9090')).toBe('https')
+    expect(resolveBackendProtocol('http', 'https://router.local:9090')).toBe('http')
+  })
+  it('infers the protocol from the controller when no valid setting exists', () => {
+    expect(resolveBackendProtocol(undefined, 'https://router.local:9090')).toBe('https')
+    expect(resolveBackendProtocol(undefined, 'http://router.local:9090')).toBe('http')
+    expect(resolveBackendProtocol('invalid', 'https://router.local:9090')).toBe('https')
+    expect(resolveBackendProtocol(undefined, 'not a URL')).toBe('http')
+  })
+})
 
 describe('normalizeUrl', () => {
   it('adds http to bare hosts and trims trailing slash', () => { expect(normalizeUrl(' 192.168.1.1:9090/ ')).toBe('http://192.168.1.1:9090') })
