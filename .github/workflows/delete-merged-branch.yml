@@ -43,7 +43,10 @@ jobs:
                 });
                 core.info(`Deleted merged branch: ${branch}`);
               } catch (error) {
-                if (error.status === 404) {
+                if (
+                  error.status === 404 ||
+                  (error.status === 422 && error.response?.data?.message === 'Reference does not exist')
+                ) {
                   core.info(`Branch already absent: ${branch}`);
                   return;
                 }
