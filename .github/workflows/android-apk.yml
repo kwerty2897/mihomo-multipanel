@@ -44,14 +44,8 @@ jobs:
         uses: actions/setup-node@v6
         with:
           node-version: 22
-
-      - name: Cache npm
-        uses: actions/cache@v5
-        with:
-          path: ~/.npm
-          key: npm-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-${{ hashFiles('package.json') }}
-          restore-keys: |
-            npm-${{ runner.os }}-
+          cache: npm
+          cache-dependency-path: package-lock.json
 
       - name: Set up Java
         uses: actions/setup-java@v5
@@ -92,13 +86,7 @@ jobs:
         uses: gradle/actions/setup-gradle@v5
 
       - name: Install JavaScript dependencies
-        run: |
-          if [ -f package-lock.json ]; then
-            npm ci
-          else
-            echo "::warning::No package-lock.json found; using npm install."
-            npm install
-          fi
+        run: npm ci
 
       - name: Run regression tests
         run: npm test
