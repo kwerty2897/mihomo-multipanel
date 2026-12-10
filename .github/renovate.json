@@ -1,0 +1,41 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended"],
+  "enabledManagers": ["custom.regex"],
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "Track the Node.js runtime used by Android CI",
+      "managerFilePatterns": ["/^\\.github\\/workflows\\/android-apk\\.yml$/"],
+      "matchStrings": ["node-version:\\s*(?<currentValue>\\d+)"],
+      "depNameTemplate": "node",
+      "datasourceTemplate": "node-version",
+      "versioningTemplate": "node"
+    },
+    {
+      "customType": "regex",
+      "description": "Track the JDK used by Android CI",
+      "managerFilePatterns": ["/^\\.github\\/workflows\\/android-apk\\.yml$/"],
+      "matchStrings": ["java-version:\\s*['\\\"](?<currentValue>\\d+)['\\\"]"],
+      "depNameTemplate": "java",
+      "packageNameTemplate": "java-jdk",
+      "datasourceTemplate": "java-version"
+    },
+    {
+      "customType": "regex",
+      "description": "Track AndroidX libraries injected into the generated Android project",
+      "managerFilePatterns": ["/^\\.github\\/workflows\\/android-apk\\.yml$/"],
+      "matchStrings": ["(?<packageName>androidx\\.[A-Za-z0-9_.-]+:[A-Za-z0-9_.-]+):(?<currentValue>[0-9]+\\.[0-9]+\\.[0-9]+)"],
+      "datasourceTemplate": "maven",
+      "registryUrlTemplate": "https://dl.google.com/dl/android/maven2",
+      "versioningTemplate": "maven"
+    }
+  ],
+  "packageRules": [
+    {
+      "matchManagers": ["custom.regex"],
+      "groupName": "Android CI toolchain and AndroidX",
+      "schedule": ["every week"]
+    }
+  ]
+}
