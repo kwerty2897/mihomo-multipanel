@@ -457,7 +457,7 @@ jobs:
           ACTIVITY="$(find src-tauri/gen/android -name MainActivity.kt -print -quit)"
           grep -q 'WebViewFeature.WEB_MESSAGE_LISTENER' "$ACTIVITY"
           grep -q 'configureEdgeToEdge()' "$ACTIVITY"
-          grep -q 'setDecorFitsSystemWindows(false)' "$ACTIVITY"
+          grep -q 'WindowCompat.setDecorFitsSystemWindows(window, false)' "$ACTIVITY"
           grep -q 'navigationBarColor = android.graphics.Color.TRANSPARENT' "$ACTIVITY"
           grep -q 'applySafeAreaInsets()' "$ACTIVITY"
           grep -q -- '--safe-area-top' src/style.css
