@@ -63,7 +63,7 @@ jobs:
         uses: actions/cache@v6
         with:
           path: ${{ runner.temp }}/android-sdk
-          key: android-sdk-${{ runner.os }}-platform36-build-tools35-ndk27.2.12479018-v1
+          key: android-sdk-${{ runner.os }}-platform37.0-build-tools35-ndk27.2.12479018-v1
 
       - name: Install Android CLI
         run: |
@@ -73,7 +73,7 @@ jobs:
       - name: Install Android SDK packages
         run: |
           android --sdk="$ANDROID_HOME" --no-metrics sdk install \
-            platforms/android-36 \
+            platforms/android-37.0 \
             build-tools/35.0.0 \
             platform-tools \
             ndk/27.2.12479018
@@ -81,7 +81,7 @@ jobs:
           echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/27.2.12479018" >> "$GITHUB_ENV"
           echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
           echo "$ANDROID_HOME/build-tools/35.0.0" >> "$GITHUB_PATH"
-          test -d "$ANDROID_HOME/platforms/android-36"
+          test -d "$ANDROID_HOME/platforms/android-37.0"
           test -d "$ANDROID_HOME/ndk/27.2.12479018"
 
       - name: Set up Rust
@@ -635,7 +635,7 @@ jobs:
           sed -i '/^android\.proguard\.failOnMissingFiles=/d' "$PROPS"
 
       - name: Build release APKs
-        run: npx tauri android build --apk true --split-per-abi
+        run: npx tauri android build --apk --split-per-abi
 
       - name: Verify APK outputs and launcher icons
         run: |
