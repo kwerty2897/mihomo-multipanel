@@ -527,7 +527,7 @@ jobs:
               raise SystemExit("Unable to modernize generated Gradle ExecOperations usage")
           if "var projectDir: String? = null" not in text:
               text, count = re.subn(
-                  r"(?m)^([ \\t]*)var rootDirRel: String\\? = null$",
+                  r"(?m)^([ \\t]*)var rootDirRel: String\? = null$",
                   lambda match: match.group(0) + "\\n" + match.group(1) + "@Input\\n" + match.group(1) + "var projectDir: String? = null",
                   text,
                   count=1,
