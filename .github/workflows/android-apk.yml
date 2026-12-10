@@ -15,11 +15,11 @@ on:
       - '.github/workflows/android-apk.yml'
       - '.github/workflows/delete-merged-branch.yml'
       - '.github/renovate.json'
-      - '.github/workflows/delete-merged-branch.yml'
       - '.github/dependabot.yml'
   push:
     branches: [main]
     paths:
+      - '.github/workflows/delete-merged-branch.yml'
       - 'src/**'
       - 'src-tauri/**'
       - 'scripts/**'
