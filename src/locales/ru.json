@@ -147,7 +147,7 @@
   "Custom placeholders such as %token are detected here. Built-in %host, %port and %secret fields are handled automatically.": "Здесь определяются пользовательские заполнители, например %token. Встроенные поля %host, %port и %secret обрабатываются автоматически.",
   "How custom variables work": "Как работают пользовательские переменные",
   "When you add a variable below, the app appends a query parameter like token=%token. You can edit or move that part in the URL template.": "При добавлении переменной приложение дописывает параметр запроса, например token=%token. Эту часть можно изменить или переместить в шаблоне URL.",
-  "The value entered for a variable is saved with each controller and inserted into its dashboard URL. Values are URL-encoded automatically.": "Введённое значение сохраняется отдельно для каждого контроллера и подставляется в URL его панели. Значения автоматически кодируются для URL.",
+  "The value entered for a variable is saved with each controller and inserted into its dashboard URL. Values are URL-encoded automatically.": "Для переменной можно задать собственное значение или использовать хост, порт либо секрет контроллера. Значения автоматически кодируются для URL.",
   "Built-in %host, %port and %secret are filled from the controller fields. %http is a special compatibility flag, not a custom variable.": "Встроенные %host, %port и %secret берутся из полей контроллера. %http — специальный флаг совместимости, а не пользовательская переменная.",
   "Variable": "Переменная",
   "Variable label": "Название поля",
