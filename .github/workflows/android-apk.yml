@@ -19,6 +19,7 @@ on:
     paths:
       - 'src/**'
       - 'src-tauri/**'
+      - 'scripts/**'
       - 'android-templates/**'
       - 'index.html'
       - 'package.json'
