@@ -1,5 +1,5 @@
 export type TemplateVariable = { name: string; label: string; defaultValue?: string; sensitive?: boolean }
-export type Profile = { id: number; name: string; deviceName?: string; deviceGroupId?: string; controller: string; panelUrl: string; panelTemplateId?: string; host?: string; port?: string; secret?: string; mihomoUrl?: string; backendProtocol?: 'http' | 'https'; httpCompatibilityEnabled?: boolean; templateValues?: Record<string, string> }
+export type Profile = { id: number; name: string; deviceName?: string; deviceGroupId?: string; controller: string; panelUrl: string; panelTemplateId?: string; host?: string; port?: string; secret?: string; mihomoUrl?: string; backendProtocol?: 'http' | 'https'; httpCompatibilityEnabled?: boolean; templateValues?: Record<string, string>; sensitiveTemplateVariables?: string[] }
 export type PanelTemplate = { id: string; name: string; url: string; httpCompatibilityEnabled?: boolean; variables?: TemplateVariable[] }
 
 export function normalizeUrl(value: string) {
@@ -25,6 +25,7 @@ export function isValidProfile(item: unknown): item is Profile {
   if (p.backendProtocol !== undefined && p.backendProtocol !== 'http' && p.backendProtocol !== 'https') return false
   if (p.httpCompatibilityEnabled !== undefined && typeof p.httpCompatibilityEnabled !== 'boolean') return false
   if (p.templateValues !== undefined && (!p.templateValues || typeof p.templateValues !== 'object' || Array.isArray(p.templateValues) || Object.values(p.templateValues).some(value => typeof value !== 'string'))) return false
+  if (p.sensitiveTemplateVariables !== undefined && (!Array.isArray(p.sensitiveTemplateVariables) || p.sensitiveTemplateVariables.some(name => typeof name !== 'string'))) return false
   return true
 }
 export function isValidTemplateUrl(value: string) {
