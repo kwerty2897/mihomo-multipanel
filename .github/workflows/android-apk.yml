@@ -93,12 +93,16 @@ jobs:
       - name: Commit refreshed npm lockfile
         if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
         run: |
+          cp package-lock.json "$RUNNER_TEMP/package-lock.json"
+          git fetch origin "$GITHUB_HEAD_REF"
+          git checkout -B "$GITHUB_HEAD_REF" FETCH_HEAD
+          cp "$RUNNER_TEMP/package-lock.json" package-lock.json
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add package-lock.json
           if ! git diff --cached --quiet; then
             git commit -m "chore: refresh npm lockfile"
-            git push origin "HEAD:${GITHUB_HEAD_REF}"
+            git push origin "HEAD:$GITHUB_HEAD_REF"
           fi
 
       - name: Install JavaScript dependencies
