@@ -310,8 +310,8 @@ jobs:
                       if (uri != null && contents != null) {{
                           try {{ contentResolver.openOutputStream(uri)?.use {{ it.write(contents.toByteArray(Charsets.UTF_8)) }} }}
                           catch (_: Exception) {{ }}
-                      }
-                  }
+                      }}
+                  }}
                   panelBackCallback = object : OnBackPressedCallback(false) {{
                       override fun handleOnBackPressed() {{
                           webView?.evaluateJavascript("window.dispatchEvent(new Event('android-back'))", null)
