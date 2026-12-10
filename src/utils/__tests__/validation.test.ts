@@ -243,7 +243,7 @@ describe('custom template variables', () => {
   })
   it('normalizes and stores only variables referenced by the template URL', () => {
     const templates = validateTemplates([{ id: 'custom', name: 'Custom', url: 'https://dash.test/?token={{token}}', variables: [{ name: 'token', label: 'API token', defaultValue: 'abc', sensitive: true, source: 'secret' }, { name: 'unused', label: 'Unused' }] }], defaults)
-    expect(templates[0].variables).toEqual([{ name: 'token', label: 'API token', defaultValue: 'abc', sensitive: true }])
+    expect(templates[0].variables).toEqual([{ name: 'token', label: 'API token', defaultValue: 'abc', sensitive: true, source: 'secret' }])
     expect(areStoredTemplatesValid([{ id: 'custom', name: 'Custom', url: 'https://dash.test/?token={{token}}', httpCompatibilityEnabled: false, variables: [{ name: 'token', label: 'API token', defaultValue: 'abc', sensitive: true, source: 'secret' }] }], defaults)).toBe(true)
   })
 })
