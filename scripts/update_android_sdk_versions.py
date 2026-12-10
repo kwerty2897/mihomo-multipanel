@@ -26,10 +26,10 @@ def available_versions(pattern: str, prefix: str) -> list[str]:
         capture_output=True,
     )
     package_pattern = re.compile(
-        r"^\\s*" + re.escape(prefix) + r"([0-9]+(?:\\.[0-9]+)*)\\s",
+        r"^\s*" + re.escape(prefix) + r"([0-9]+(?:\.[0-9]+)*)\s",
         re.MULTILINE,
     )
-    versions = set(package_pattern.findall(result.stdout + "\\n" + result.stderr))
+    versions = set(package_pattern.findall(result.stdout + "\n" + result.stderr))
     if not versions:
         raise RuntimeError(f"No stable package versions found for {pattern!r}.")
     return sorted(versions, key=version_key)
