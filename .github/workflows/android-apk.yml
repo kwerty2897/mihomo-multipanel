@@ -112,6 +112,9 @@ jobs:
       - name: Install JavaScript dependencies
         run: npm ci
 
+      - name: Run Python utility tests
+        run: python3 -m unittest discover -s scripts -p 'test_*.py'
+
       - name: Run regression tests
         run: npm test
 
