@@ -1,6 +1,8 @@
 name: Delete merged pull request branches
 
 on:
+  push:
+    branches: [main]
   pull_request:
     types: [closed]
   workflow_dispatch:
@@ -16,7 +18,7 @@ permissions:
 jobs:
   cleanup:
     name: Delete merged source branch
-    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.merged == true
+    if: github.event_name == 'workflow_dispatch' || github.event_name == 'push' || github.event.pull_request.merged == true
     runs-on: ubuntu-latest
     steps:
       - name: Delete merged branch
@@ -24,22 +26,49 @@ jobs:
         with:
           script: |
             const isManual = context.eventName === 'workflow_dispatch';
-            const branch = isManual
-              ? core.getInput('branch', { required: true }).trim()
-              : context.payload.pull_request.head.ref;
+            const deleteBranch = async (branch) => {
+              if (!branch || branch === context.payload.repository.default_branch) {
+                core.info('Skipping an empty branch or the default branch.');
+                return;
+              }
+              try {
+                await github.rest.git.deleteRef({
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  ref: `heads/${branch}`,
+                });
+                core.info(`Deleted merged branch: ${branch}`);
+              } catch (error) {
+                if (error.status === 404) {
+                  core.info(`Branch already absent: ${branch}`);
+                  return;
+                }
+                throw error;
+              }
+            };
 
-            if (!branch || branch === context.payload.repository.default_branch) {
-              core.setFailed('Refusing to delete an empty branch or the default branch.');
+            if (context.eventName === 'push') {
+              const closedPullRequests = await github.paginate(github.rest.pulls.list, {
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                state: 'closed',
+                per_page: 100,
+              });
+              const mergedBranches = new Set(
+                closedPullRequests
+                  .filter((pullRequest) =>
+                    pullRequest.merged_at &&
+                    pullRequest.head.repo?.full_name === context.payload.repository.full_name
+                  )
+                  .map((pullRequest) => pullRequest.head.ref)
+              );
+              for (const branch of mergedBranches) await deleteBranch(branch);
               return;
             }
 
-            if (!isManual) {
-              const headRepo = context.payload.pull_request.head.repo?.full_name;
-              if (headRepo !== context.payload.repository.full_name) {
-                core.info('Skipping a branch from a fork; this workflow only deletes branches in this repository.');
-                return;
-              }
-            }
+            const branch = isManual
+              ? core.getInput('branch', { required: true }).trim()
+              : context.payload.pull_request.head.ref;
 
             if (isManual) {
               const { data: closedPullRequests } = await github.rest.pulls.list({
@@ -53,19 +82,12 @@ jobs:
                 core.setFailed('Manual cleanup is restricted to branches with a merged pull request.');
                 return;
               }
-            }
-
-            try {
-              await github.rest.git.deleteRef({
-                owner: context.repo.owner,
-                repo: context.repo.repo,
-                ref: `heads/${branch}`,
-              });
-              core.info(`Deleted merged branch: ${branch}`);
-            } catch (error) {
-              if (error.status === 404) {
-                core.info(`Branch already absent: ${branch}`);
+            } else {
+              const headRepo = context.payload.pull_request.head.repo?.full_name;
+              if (headRepo !== context.payload.repository.full_name) {
+                core.info('Skipping a branch from a fork; this workflow only deletes branches in this repository.');
                 return;
               }
-              throw error;
             }
+
+            await deleteBranch(branch);
