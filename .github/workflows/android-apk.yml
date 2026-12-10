@@ -416,7 +416,7 @@ jobs:
           ACTIVITY="$(find src-tauri/gen/android -name MainActivity.kt -print -quit)"
           grep -q 'WebViewFeature.WEB_MESSAGE_LISTENER' "$ACTIVITY"
           grep -q 'configureEdgeToEdge()' "$ACTIVITY"
-          grep -q 'WindowCompat.setDecorFitsSystemWindows(window, false)' "$ACTIVITY"
+          grep -q 'WindowCompat.enableEdgeToEdge(window)' "$ACTIVITY"
           grep -q 'androidx.activity:activity:1.10.1' src-tauri/gen/android/app/build.gradle* || grep -q 'androidx.activity:activity:1.10.1' src-tauri/gen/android/app/build.gradle.kts
           grep -q 'onBackPressedDispatcher.addCallback(this, panelBackCallback)' "$ACTIVITY"
           grep -q 'ViewCompat.requestApplyInsets(window.decorView)' "$ACTIVITY"
