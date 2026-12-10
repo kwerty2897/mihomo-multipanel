@@ -275,6 +275,7 @@ jobs:
           activity.write_text(f"""package {package}
 
           import android.webkit.WebView
+          import android.graphics.Color
           import android.net.Uri
           import androidx.activity.result.ActivityResultLauncher
           import androidx.activity.result.contract.ActivityResultContracts
@@ -356,6 +357,9 @@ jobs:
                       "dark" -> false
                       else -> (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) != Configuration.UI_MODE_NIGHT_YES
                   }}
+                  val loadingBackground = if (isLight) Color.rgb(250, 250, 250) else Color.rgb(16, 17, 22)
+                  window.decorView.setBackgroundColor(loadingBackground)
+                  webView?.setBackgroundColor(loadingBackground)
                   WindowInsetsControllerCompat(window, window.decorView).apply {{
                       isAppearanceLightStatusBars = isLight
                       isAppearanceLightNavigationBars = isLight
