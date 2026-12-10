@@ -41,6 +41,20 @@ jobs:
               }
             }
 
+            if (isManual) {
+              const { data: closedPullRequests } = await github.rest.pulls.list({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                state: 'closed',
+                head: `${context.repo.owner}:${branch}`,
+                per_page: 100,
+              });
+              if (!closedPullRequests.some((pullRequest) => pullRequest.merged_at)) {
+                core.setFailed('Manual cleanup is restricted to branches with a merged pull request.');
+                return;
+              }
+            }
+
             try {
               await github.rest.git.deleteRef({
                 owner: context.repo.owner,
