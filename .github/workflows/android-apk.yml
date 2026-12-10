@@ -433,6 +433,111 @@ jobs:
           grep -q -- '--safe-area-top' src/style.css
           grep -q -- '--safe-area-bottom' src/style.css
           echo "Edge-to-edge system bars and native safe-area propagation verified."
+
+      - name: Patch deprecated Android dependency templates
+        run: |
+          cargo fetch --manifest-path src-tauri/Cargo.toml
+          python3 - <<'PY'
+          from pathlib import Path
+          import os
+          import re
+
+          cargo_home = Path(os.environ.get("CARGO_HOME", Path.home() / ".cargo"))
+          registry = cargo_home / "registry" / "src"
+
+          wry_activities = list(registry.glob("*/wry-*/src/android/kotlin/WryActivity.kt"))
+          rust_web_views = list(registry.glob("*/wry-*/src/android/kotlin/RustWebView.kt"))
+          app_plugins = list(registry.glob("*/tauri-*/mobile/android/src/main/java/app/tauri/AppPlugin.kt"))
+          if not wry_activities or not rust_web_views or not app_plugins:
+              raise SystemExit(
+                  f"Missing Android templates: WryActivity={len(wry_activities)}, "
+                  f"RustWebView={len(rust_web_views)}, AppPlugin={len(app_plugins)}"
+              )
+
+          pattern = re.compile(
+              r"(?m)^([ \t]*)this\.isEnabled = false\n"
+              r"\1this@WryActivity\.onBackPressed\(\)\n"
+              r"\1this\.isEnabled = true$"
+          )
+          for path in wry_activities:
+              text = path.read_text()
+              text, count = pattern.subn(
+                  lambda match: (
+                      f"{match.group(1)}this.isEnabled = false\n"
+                      f"{match.group(1)}try {{\n"
+                      f"{match.group(1)}    onBackPressedDispatcher.onBackPressed()\n"
+                      f"{match.group(1)}}} finally {{\n"
+                      f"{match.group(1)}    this.isEnabled = true\n"
+                      f"{match.group(1)}}}"
+                  ),
+                  text
+              )
+              if count > 1 or "this@WryActivity.onBackPressed()" in text:
+                  raise SystemExit(f"Unable to modernize WryActivity: {path}")
+              path.write_text(text)
+
+          for path in rust_web_views:
+              text = path.read_text()
+              text = text.replace("        settings.databaseEnabled = true\n", "")
+              if "settings.databaseEnabled = true" in text:
+                  raise SystemExit(f"Deprecated WebView database setting remains: {path}")
+              path.write_text(text)
+
+          for path in app_plugins:
+              text = path.read_text()
+              text = text.replace(
+                  "          this@AppPlugin.activity.onBackPressed()\n",
+                  "          (this@AppPlugin.activity as AppCompatActivity).onBackPressedDispatcher.onBackPressed()\n",
+                  1
+              )
+              if "this@AppPlugin.activity.onBackPressed()" in text:
+                  raise SystemExit(f"Deprecated AppPlugin back call remains: {path}")
+              path.write_text(text)
+
+          generated = Path("src-tauri/gen/android")
+          build_tasks = list(generated.rglob("BuildTask.kt"))
+          if len(build_tasks) != 1:
+              raise SystemExit(f"Expected one generated BuildTask.kt, found {len(build_tasks)}")
+          build_task = build_tasks[0]
+          text = build_task.read_text()
+          if "project.exec {" in text:
+              if text.count("project.exec {") != 1:
+                  raise SystemExit("Unexpected number of deprecated Gradle exec calls")
+              if "import javax.inject.Inject" not in text:
+                  text = text.replace(
+                      "import org.gradle.api.tasks.TaskAction",
+                      "import org.gradle.api.tasks.TaskAction\n"
+                      "import javax.inject.Inject\n"
+                      "import org.gradle.process.ExecOperations"
+                  )
+              text = text.replace(
+                  "open class BuildTask : DefaultTask() {",
+                  "abstract class BuildTask : DefaultTask() {\n"
+                  "    @get:Inject\n"
+                  "    abstract val execOperations: ExecOperations\n\n"
+              )
+              text = text.replace("project.exec {", "execOperations.exec {")
+          if "execOperations.exec {" not in text or "project.exec {" in text:
+              raise SystemExit("Unable to modernize generated Gradle ExecOperations usage")
+          build_task.write_text(text)
+
+          print(f"Modernized Wry templates: {len(wry_activities)}")
+          print(f"Modernized Tauri AppPlugin templates: {len(app_plugins)}")
+          print(f"Removed WebSQL setting from Wry templates: {len(rust_web_views)}")
+          print(f"Modernized generated Gradle task: {build_task}")
+          PY
+          WRY_ACTIVITY="$(find "$CARGO_HOME/registry/src" -path '*/wry-*/src/android/kotlin/WryActivity.kt' -print -quit)"
+          RUST_WEBVIEW="$(find "$CARGO_HOME/registry/src" -path '*/wry-*/src/android/kotlin/RustWebView.kt' -print -quit)"
+          APP_PLUGIN="$(find "$CARGO_HOME/registry/src" -path '*/tauri-*/mobile/android/src/main/java/app/tauri/AppPlugin.kt' -print -quit)"
+          BUILD_TASK="$(find src-tauri/gen/android -name BuildTask.kt -print -quit)"
+          ! grep -q 'this@WryActivity.onBackPressed()' "$WRY_ACTIVITY"
+          ! grep -q 'settings.databaseEnabled = true' "$RUST_WEBVIEW"
+          ! grep -q 'this@AppPlugin.activity.onBackPressed()' "$APP_PLUGIN"
+          grep -q 'onBackPressedDispatcher.onBackPressed()' "$WRY_ACTIVITY"
+          grep -q 'onBackPressedDispatcher.onBackPressed()' "$APP_PLUGIN"
+          grep -q 'execOperations.exec {' "$BUILD_TASK"
+          ! grep -q 'project.exec {' "$BUILD_TASK"
+
       - name: Generate application icons
         run: npx tauri icon src-tauri/icons/icon.svg
 
