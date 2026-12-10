@@ -525,7 +525,36 @@ jobs:
               text = text.replace("project.exec {", "execOperations.exec {")
           if "execOperations.exec {" not in text or "project.exec {" in text:
               raise SystemExit("Unable to modernize generated Gradle ExecOperations usage")
+          if "var projectDir: String? = null" not in text:
+              text, count = re.subn(
+                  r"(?m)^([ \\t]*)var rootDirRel: String\\? = null$",
+                  lambda match: match.group(0) + "\\n" + match.group(1) + "@Input\\n" + match.group(1) + "var projectDir: String? = null",
+                  text,
+                  count=1,
+              )
+              if count != 1:
+                  raise SystemExit(f"Unable to add the Gradle task projectDir input: {text[:500]!r}")
+          text = text.replace("workingDir(File(project.projectDir, rootDirRel))", "workingDir(File(projectDir, rootDirRel))")
+          text = text.replace("project.logger", "logger")
+          if "project.projectDir" in text or "project.logger" in text:
+              raise SystemExit("Deprecated Gradle Task.project access remains in BuildTask.kt")
           build_task.write_text(text)
+
+          rust_plugins = list(generated.rglob("RustPlugin.kt"))
+          if len(rust_plugins) != 1:
+              raise SystemExit(f"Expected one generated RustPlugin.kt, found {len(rust_plugins)}")
+          rust_plugin = rust_plugins[0]
+          plugin_text = rust_plugin.read_text()
+          if "projectDir = project.projectDir.path" not in plugin_text:
+              plugin_text, count = re.subn(
+                  r"(?m)^([ \\t]*)rootDirRel = config.rootDirRel$",
+                  lambda match: match.group(0) + "\\n" + match.group(1) + "projectDir = project.projectDir.path",
+                  plugin_text,
+                  count=1,
+              )
+              if count != 1:
+                  raise SystemExit(f"Unable to inject projectDir into generated RustPlugin.kt: {plugin_text[:1200]!r}")
+          rust_plugin.write_text(plugin_text)
 
           print(f"Modernized Wry templates: {len(wry_activities)}")
           print(f"Modernized Tauri AppPlugin templates: {len(app_plugins)}")
@@ -542,7 +571,13 @@ jobs:
           grep -q 'onBackPressedDispatcher.onBackPressed()' "$WRY_ACTIVITY"
           grep -q 'onBackPressedDispatcher.onBackPressed()' "$APP_PLUGIN"
           grep -q 'execOperations.exec {' "$BUILD_TASK"
-          ! grep -q 'project.exec {' "$BUILD_TASK"
+          grep -q 'projectDir: String? = null' "$BUILD_TASK"
+          grep -q 'workingDir(File(projectDir, rootDirRel))' "$BUILD_TASK"
+          ! grep -q 'project\\.exec {' "$BUILD_TASK"
+          ! grep -q 'project\\.projectDir' "$BUILD_TASK"
+          ! grep -q 'project\\.logger' "$BUILD_TASK"
+          RUST_PLUGIN="$(find src-tauri/gen/android -name RustPlugin.kt -print -quit)"
+          grep -q 'projectDir = project.projectDir.path' "$RUST_PLUGIN"
 
       - name: Generate application icons
         run: npx tauri icon src-tauri/icons/icon.svg
