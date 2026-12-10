@@ -276,7 +276,6 @@ jobs:
 
           import android.webkit.WebView
           import android.net.Uri
-          import android.util.Base64
           import androidx.activity.result.ActivityResultLauncher
           import androidx.activity.result.contract.ActivityResultContracts
           import android.webkit.WebSettings
@@ -305,12 +304,12 @@ jobs:
 
               override fun onCreate(savedInstanceState: android.os.Bundle?) {{
                   super.onCreate(savedInstanceState)
-                  backupSaveLauncher = registerForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri: Uri? ->
+                  backupSaveLauncher = registerForActivityResult(ActivityResultContracts.CreateDocument("application/json")) {{ uri: Uri? ->
                       val contents = pendingBackupContents
                       pendingBackupContents = null
-                      if (uri != null && contents != null) {
-                          try { contentResolver.openOutputStream(uri)?.use { it.write(contents.toByteArray(Charsets.UTF_8)) } }
-                          catch (_: Exception) { }
+                      if (uri != null && contents != null) {{
+                          try {{ contentResolver.openOutputStream(uri)?.use {{ it.write(contents.toByteArray(Charsets.UTF_8)) }} }}
+                          catch (_: Exception) {{ }}
                       }
                   }
                   panelBackCallback = object : OnBackPressedCallback(false) {{
