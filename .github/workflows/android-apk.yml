@@ -542,7 +542,7 @@ jobs:
         run: |
           PROPS="$(find src-tauri/gen/android -maxdepth 2 -name gradle.properties -print -quit)"
           test -n "$PROPS"
-          printf '\norg.gradle.warning.mode=all\n' >> "$PROPS"
+          printf '\norg.gradle.warning.mode=all\norg.gradle.logging.stacktrace=all\n' >> "$PROPS"
 
       - name: Generate application icons
         run: npx tauri icon src-tauri/icons/icon.svg
