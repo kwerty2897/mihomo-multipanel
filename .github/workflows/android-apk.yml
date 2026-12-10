@@ -516,7 +516,7 @@ jobs:
           sed -i '/^android\.proguard\.failOnMissingFiles=/d' "$PROPS"
 
       - name: Build release APKs
-        run: npx tauri android build --apk --split-per-abi
+        run: npx tauri android build --apk true --split-per-abi
 
       - name: Verify APK outputs and launcher icons
         run: |
