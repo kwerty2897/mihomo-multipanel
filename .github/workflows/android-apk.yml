@@ -220,7 +220,7 @@ jobs:
           if "androidx.webkit:webkit:1.14.0" not in text:
               raise SystemExit("Failed to add AndroidX WebKit dependency")
           if "androidx.core:core-ktx:1.16.0" not in text:
-              text, count = re.subn(r'(dependencies\\s*\\{)', r'\\1\\n    '+core_dependency, text, count=1)
+              text, count = re.subn(r'(dependencies\s*\{)', r'\1\n    '+core_dependency, text, count=1)
               if count != 1:
                   raise SystemExit("Unable to add AndroidX Core dependency")
           gradle.write_text(text)
