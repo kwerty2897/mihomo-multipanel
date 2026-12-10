@@ -26,9 +26,13 @@ jobs:
         with:
           script: |
             const isManual = context.eventName === 'workflow_dispatch';
-            const deleteBranch = async (branch) => {
+            const deleteBranch = async (branch, activeBranches) => {
               if (!branch || branch === context.payload.repository.default_branch) {
                 core.info('Skipping an empty branch or the default branch.');
+                return;
+              }
+              if (activeBranches.has(branch)) {
+                core.info(`Skipping ${branch}: it is still used by an open pull request.`);
                 return;
               }
               try {
@@ -48,21 +52,35 @@ jobs:
             };
 
             if (context.eventName === 'push') {
-              const closedPullRequests = await github.paginate(github.rest.pulls.list, {
-                owner: context.repo.owner,
-                repo: context.repo.repo,
-                state: 'closed',
-                per_page: 100,
-              });
+              const [closedPullRequests, openPullRequests] = await Promise.all([
+                github.paginate(github.rest.pulls.list, {
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  state: 'closed',
+                  per_page: 100,
+                }),
+                github.paginate(github.rest.pulls.list, {
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  state: 'open',
+                  per_page: 100,
+                }),
+              ]);
+              const activeBranches = new Set(
+                openPullRequests
+                  .filter((pullRequest) => pullRequest.head.repo?.full_name === context.payload.repository.full_name)
+                  .map((pullRequest) => pullRequest.head.ref)
+              );
               const mergedBranches = new Set(
                 closedPullRequests
                   .filter((pullRequest) =>
                     pullRequest.merged_at &&
-                    pullRequest.head.repo?.full_name === context.payload.repository.full_name
+                    pullRequest.head.repo?.full_name === context.payload.repository.full_name &&
+                    !activeBranches.has(pullRequest.head.ref)
                   )
                   .map((pullRequest) => pullRequest.head.ref)
               );
-              for (const branch of mergedBranches) await deleteBranch(branch);
+              for (const branch of mergedBranches) await deleteBranch(branch, activeBranches);
               return;
             }
 
@@ -90,4 +108,15 @@ jobs:
               }
             }
 
-            await deleteBranch(branch);
+            const openPullRequests = await github.paginate(github.rest.pulls.list, {
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              state: 'open',
+              per_page: 100,
+            });
+            const activeBranches = new Set(
+              openPullRequests
+                .filter((pullRequest) => pullRequest.head.repo?.full_name === context.payload.repository.full_name)
+                .map((pullRequest) => pullRequest.head.ref)
+            );
+            await deleteBranch(branch, activeBranches);
