@@ -458,7 +458,7 @@ function removeTemplateVariable(name: string) {
 }
 function saveTemplateVariableEditor() {
   const detected = new Set(currentTemplateVariables.value.map(variable => variable.name))
-  templateVariableDrafts.value = templateVariableDrafts.value.filter(variable => detected.has(variable.name)).map(variable => ({ ...variable, label: variable.label.trim() || variable.name, defaultValue: variable.defaultValue || '' }))
+  templateVariableDrafts.value = templateVariableDrafts.value.filter(variable => detected.has(variable.name)).map(variable => ({ ...variable, source: variable.source || 'custom', label: variable.label.trim() || variable.name, defaultValue: variable.defaultValue || '' }))
   templateVariableEditorOpen.value = false
 }
 function saveTemplate() {
@@ -476,7 +476,7 @@ function saveTemplate() {
   importMessage.value = ''
   templateName.value = ''; templateUrl.value = ''; templateHttpCompatibilityEnabled.value = false; templateVariableDrafts.value = []; newTemplateVariableName.value = ''; editingTemplateId.value = ''
 }
-function editTemplate(t: PanelTemplate) { editingTemplateId.value = t.id; templateName.value = t.name; templateUrl.value = t.url; templateHttpCompatibilityEnabled.value = t.httpCompatibilityEnabled === true; templateVariableDrafts.value = reconcileTemplateVariables(t.url, t.variables || []) }
+function editTemplate(t: PanelTemplate) { editingTemplateId.value = t.id; templateName.value = t.name; templateUrl.value = t.url; templateHttpCompatibilityEnabled.value = t.httpCompatibilityEnabled === true; templateVariableDrafts.value = reconcileTemplateVariables(t.url, t.variables || []).map(variable => ({ ...variable, source: variable.source || 'custom' })) }
 function resetTemplatesToDefaults() {
   if (!window.confirm(translate('Replace all current dashboard templates with the defaults? Custom templates will be removed.'))) return
   panelTemplates.value = [...DEFAULT_TEMPLATES]
