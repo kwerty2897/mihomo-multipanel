@@ -6,13 +6,10 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/update-cargo-lock.yml'
-  schedule:
-    - cron: '0 7 * * 2'
 
 permissions:
   actions: write
   contents: write
-  pull-requests: write
 
 concurrency:
   group: update-cargo-lockfile
@@ -33,26 +30,22 @@ jobs:
       - name: Refresh Cargo.lock
         run: cargo generate-lockfile --manifest-path src-tauri/Cargo.toml
 
-      - name: Create or update dependency PR
-        id: cargo-pr
-        uses: peter-evans/create-pull-request@v7
-        with:
-          token: ${{ secrets.GITHUB_TOKEN }}
-          commit-message: 'build(rust): refresh Cargo.lock'
-          title: 'build(rust): refresh locked Rust dependencies'
-          body: |
-            Refreshes the committed Cargo lockfile using the current compatible
-            dependency ranges in `src-tauri/Cargo.toml`.
-
-            The Android CI workflow validates the resolved dependency set and
-            builds all four Android ABI variants before this update can merge.
-          branch: automation/update-cargo-lock
-          delete-branch: true
-          add-paths: |
-            src-tauri/Cargo.lock
+      - name: Push updated lockfile branch
+        id: push-lock
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add src-tauri/Cargo.lock
+          if git diff --cached --quiet; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          git commit -m "build(rust): refresh Cargo.lock"
+          git push --force origin HEAD:refs/heads/automation/update-cargo-lock
+          echo "changed=true" >> "$GITHUB_OUTPUT"
 
       - name: Run Android CI for the updated lockfile
-        if: steps.cargo-pr.outputs.pull-request-number != ''
+        if: steps.push-lock.outputs.changed == 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: gh workflow run android-apk.yml --ref automation/update-cargo-lock
