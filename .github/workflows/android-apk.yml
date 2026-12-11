@@ -721,10 +721,11 @@ jobs:
           touch "$PROPS"
           if grep -q '^android\.builtInKotlin=' "$PROPS"; then
             sed -i 's/^android\.builtInKotlin=.*/android.builtInKotlin=false/' "$PROPS"
-          printf '\norg.gradle.warning.mode=all\n' >> "$PROPS"
           else
             printf '\nandroid.builtInKotlin=false\n' >> "$PROPS"
           fi
+          printf '\norg.gradle.warning.mode=all\n' >> "$PROPS"
+          printf 'android.debug.obsoleteApi=true\n' >> "$PROPS"
           sed -i '/^android\.proguard\.failOnMissingFiles=/d' "$PROPS"
 
       - name: Build release APKs
