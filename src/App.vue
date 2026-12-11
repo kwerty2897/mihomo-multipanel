@@ -90,6 +90,7 @@ function handleGreetingVisibilityChange() {
 }
 const importInput = ref<HTMLInputElement | null>(null)
 const importMessage = ref('')
+const backupExportPending = ref(false)
 const profileStorageWarning = ref('')
 const settingsStorageWarning = ref(settingsStorageBlocked.value ? translate('Stored settings could not be read. They will not be overwritten automatically; import a backup.') : '')
 const profileStorageBlocked = ref(false)
@@ -409,6 +410,7 @@ function addProfile() {
   name.value = ''; nameManuallyEdited.value = false; host.value = ''; port.value = '9090'; mihomoUrl.value = ''; manualPanelUrl.value = ''; selectedTemplateId.value = ''; showAdd.value = false
 }
 function exportSettings() {
+  if (backupExportPending.value) return
   if (profileStorageBlocked.value || settingsStorageBlocked.value) {
     importMessage.value = translate('Backup export is disabled because stored data is damaged or incomplete. Import a valid backup first to avoid exporting partial data.')
     return
@@ -423,14 +425,17 @@ function exportSettings() {
   }
   const fileName = 'mihomo-multipanel-backup-' + new Date().toISOString().slice(0, 10) + '.json'
   if ((window as Window & { MultiPanelNative?: { postMessage: (message: string) => void } }).MultiPanelNative) {
+    backupExportPending.value = true
     importMessage.value = translate('Choose where to save the backup.')
-    nativeBridge.saveBackup(fileName, contents, status => {
+    const started = nativeBridge.saveBackup(fileName, contents, status => {
+      backupExportPending.value = false
       importMessage.value = status === 'success'
         ? translate('Backup exported.')
         : status === 'cancelled'
           ? translate('Backup export cancelled.')
           : translate('Could not save backup. Check available storage and try again.')
     })
+    if (!started) backupExportPending.value = false
     return
   }
   const blob = new Blob([contents], { type: 'application/json' })
@@ -670,8 +675,8 @@ onUnmounted(() => {
         <div class="backup-title">{{ translate('Backup & restore') }}</div>
         <p v-if="profileStorageWarning || settingsStorageWarning" class="import-message" role="alert">{{ [profileStorageWarning, settingsStorageWarning].filter(Boolean).join(' ') }} {{ translate('Export a backup to avoid losing changes.') }}</p>
         <p class="hint">{{ translate('Export or restore all saved controller connections, panel URLs and appearance settings in one JSON file.') }}</p>
-        <button class="backup-button" @click="exportSettings">{{ translate('Export settings') }}</button>
-        <button class="backup-button secondary-backup" @click="importInput?.click()">{{ translate('Import settings') }}</button>
+        <button class="backup-button" :disabled="backupExportPending" :aria-busy="backupExportPending" @click="exportSettings">{{ translate('Export settings') }}</button>
+        <button class="backup-button secondary-backup" :disabled="backupExportPending" @click="importInput?.click()">{{ translate('Import settings') }}</button>
         <input ref="importInput" class="file-input" type="file" accept=".json,application/json" @change="importSettings" />
         <p v-if="importMessage" class="import-message" role="status">{{ importMessage }}</p>
         <p class="hint security-note">{{ translate('The backup contains your saved addresses. Keep the file private if it includes internal network details.') }}</p>
