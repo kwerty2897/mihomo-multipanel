@@ -318,17 +318,21 @@ jobs:
                           }} else if (contents == null) {{
                               sendBackupResult(requestId, "error")
                           }} else {{
-                              try {{
-                                  val output = contentResolver.openOutputStream(uri)
-                                      ?: throw java.io.IOException("Unable to open the selected backup file.")
-                                  output.use {{
-                                      it.write(contents.toByteArray(Charsets.UTF_8))
-                                      it.flush()
+                              // Backup files can be several megabytes; keep storage I/O off the UI thread.
+                              Thread({{
+                                  val status = try {{
+                                      val output = contentResolver.openOutputStream(uri)
+                                          ?: throw java.io.IOException("Unable to open the selected backup file.")
+                                      output.use {{
+                                          it.write(contents.toByteArray(Charsets.UTF_8))
+                                          it.flush()
+                                      }}
+                                      "success"
+                                  }} catch (_: Exception) {{
+                                      "error"
                                   }}
-                                  sendBackupResult(requestId, "success")
-                              }} catch (_: Exception) {{
-                                  sendBackupResult(requestId, "error")
-                              }}
+                                  sendBackupResult(requestId, status)
+                              }}, "backup-export").start()
                           }}
                       }}
                   }}
