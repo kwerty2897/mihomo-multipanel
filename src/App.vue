@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { isValidProfile, isValidTemplateUrl, normalizeUrl, migrateLegacyTemplates, areStoredTemplatesValid, renderTemplateUrl, resolveProfileName, detectTemplateVariableNames, reconcileTemplateVariables, maskSensitiveTemplateValues, resolveBackendProtocol, type Profile, type PanelTemplate, type TemplateVariable } from './utils/validation'
 import { getDeviceGroupKey, groupProfiles } from './utils/deviceGroups'
 import { parseBackup, encodeSecret } from './utils/backup'
+import { formatDashboardCount } from './utils/formatting'
 
 const DEFAULT_TEMPLATES: PanelTemplate[] = [{ id: 'yacd', name: 'YACD', url: 'https://yacd.metacubex.one/?hostname=%host&port=%port&secret=%secret' }, { id: 'zash', name: 'Zash', url: 'https://board.zash.run.place/#/setup?hostname=%host&port=%port&secret=%secret' }, { id: 'metacubexd', name: 'MetaCubeXD', url: 'https://metacubex.github.io/metacubexd/#/setup?%httphostname=%host&port=%port&secret=%secret', httpCompatibilityEnabled: true }]
 const defaultQuickTemplateIds = ['yacd', 'zash', 'metacubexd']
@@ -367,7 +368,6 @@ function openDashboardFromTile(profile: Profile) {
   openDashboard(profile)
 }
 
-function formatDashboardCount(count: number) { if (language.value === 'en') return `${count} ${count === 1 ? 'dashboard' : 'dashboards'}`; const form = new Intl.PluralRules('ru').select(count); return `${count} ${form === 'one' ? 'панель' : form === 'few' ? 'панели' : 'панелей'}` }
 function toggleDevice(groupKey: string) { expandedDevices.value = expandedDevices.value.includes(groupKey) ? expandedDevices.value.filter(x => x !== groupKey) : [...expandedDevices.value, groupKey] }
 const showDeviceEdit = ref(false)
 const editingDeviceController = ref('')
