@@ -29,6 +29,7 @@ jobs:
         run: cargo generate-lockfile --manifest-path src-tauri/Cargo.toml
 
       - name: Create or update dependency PR
+        id: cargo-pr
         uses: peter-evans/create-pull-request@v7
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
@@ -44,3 +45,9 @@ jobs:
           delete-branch: true
           add-paths: |
             src-tauri/Cargo.lock
+
+      - name: Run Android CI for the updated lockfile
+        if: steps.cargo-pr.outputs.pull-request-number != ''
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh workflow run android-apk.yml --ref automation/update-cargo-lock
