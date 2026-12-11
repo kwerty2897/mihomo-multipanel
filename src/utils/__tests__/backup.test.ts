@@ -32,10 +32,16 @@ describe('backup parsing', () => {
     expect((result.settings.panelTemplates as PanelTemplate[])[1].variables).toEqual([{ name: 'token', label: 'API token', defaultValue: '', sensitive: true, source: 'secret' }])
   })
   it('restores supported interface languages and ignores unsupported values', () => {
-    expect(parseBackup(wrap(3, { ...payload, settings: { language: 'ru' } }), templates, ['yacd']).settings.language).toBe('ru')
-    expect(parseBackup(wrap(3, { ...payload, settings: { language: 'en' } }), templates, ['yacd']).settings.language).toBe('en')
-    expect(parseBackup(wrap(3, { ...payload, settings: { language: 'de' } }), templates, ['yacd']).settings.language).toBeUndefined()
-    expect(parseBackup(wrap(3, { ...payload, settings: {} }), templates, ['yacd']).settings.language).toBeUndefined()
+    const backupWithLanguage = (language?: string) => wrap(3, {
+      ...payload,
+      profiles: [{ ...profile, secret: encodeSecret(profile.secret ?? '') }],
+      profileSecretsEncoded: true,
+      settings: language === undefined ? {} : { language },
+    })
+    expect(parseBackup(backupWithLanguage('ru'), templates, ['yacd']).settings.language).toBe('ru')
+    expect(parseBackup(backupWithLanguage('en'), templates, ['yacd']).settings.language).toBe('en')
+    expect(parseBackup(backupWithLanguage('de'), templates, ['yacd']).settings.language).toBeUndefined()
+    expect(parseBackup(backupWithLanguage(), templates, ['yacd']).settings.language).toBeUndefined()
   })
   it('preserves an intentionally empty dashboard template list', () => {
     const result = parseBackup(wrap(2, { ...payload, settings: { panelTemplates: [] } }), templates, ['yacd'])
