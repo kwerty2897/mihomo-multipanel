@@ -165,5 +165,7 @@
   "Controller host": "Controller host",
   "Controller port": "Controller port",
   "Controller secret": "Controller secret",
-  "Choose where to save the backup.": "Choose where to save the backup."
+  "Choose where to save the backup.": "Choose where to save the backup.",
+  "Backup export cancelled.": "Backup export cancelled.",
+  "Could not save backup. Check available storage and try again.": "Could not save backup. Check available storage and try again."
 }
