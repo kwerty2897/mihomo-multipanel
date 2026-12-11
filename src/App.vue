@@ -93,30 +93,60 @@ const importMessage = ref('')
 const profileStorageWarning = ref('')
 const settingsStorageWarning = ref(settingsStorageBlocked.value ? translate('Stored settings could not be read. They will not be overwritten automatically; import a backup.') : '')
 const profileStorageBlocked = ref(false)
+type NativeBridgeResponse = { id?: string; palette?: string; status?: 'success' | 'cancelled' | 'error'; error?: string }
 const nativeBridge = (() => {
   const bridge = (window as Window & { MultiPanelNative?: { postMessage: (message: string) => void; onmessage?: ((event: MessageEvent) => void) | null } }).MultiPanelNative
-  const pending = new Map<string, { callback: (palette: string) => void; timeout: number }>()
+  const pending = new Map<string, { callback: (response: NativeBridgeResponse) => void; timeout: number }>()
   if (bridge) bridge.onmessage = event => {
     try {
-      const response = JSON.parse(String(event.data)) as { id?: string; palette?: string }
+      const response = JSON.parse(String(event.data)) as NativeBridgeResponse
       if (!response.id) return
       const request = pending.get(response.id)
       if (!request) return
       window.clearTimeout(request.timeout)
       pending.delete(response.id)
-      request.callback(response.palette || '')
+      request.callback(response)
     } catch { /* ignore malformed native responses */ }
+  }
+  function request(message: Record<string, unknown>, callback: (response: NativeBridgeResponse) => void, timeoutMs = 30000) {
+    if (!bridge) {
+      callback({ status: 'error' })
+      return false
+    }
+    const id = 'native-' + Date.now() + '-' + Math.random().toString(36).slice(2)
+    const timeout = window.setTimeout(() => {
+      pending.delete(id)
+      callback({ id, status: 'error' })
+    }, timeoutMs)
+    pending.set(id, { callback, timeout })
+    try {
+      bridge.postMessage(JSON.stringify({ ...message, id }))
+      return true
+    } catch {
+      window.clearTimeout(timeout)
+      pending.delete(id)
+      callback({ id, status: 'error' })
+      return false
+    }
   }
   return {
     send(message: Record<string, unknown>) {
-      try { bridge?.postMessage(JSON.stringify(message)) } catch { /* native bridge unavailable */ }
+      if (!bridge) return false
+      try {
+        bridge.postMessage(JSON.stringify(message))
+        return true
+      } catch {
+        return false
+      }
     },
     getPalette(callback: (raw: string) => void) {
       if (!bridge) return
-      const id = 'palette-' + Date.now() + '-' + Math.random().toString(36).slice(2)
-      const timeout = window.setTimeout(() => { pending.delete(id) }, 10000)
-      pending.set(id, { callback, timeout })
-      this.send({ action: 'getPalette', id })
+      request({ action: 'getPalette' }, response => callback(response.palette || ''), 10000)
+    },
+    saveBackup(fileName: string, contents: string, callback: (status: 'success' | 'cancelled' | 'error') => void) {
+      return request({ action: 'saveBackup', fileName, contents }, response => {
+        callback(response.status === 'success' ? 'success' : response.status === 'cancelled' ? 'cancelled' : 'error')
+      }, 300000)
     }
   }
 })()
@@ -393,8 +423,14 @@ function exportSettings() {
   }
   const fileName = 'mihomo-multipanel-backup-' + new Date().toISOString().slice(0, 10) + '.json'
   if ((window as Window & { MultiPanelNative?: { postMessage: (message: string) => void } }).MultiPanelNative) {
-    nativeBridge.send({ action: 'saveBackup', fileName, contents })
     importMessage.value = translate('Choose where to save the backup.')
+    nativeBridge.saveBackup(fileName, contents, status => {
+      importMessage.value = status === 'success'
+        ? translate('Backup exported.')
+        : status === 'cancelled'
+          ? translate('Backup export cancelled.')
+          : translate('Could not save backup. Check available storage and try again.')
+    })
     return
   }
   const blob = new Blob([contents], { type: 'application/json' })

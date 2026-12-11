@@ -165,5 +165,7 @@
   "Controller host": "Хост контроллера",
   "Controller port": "Порт контроллера",
   "Controller secret": "Секрет контроллера",
-  "Choose where to save the backup.": "Выберите место для сохранения резервной копии."
+  "Choose where to save the backup.": "Выберите место для сохранения резервной копии.",
+  "Backup export cancelled.": "Экспорт резервной копии отменён.",
+  "Could not save backup. Check available storage and try again.": "Не удалось сохранить резервную копию. Проверьте, достаточно ли свободного места."
 }
