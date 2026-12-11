@@ -534,7 +534,7 @@ jobs:
 
       - name: Patch deprecated Android dependency templates
         run: |
-          cargo fetch --manifest-path src-tauri/Cargo.toml
+          cargo fetch --locked --manifest-path src-tauri/Cargo.toml
           python3 - <<'PY'
           from pathlib import Path
           import os
