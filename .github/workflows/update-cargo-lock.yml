@@ -10,6 +10,7 @@ on:
     - cron: '0 7 * * 2'
 
 permissions:
+  actions: write
   contents: write
   pull-requests: write
 
