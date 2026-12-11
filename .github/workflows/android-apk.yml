@@ -275,6 +275,10 @@ jobs:
           activity.write_text(f"""package {package}
 
           import android.webkit.WebView
+          import android.graphics.Color
+          import android.net.Uri
+          import androidx.activity.result.ActivityResultLauncher
+          import androidx.activity.result.contract.ActivityResultContracts
           import android.webkit.WebSettings
           import android.os.Build
           import android.content.res.Configuration
@@ -289,6 +293,8 @@ jobs:
 
           class MainActivity : TauriActivity() {{
               private var webView: WebView? = null
+              private lateinit var backupSaveLauncher: ActivityResultLauncher<String>
+              private var pendingBackupContents: String? = null
               private var backInterceptEnabled = false
               private var panelOpen = false
               private var overlayOpen = false
@@ -299,6 +305,14 @@ jobs:
 
               override fun onCreate(savedInstanceState: android.os.Bundle?) {{
                   super.onCreate(savedInstanceState)
+                  backupSaveLauncher = registerForActivityResult(ActivityResultContracts.CreateDocument("application/json")) {{ uri: Uri? ->
+                      val contents = pendingBackupContents
+                      pendingBackupContents = null
+                      if (uri != null && contents != null) {{
+                          try {{ contentResolver.openOutputStream(uri)?.use {{ it.write(contents.toByteArray(Charsets.UTF_8)) }} }}
+                          catch (_: Exception) {{ }}
+                      }}
+                  }}
                   panelBackCallback = object : OnBackPressedCallback(false) {{
                       override fun handleOnBackPressed() {{
                           webView?.evaluateJavascript("window.dispatchEvent(new Event('android-back'))", null)
@@ -343,6 +357,9 @@ jobs:
                       "dark" -> false
                       else -> (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) != Configuration.UI_MODE_NIGHT_YES
                   }}
+                  val loadingBackground = if (isLight) Color.rgb(250, 250, 250) else Color.rgb(16, 17, 22)
+                  window.decorView.setBackgroundColor(loadingBackground)
+                  webView?.setBackgroundColor(loadingBackground)
                   WindowInsetsControllerCompat(window, window.decorView).apply {{
                       isAppearanceLightStatusBars = isLight
                       isAppearanceLightNavigationBars = isLight
@@ -407,6 +424,14 @@ jobs:
                           try {{
                               val request = JSONObject(message.data ?: return@addWebMessageListener)
                               when (request.optString("action")) {{
+                                  "saveBackup" -> {{
+                                      val fileName = request.optString("fileName", "mihomo-multipanel-backup.json")
+                                      val contents = request.optString("contents")
+                                      if (contents.isNotEmpty()) runOnUiThread {{
+                                          pendingBackupContents = contents
+                                          backupSaveLauncher.launch(fileName)
+                                      }}
+                                  }}
                                   "setTheme" -> runOnUiThread {{ applyStatusBarTheme(request.optString("theme", "system")) }}
                                   "setBackInterceptEnabled" -> runOnUiThread {{
                                       backInterceptEnabled = request.optBoolean("enabled", false)

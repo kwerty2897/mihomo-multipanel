@@ -164,5 +164,6 @@
   "Custom value": "Custom value",
   "Controller host": "Controller host",
   "Controller port": "Controller port",
-  "Controller secret": "Controller secret"
+  "Controller secret": "Controller secret",
+  "Choose where to save the backup.": "Choose where to save the backup."
 }
