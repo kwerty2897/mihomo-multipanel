@@ -356,7 +356,7 @@ jobs:
                   val encoded = JSONObject.quote(response.toString())
                   webView?.post {{
                       webView?.evaluateJavascript(
-                          "window.MultiPanelNative?.onmessage?.({ data: " + encoded + " });",
+                          "window.MultiPanelNative?.onmessage?.({{ data: " + encoded + " }});",
                           null
                       )
                   }}
