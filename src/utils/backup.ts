@@ -38,6 +38,7 @@ export function parseBackup(data: unknown, defaults: PanelTemplate[], defaultQui
   settings.panelTemplates = validateTemplates(settings.panelTemplates, defaults)
   settings.quickTemplateIds = validateQuickTemplateIds(settings.quickTemplateIds, settings.panelTemplates as PanelTemplate[], defaultQuickIds)
   settings.theme = ['system', 'light', 'dark'].includes(String(settings.theme)) ? settings.theme : 'system'
+  settings.language = settings.language === 'en' || settings.language === 'ru' ? settings.language : undefined
   settings.animations = settings.animations !== false
   settings.hidePanelToolbar = settings.hidePanelToolbar === true
   settings.interceptPanelBack = settings.interceptPanelBack !== false

@@ -31,6 +31,18 @@ describe('backup parsing', () => {
     expect(result.profiles[0].templateValues).toEqual({ token: 'private-value' })
     expect((result.settings.panelTemplates as PanelTemplate[])[1].variables).toEqual([{ name: 'token', label: 'API token', defaultValue: '', sensitive: true, source: 'secret' }])
   })
+  it('restores supported interface languages and ignores unsupported values', () => {
+    const backupWithLanguage = (language?: string) => wrap(3, {
+      ...payload,
+      profiles: [{ ...profile, secret: encodeSecret(profile.secret ?? '') }],
+      profileSecretsEncoded: true,
+      settings: language === undefined ? {} : { language },
+    })
+    expect(parseBackup(backupWithLanguage('ru'), templates, ['yacd']).settings.language).toBe('ru')
+    expect(parseBackup(backupWithLanguage('en'), templates, ['yacd']).settings.language).toBe('en')
+    expect(parseBackup(backupWithLanguage('de'), templates, ['yacd']).settings.language).toBeUndefined()
+    expect(parseBackup(backupWithLanguage(), templates, ['yacd']).settings.language).toBeUndefined()
+  })
   it('preserves an intentionally empty dashboard template list', () => {
     const result = parseBackup(wrap(2, { ...payload, settings: { panelTemplates: [] } }), templates, ['yacd'])
     expect(result.settings.panelTemplates).toEqual([])
