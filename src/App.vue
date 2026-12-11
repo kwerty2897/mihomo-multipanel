@@ -578,7 +578,7 @@ onUnmounted(() => {
           <Transition name="device-expand">
           <div v-if="expandedDevices.includes(device.groupKey)" class="device-dashboards">
             <div class="dashboard-grid" :class="'dashboard-count-' + device.dashboards.length">
-              <button v-for="dashboard in device.dashboards" :key="dashboard.id" class="dashboard-tile" type="button" :aria-label="translate('Open {name} dashboard; long press to edit', { name: dashboard.name })" @pointerdown="startDashboardLongPress(dashboard, $event)" @pointerup="cancelDashboardLongPress" @pointercancel="cancelDashboardLongPress" @pointerleave="cancelDashboardLongPress" @click="openDashboardFromTile(dashboard)"><span class="tile-open-indicator"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></span><strong>{{ dashboard.name }}</strong></button>
+              <button v-for="dashboard in device.dashboards" :key="dashboard.id" class="dashboard-tile" type="button" :aria-label="translate('Open {name} dashboard; long press to edit', { name: dashboard.name })" @pointerdown="startDashboardLongPress(dashboard, $event)" @pointerup="cancelDashboardLongPress" @pointercancel="cancelDashboardLongPress" @pointerleave="cancelDashboardLongPress" @click="openDashboardFromTile(dashboard)"><strong>{{ dashboard.name }}</strong></button>
             </div>
             
           </div>
