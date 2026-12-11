@@ -130,6 +130,15 @@ const nativeBridge = (() => {
     }
   }
   return {
+    send(message: Record<string, unknown>) {
+      if (!bridge) return false
+      try {
+        bridge.postMessage(JSON.stringify(message))
+        return true
+      } catch {
+        return false
+      }
+    },
     getPalette(callback: (raw: string) => void) {
       if (!bridge) return
       request({ action: 'getPalette' }, response => callback(response.palette || ''), 10000)
