@@ -137,7 +137,7 @@ const nativeBridge = (() => {
     saveBackup(fileName: string, contents: string, callback: (status: 'success' | 'cancelled' | 'error') => void) {
       return request({ action: 'saveBackup', fileName, contents }, response => {
         callback(response.status === 'success' ? 'success' : response.status === 'cancelled' ? 'cancelled' : 'error')
-      })
+      }, 300000)
     }
   }
 })()
