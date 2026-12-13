@@ -202,6 +202,11 @@ export function renderTemplateUrl(
     .replace(/\{\{\s*([a-zA-Z][a-zA-Z0-9_]{0,31})\s*\}\}/g, (_match, name: string) => encodeURIComponent(variableValue(name)))
     .replace(/%(?![0-9A-Fa-f]{2})([a-zA-Z][a-zA-Z0-9_]{0,31})/g, (match, name: string) => RESERVED_VARIABLE_NAMES.has(name.toLowerCase()) ? match : encodeURIComponent(variableValue(name)))
 }
+export function appendTemplateVariable(url: string, name: string) {
+  const separator = /[?&]$/.test(url) ? '' : url.includes('?') ? '&' : '?'
+  return url + separator + encodeURIComponent(name) + '=%' + name
+}
+
 export function resolveProfileName(name: string, presetName: string | undefined, fallback: string) {
   return name.trim() || presetName || fallback
 }
