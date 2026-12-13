@@ -223,6 +223,14 @@ describe('custom template variables', () => {
     expect(isValidTemplateUrl(template)).toBe(true)
   })
 
+  it('preserves custom placeholders that start with the MetaCube flag name', () => {
+    const template = 'https://dash.test/?token=%httphostname2'
+    const values = { host: 'router.local', port: '9090', secret: '', allowHttp: true, custom: { httphostname2: 'custom value' } }
+    expect(detectTemplateVariableNames(template)).toEqual(['httphostname2'])
+    expect(renderTemplateUrl(template, values)).toBe('https://dash.test/?token=custom%20value')
+    expect(isValidTemplateUrl(template)).toBe(true)
+  })
+
   it('detects unique placeholders while excluding reserved built-ins', () => {
     expect(detectTemplateVariableNames('https://dash.test/?token={{token}}&region={{region}}&again={{token}}&host={{host}}')).toEqual(['token', 'region'])
   })
