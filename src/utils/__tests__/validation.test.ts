@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { maskSensitiveTemplateValues, resolveBackendProtocol, isValidProfile, isValidTemplateUrl, normalizeUrl, migrateLegacyTemplates, areStoredTemplatesValid, validateQuickTemplateIds, validateTemplates, renderTemplateUrl, resolveProfileName, detectTemplateVariableNames, reconcileTemplateVariables, type Profile, type PanelTemplate } from '../validation'
+import { appendTemplateVariable, maskSensitiveTemplateValues, resolveBackendProtocol, isValidProfile, isValidTemplateUrl, normalizeUrl, migrateLegacyTemplates, areStoredTemplatesValid, validateQuickTemplateIds, validateTemplates, renderTemplateUrl, resolveProfileName, detectTemplateVariableNames, reconcileTemplateVariables, type Profile, type PanelTemplate } from '../validation'
 import { getDeviceGroupKey, groupProfiles } from '../deviceGroups'
 
 const defaults: PanelTemplate[] = [
@@ -97,6 +97,17 @@ describe('dashboard template rendering', () => {
     const template = 'https://dash.test/#/setup?%httphostname=%host&port=%port'
     expect(renderTemplateUrl(template, values)).toBe('https://dash.test/#/setup?hostname=router.local&port=9090')
     expect(renderTemplateUrl(template, { ...values, allowHttp: true })).toBe('https://dash.test/#/setup?http=true&hostname=router.local&port=9090')
+  })
+
+  it('updates the MetaCube setup URL when the backend protocol changes', () => {
+    const template = 'https://metacubex.github.io/metacubexd/#/setup?%httphostname=%host&port=%port'
+    const presetAllowsHttp = true
+    const renderForProtocol = (protocol: 'http' | 'https') => renderTemplateUrl(template, {
+      ...values,
+      allowHttp: presetAllowsHttp && protocol === 'http',
+    })
+    expect(renderForProtocol('http')).toBe('https://metacubex.github.io/metacubexd/#/setup?http=true&hostname=router.local&port=9090')
+    expect(renderForProtocol('https')).toBe('https://metacubex.github.io/metacubexd/#/setup?hostname=router.local&port=9090')
   })
 })
 
@@ -212,6 +223,14 @@ describe('custom template variables', () => {
     expect(isValidTemplateUrl(template)).toBe(true)
   })
 
+  it('preserves custom placeholders that start with the MetaCube flag name', () => {
+    const template = 'https://dash.test/?token=%httphostname2'
+    const values = { host: 'router.local', port: '9090', secret: '', allowHttp: true, custom: { httphostname2: 'custom value' } }
+    expect(detectTemplateVariableNames(template)).toEqual(['httphostname2'])
+    expect(renderTemplateUrl(template, values)).toBe('https://dash.test/?token=custom%20value')
+    expect(isValidTemplateUrl(template)).toBe(true)
+  })
+
   it('detects unique placeholders while excluding reserved built-ins', () => {
     expect(detectTemplateVariableNames('https://dash.test/?token={{token}}&region={{region}}&again={{token}}&host={{host}}')).toEqual(['token', 'region'])
   })
@@ -246,5 +265,14 @@ describe('custom template variables', () => {
     const templates = validateTemplates([{ id: 'custom', name: 'Custom', url: 'https://dash.test/?token={{token}}', variables: [{ name: 'token', label: 'API token', defaultValue: 'abc', sensitive: true, source: 'secret' }, { name: 'unused', label: 'Unused' }] }], defaults)
     expect(templates[0].variables).toEqual([{ name: 'token', label: 'API token', defaultValue: 'abc', sensitive: true, source: 'secret' }])
     expect(areStoredTemplatesValid([{ id: 'custom', name: 'Custom', url: 'https://dash.test/?token={{token}}', httpCompatibilityEnabled: false, variables: [{ name: 'token', label: 'API token', defaultValue: 'abc', sensitive: true, source: 'secret' }] }], defaults)).toBe(true)
+  })
+})
+
+describe('template variable URL insertion', () => {
+  it('appends a parameter without introducing doubled separators', () => {
+    expect(appendTemplateVariable('https://dash.test/path', 'token')).toBe('https://dash.test/path?token=%token')
+    expect(appendTemplateVariable('https://dash.test/path?', 'token')).toBe('https://dash.test/path?token=%token')
+    expect(appendTemplateVariable('https://dash.test/path?host=%host&', 'token')).toBe('https://dash.test/path?host=%host&token=%token')
+    expect(appendTemplateVariable('https://dash.test/#/setup?', 'token')).toBe('https://dash.test/#/setup?token=%token')
   })
 })
