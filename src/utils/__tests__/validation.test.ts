@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { maskSensitiveTemplateValues, resolveBackendProtocol, isValidProfile, isValidTemplateUrl, normalizeUrl, migrateLegacyTemplates, areStoredTemplatesValid, validateQuickTemplateIds, validateTemplates, renderTemplateUrl, resolveProfileName, detectTemplateVariableNames, reconcileTemplateVariables, type Profile, type PanelTemplate } from '../validation'
+import { appendTemplateVariable, maskSensitiveTemplateValues, resolveBackendProtocol, isValidProfile, isValidTemplateUrl, normalizeUrl, migrateLegacyTemplates, areStoredTemplatesValid, validateQuickTemplateIds, validateTemplates, renderTemplateUrl, resolveProfileName, detectTemplateVariableNames, reconcileTemplateVariables, type Profile, type PanelTemplate } from '../validation'
 import { getDeviceGroupKey, groupProfiles } from '../deviceGroups'
 
 const defaults: PanelTemplate[] = [
@@ -265,5 +265,14 @@ describe('custom template variables', () => {
     const templates = validateTemplates([{ id: 'custom', name: 'Custom', url: 'https://dash.test/?token={{token}}', variables: [{ name: 'token', label: 'API token', defaultValue: 'abc', sensitive: true, source: 'secret' }, { name: 'unused', label: 'Unused' }] }], defaults)
     expect(templates[0].variables).toEqual([{ name: 'token', label: 'API token', defaultValue: 'abc', sensitive: true, source: 'secret' }])
     expect(areStoredTemplatesValid([{ id: 'custom', name: 'Custom', url: 'https://dash.test/?token={{token}}', httpCompatibilityEnabled: false, variables: [{ name: 'token', label: 'API token', defaultValue: 'abc', sensitive: true, source: 'secret' }] }], defaults)).toBe(true)
+  })
+})
+
+describe('template variable URL insertion', () => {
+  it('appends a parameter without introducing doubled separators', () => {
+    expect(appendTemplateVariable('https://dash.test/path', 'token')).toBe('https://dash.test/path?token=%token')
+    expect(appendTemplateVariable('https://dash.test/path?', 'token')).toBe('https://dash.test/path?token=%token')
+    expect(appendTemplateVariable('https://dash.test/path?host=%host&', 'token')).toBe('https://dash.test/path?host=%host&token=%token')
+    expect(appendTemplateVariable('https://dash.test/#/setup?', 'token')).toBe('https://dash.test/#/setup?token=%token')
   })
 })
