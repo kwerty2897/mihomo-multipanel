@@ -36,4 +36,4 @@ API 24 (Android 7.0) is the configured minimum SDK. CI builds against a current 
 2. Run Python utility tests, Vitest regression tests, and the Vue/TypeScript production build.
 3. Generate the Tauri Android project and apply the checked native patches.
 4. Generate launcher resources, build all four ABI APKs, verify package/icon metadata, sign, and upload artifacts.
-5. Dependabot manages npm, Cargo, and GitHub Actions dependencies. Renovate tracks the Node/JDK/AndroidX versions embedded in CI. Weekly SDK and Cargo lockfile workflows open reviewable PRs; dependency updates are not merged automatically.
+5. Dependabot manages npm, Cargo, and GitHub Actions dependencies. Renovate tracks the Node/JDK/AndroidX versions embedded in CI. Weekly SDK and Cargo lockfile workflows prepare reviewable updates; dependency updates are not merged automatically. Closed PR branches are pruned only when their exact head commit has a successful full Android CI run, and branches used by open PRs, forks, protected branches, and the default branch are preserved.
