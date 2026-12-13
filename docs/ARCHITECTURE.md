@@ -26,6 +26,8 @@ Backup files contain profiles and settings. Secret fields and the backup payload
 
 ## Android compatibility
 
+The generated Android build still reports AGP legacy variant API calls from the Kotlin Android plugin, along with a Gradle `Configuration.setVisible()` deprecation. The current Tauri Android template relies on compatibility settings including `android.newDsl=false` and `android.builtInKotlin=false`. These settings are retained rather than removed speculatively; the warnings remain visible in CI and should be revisited when the upstream Kotlin/Tauri Android build migrates to the supported APIs.
+
 API 24 (Android 7.0) is the configured minimum SDK. CI builds against a current Android SDK; successful compilation does not guarantee identical WebView behavior on every Android 7 device. Runtime testing on physical devices and their installed System WebView versions remains necessary.
 
 ## CI and dependency maintenance
