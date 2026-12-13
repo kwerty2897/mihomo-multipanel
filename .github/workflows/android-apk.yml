@@ -18,9 +18,6 @@ on:
       - '.github/dependabot.yml'
       - '.github/renovate.json'
       - '.github/workflows/delete-merged-branch.yml'
-      - '.github/workflows/update-android-sdk.yml'
-      - '.github/workflows/update-cargo-lock.yml'
-      - '.github/dependabot.yml'
   push:
     branches: [main]
     paths:
