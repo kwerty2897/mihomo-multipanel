@@ -33,6 +33,9 @@ on:
       - 'package.json'
       - 'package-lock.json'
       - '.github/workflows/android-apk.yml'
+      - '.github/workflows/update-android-sdk.yml'
+      - '.github/workflows/update-cargo-lock.yml'
+      - '.github/dependabot.yml'
       - '.github/renovate.json'
 
 permissions:
