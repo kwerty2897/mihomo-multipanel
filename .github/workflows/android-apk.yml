@@ -460,6 +460,10 @@ jobs:
                   this@MainActivity.webView = webView
                   applySafeAreaInsets()
                   ViewCompat.requestApplyInsets(window.decorView)
+                  // Disable pinch, double-tap and built-in WebView zoom controls globally.
+                  webView.settings.setSupportZoom(false)
+                  webView.settings.builtInZoomControls = false
+                  webView.settings.displayZoomControls = false
                   webView.settings.mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
                   if (WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {{
                       WebViewCompat.addWebMessageListener(webView, "MultiPanelNative", setOf("http://tauri.localhost")) {{ _, message, sourceOrigin, isMainFrame, replyProxy ->
@@ -520,6 +524,9 @@ jobs:
           grep -q 'androidx.webkit:webkit:1.14.0' src-tauri/gen/android/app/build.gradle* || grep -q 'androidx.webkit:webkit:1.14.0' src-tauri/gen/android/app/build.gradle.kts
           ACTIVITY="$(find src-tauri/gen/android -name MainActivity.kt -print -quit)"
           grep -q 'WebViewFeature.WEB_MESSAGE_LISTENER' "$ACTIVITY"
+          grep -q 'settings.setSupportZoom(false)' "$ACTIVITY"
+          grep -q 'settings.builtInZoomControls = false' "$ACTIVITY"
+          grep -q 'settings.displayZoomControls = false' "$ACTIVITY"
           grep -q 'configureEdgeToEdge()' "$ACTIVITY"
           grep -q 'WindowCompat.enableEdgeToEdge(window)' "$ACTIVITY"
           grep -q 'androidx.activity:activity:1.10.1' src-tauri/gen/android/app/build.gradle* || grep -q 'androidx.activity:activity:1.10.1' src-tauri/gen/android/app/build.gradle.kts
