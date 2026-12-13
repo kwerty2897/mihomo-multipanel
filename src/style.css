@@ -1123,6 +1123,6 @@ button:focus-visible {
 :root .modal-actions button.delete-action {
   margin-right: auto;
   border: 1px solid color-mix(in srgb, var(--mp-danger) 24%, transparent);
-  background: var(--mp-danger-bg);
-  color: var(--mp-danger);
+  background: var(--mp-danger-bg, #5f3438) !important;
+  color: var(--mp-danger, #ffdada) !important;
 }
