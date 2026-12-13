@@ -232,8 +232,8 @@ button:focus:not(:focus-visible),a:focus:not(:focus-visible),[role="button"]:foc
 :root[data-theme="light"][data-monet="on"] .about-logo{background:var(--monet-primaryContainer);border-color:var(--monet-primary);color:var(--monet-primary)}
 
 /* Full color-role audit for every app-owned UI surface/control. */
-:root{--mp-bg:#101116;--mp-surface:#1a1921;--mp-surface2:#242130;--mp-surface3:#34313e;--mp-text:#f3f1f8;--mp-muted:#a6a2b1;--mp-outline:#383541;--mp-input:#111117;--mp-accent:var(--monet-primary);--mp-accent-on:var(--monet-on-primary);--mp-accent-container:var(--monet-container);--mp-neutral:#34313e;--mp-neutral-on:#eee9f8;--mp-danger-bg:#302b38;--mp-danger:#bdb5c9;--mp-shadow:0 20px 80px #0008}
-:root[data-theme="light"]{--mp-bg:#f5f3f8;--mp-surface:#fff;--mp-surface2:#f8f7fa;--mp-surface3:#e9e5ef;--mp-text:#24212b;--mp-muted:#686373;--mp-outline:#e2deea;--mp-input:#f8f7fa;--mp-accent:var(--monet-light-primary);--mp-accent-on:#fff;--mp-accent-container:var(--monet-light-container);--mp-neutral:#e9e5ef;--mp-neutral-on:#393343;--mp-danger-bg:#eeeaf2;--mp-danger:#665e70;--mp-shadow:0 20px 80px #241b3326}
+:root{--mp-bg:#101116;--mp-surface:#1a1921;--mp-surface2:#242130;--mp-surface3:#34313e;--mp-text:#f3f1f8;--mp-muted:#a6a2b1;--mp-outline:#383541;--mp-input:#111117;--mp-accent:var(--monet-primary);--mp-accent-on:var(--monet-on-primary);--mp-accent-container:var(--monet-container);--mp-neutral:#34313e;--mp-neutral-on:#eee9f8;--mp-danger-bg:#93000a;--mp-danger:#ffdad6;--mp-shadow:0 20px 80px #0008}
+:root[data-theme="light"]{--mp-bg:#f5f3f8;--mp-surface:#fff;--mp-surface2:#f8f7fa;--mp-surface3:#e9e5ef;--mp-text:#24212b;--mp-muted:#686373;--mp-outline:#e2deea;--mp-input:#f8f7fa;--mp-accent:var(--monet-light-primary);--mp-accent-on:#fff;--mp-accent-container:var(--monet-light-container);--mp-neutral:#e9e5ef;--mp-neutral-on:#393343;--mp-danger-bg:#f9dedc;--mp-danger:#410002;--mp-shadow:0 20px 80px #241b3326}
 :root[data-theme="dark"]{color-scheme:dark}
 :root[data-theme="light"][data-monet="on"]{--mp-accent:var(--monet-primary);--mp-accent-on:#fff;--mp-accent-container:var(--monet-primaryContainer);--mp-outline:color-mix(in srgb,var(--monet-primary) 22%,#e2deea)}
 :root[data-theme="dark"][data-monet="on"]{--mp-accent:var(--monet-primary);--mp-accent-on:var(--monet-on-primary);--mp-accent-container:var(--monet-container)}
@@ -570,8 +570,8 @@ html,body,#app{width:100%;max-width:100%;overflow-x:hidden;margin:0}
   --mp-accent-container:var(--monet-light-primary-container-palette);
   --mp-neutral:var(--monet-light-secondary-container-palette);
   --mp-neutral-on:var(--monet-light-on-secondary-container-palette);
-  --mp-danger-bg:var(--monet-light-surface3-palette);
-  --mp-danger:var(--monet-light-on-surface-variant-palette);
+  --mp-danger-bg:var(--monet-light-error-container-palette);
+  --mp-danger:var(--monet-light-on-error-container-palette);
 }
 :root[data-theme="dark"][data-monet="on"]{
   --monet-primary:var(--monet-dark-primary-palette);
@@ -596,8 +596,8 @@ html,body,#app{width:100%;max-width:100%;overflow-x:hidden;margin:0}
   --mp-accent-container:var(--monet-dark-primary-container-palette);
   --mp-neutral:var(--monet-dark-secondary-container-palette);
   --mp-neutral-on:var(--monet-dark-on-secondary-container-palette);
-  --mp-danger-bg:var(--monet-dark-surface3-palette);
-  --mp-danger:var(--monet-dark-on-surface-variant-palette);
+  --mp-danger-bg:var(--monet-dark-error-container-palette);
+  --mp-danger:var(--monet-dark-on-error-container-palette);
 }
 :root[data-monet="on"] body{
   color:var(--mp-text);
@@ -1117,3 +1117,12 @@ button:focus-visible {
 }
 
 :root[data-animations="off"] button { transition: none !important; }
+
+
+/* Destructive actions use Material You error-container roles and stay pinned to the left. */
+:root .modal-actions button.delete-action {
+  margin-right: auto;
+  border: 1px solid color-mix(in srgb, var(--mp-danger) 24%, transparent);
+  background: var(--mp-danger-bg);
+  color: var(--mp-danger);
+}
