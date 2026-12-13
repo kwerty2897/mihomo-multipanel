@@ -13,4 +13,12 @@ signing-password.txt
 
 # Build outputs and dependencies
 node_modules/
+dist/
+coverage/
 target/
+src-tauri/gen/
+
+# Local editor and operating-system files
+.DS_Store
+Thumbs.db
+*.log
