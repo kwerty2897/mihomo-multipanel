@@ -1,25 +1,37 @@
 # Architecture
 
 ## Application layers
-- **Vue UI:** `src/App.vue` contains the current device/profile management, settings, backup/restore, and panel-view state and actions.
-- **Styles:** `src/style.css` provides the responsive UI, themes, and motion styles. Animation behavior is governed by the Interface animations setting and reduced-motion preference.
-- **Tauri shell:** `src-tauri` hosts the frontend in Android WebView. The Android bridge applies transparent edge-to-edge system bars, forwards status/navigation icon contrast from the active theme, propagates status/navigation/cutout insets to CSS safe-area variables, and synchronizes panel state and Android Back handling. The native WebView is configured to allow mixed HTTP/HTTPS dashboard content for compatibility.
-- **Android build:** `.github/workflows/android-apk.yml` generates the Android project, configures adaptive launcher layers, builds, verifies, signs, and uploads APKs.
+
+- **Vue UI:** `src/App.vue` currently owns device/profile management, settings, backup/restore, dashboard navigation, and overlay state. Pure validation, URL rendering, backup parsing, grouping, and formatting logic live under `src/utils` and have Vitest coverage.
+- **Styles:** `src/style.css` provides the responsive UI, themes, and motion styles. Animation behavior follows the Interface animations setting and the reduced-motion preference.
+- **Localization:** `src/locales/en.json` and `src/locales/ru.json` are the source dictionaries. `src/i18n.test.ts` checks key parity and non-empty translations.
+- **Tauri shell:** `src-tauri` hosts the frontend in Android WebView. The Android bridge applies edge-to-edge system bars, forwards theme and Monet colors, propagates display insets to CSS safe-area variables, handles Android Back, and writes backup files on a background thread.
+- **Native bridge:** Android WebMessageListener is restricted to the app's local origin and main frame. Request IDs correlate native responses with frontend operations.
+- **Android build:** `.github/workflows/android-apk.yml` generates the Android project, applies native compatibility patches and adaptive launcher resources, builds four ABI APKs, verifies, signs, and uploads them.
 - **Launcher resources:** `android-templates/res` contains repository-maintained Android icon layers copied into the generated Android project by CI.
 
 ## Profiles and persistence
-Dashboard profiles are grouped by a persistent device-group ID when available, falling back to the controller URL for older entries. Each device can contain multiple dashboard profiles. Profile and settings state is persisted in WebView local storage. Export/import serializes profile data and settings into a backup file; the backup payload is Base64-encoded, not encrypted.
 
-## Security limitations
-- Controller secrets are currently stored in local storage and included in backup files. Base64 backup encoding is not encryption; backups should be treated as sensitive.
-- Native secure storage and a hardened model for remote dashboard content are future work.
-- Dashboard URLs may be remote content loaded by WebView. Compatibility settings allow mixed content and CSP is not currently configured, so only open dashboards you trust.
+Dashboard profiles are grouped by a persistent device-group ID when available, falling back to the normalized controller URL for older entries. Each device can contain multiple dashboard profiles. Profile and settings state is persisted in WebView local storage.
+
+Backup files contain profiles and settings. Secret fields and the backup payload are Base64-encoded for format compatibility; this is not encryption. Import validates the envelope, profile URLs, IDs, template definitions, and supported settings before replacing current data.
+
+## Security and compatibility boundaries
+
+- Controller secrets and custom template values are stored in WebView local storage. Native secure storage is not implemented.
+- Dashboard URLs are user-configurable and loaded as remote content in an iframe. The app currently has no restrictive Content Security Policy because dashboards may load arbitrary user-selected HTTP(S) content.
+- Cleartext HTTP and WebView mixed content are enabled for compatibility with local Mihomo controllers and dashboards. Prefer HTTPS where the controller and dashboard support it.
+- The native message bridge accepts messages only from the main frame at the app's local origin. This protects the bridge from ordinary cross-origin dashboard frames, but it does not make untrusted dashboard content safe.
+- Backups contain credentials and must be stored and shared as sensitive files.
 
 ## Android compatibility
-API 24 is configured as the minimum SDK. Compatibility should be tested on devices and WebView versions spanning the intended support range.
 
-## CI build outline
-1. Install frontend, Android, and Rust toolchains.
-2. Initialize the generated Tauri Android project and configure system UI behavior.
-3. Generate density assets and overlay the repository adaptive launcher resources.
-4. Build release APKs, verify launcher resource metadata, sign, and publish build artifacts.
+API 24 (Android 7.0) is the configured minimum SDK. CI builds against a current Android SDK; successful compilation does not guarantee identical WebView behavior on every Android 7 device. Runtime testing on physical devices and their installed System WebView versions remains necessary.
+
+## CI and dependency maintenance
+
+1. Install frontend, Android, and Rust toolchains from the configured CI versions.
+2. Run Python utility tests, Vitest regression tests, and the Vue/TypeScript production build.
+3. Generate the Tauri Android project and apply the checked native patches.
+4. Generate launcher resources, build all four ABI APKs, verify package/icon metadata, sign, and upload artifacts.
+5. Dependabot manages npm, Cargo, and GitHub Actions dependencies. Renovate tracks the Node/JDK/AndroidX versions embedded in CI. Weekly SDK and Cargo lockfile workflows open reviewable PRs; dependency updates are not merged automatically.
