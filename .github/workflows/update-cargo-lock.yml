@@ -35,6 +35,7 @@ jobs:
 
       - name: Create or update lockfile pull request
         id: cpr
+        continue-on-error: true
         uses: peter-evans/create-pull-request@v8
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
@@ -48,7 +49,7 @@ jobs:
             The Android CI workflow is dispatched for this branch because pull-request events created with GITHUB_TOKEN do not start other workflows. The PR must pass the full four-ABI build before it can be merged.
 
       - name: Run Android CI for the updated lockfile
-        if: steps.cpr.outputs.pull-request-operation == 'created' || steps.cpr.outputs.pull-request-operation == 'updated'
+        if: steps.cpr.outcome == 'failure' || steps.cpr.outputs.pull-request-operation == 'created' || steps.cpr.outputs.pull-request-operation == 'updated'
         uses: actions/github-script@v9
         env:
           UPDATE_BRANCH: automation/update-cargo-lock
@@ -60,3 +61,9 @@ jobs:
               workflow_id: 'android-apk.yml',
               ref: process.env.UPDATE_BRANCH,
             });
+
+      - name: Report manual pull request fallback
+        if: steps.cpr.outcome == 'failure'
+        run: |
+          echo "::warning::GitHub blocked automatic pull request creation. Enable 'Allow GitHub Actions to create and approve pull requests' in repository Actions settings."
+          echo "The lockfile branch was pushed and its Android CI was dispatched. [Open the pull request](https://github.com/${GITHUB_REPOSITORY}/compare/main...automation/update-cargo-lock?expand=1)." >> "$GITHUB_STEP_SUMMARY"

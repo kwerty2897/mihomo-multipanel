@@ -10,7 +10,7 @@ The Android project is generated from the Tauri configuration during each CI run
 - **APK outputs:** arm64-v8a, armeabi-v7a, x86, and x86_64 split APKs. CI verifies the expected APK set and launcher icon resources before signing.
 - **Artifacts:** signed APKs are uploaded to the workflow run and retained for 14 days.
 
-The Android SDK updater checks stable SDK packages weekly and opens isolated update pull requests. The Cargo lockfile updater also runs weekly, opens a pull request when the dependency graph changes, and dispatches the full Android CI for that branch. Neither automation merges dependency updates automatically.
+The Android SDK updater checks stable SDK packages weekly; the Cargo lockfile updater refreshes compatible Rust dependencies weekly. Both dispatch the full Android CI for changed update branches and never merge dependency updates automatically. For automatic PR creation, enable **Settings → Actions → General → Workflow permissions → Allow GitHub Actions to create and approve pull requests**. If the repository setting is disabled, the workflow reports a warning and publishes a compare link in its run summary so the update can be opened manually; the CI check still runs.
 
 ## Signing
 
