@@ -1,6 +1,8 @@
 name: Update Cargo lockfile
 
 on:
+  schedule:
+    - cron: '45 6 * * 1'
   workflow_dispatch:
   push:
     branches: [main]
@@ -10,6 +12,7 @@ on:
 permissions:
   actions: write
   contents: write
+  pull-requests: write
 
 concurrency:
   group: update-cargo-lockfile
@@ -30,22 +33,30 @@ jobs:
       - name: Refresh Cargo.lock
         run: cargo generate-lockfile --manifest-path src-tauri/Cargo.toml
 
-      - name: Push updated lockfile branch
-        id: push-lock
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add src-tauri/Cargo.lock
-          if git diff --cached --quiet; then
-            echo "changed=false" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          git commit -m "build(rust): refresh Cargo.lock"
-          git push --force origin HEAD:refs/heads/automation/update-cargo-lock
-          echo "changed=true" >> "$GITHUB_OUTPUT"
+      - name: Create or update lockfile pull request
+        id: cpr
+        uses: peter-evans/create-pull-request@v8
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          branch: automation/update-cargo-lock
+          delete-branch: true
+          commit-message: 'build(rust): refresh Cargo.lock'
+          title: 'build(rust): refresh Cargo.lock'
+          body: |
+            Automated weekly refresh of the committed Rust dependency lockfile.
+
+            The Android CI workflow is dispatched for this branch because pull-request events created with GITHUB_TOKEN do not start other workflows. The PR must pass the full four-ABI build before it can be merged.
 
       - name: Run Android CI for the updated lockfile
-        if: steps.push-lock.outputs.changed == 'true'
+        if: steps.cpr.outputs.pull-request-operation == 'created' || steps.cpr.outputs.pull-request-operation == 'updated'
+        uses: actions/github-script@v9
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh workflow run android-apk.yml --ref automation/update-cargo-lock
+          UPDATE_BRANCH: automation/update-cargo-lock
+        with:
+          script: |
+            await github.rest.actions.createWorkflowDispatch({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              workflow_id: 'android-apk.yml',
+              ref: process.env.UPDATE_BRANCH,
+            });
