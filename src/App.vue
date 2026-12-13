@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch, onMounted, onUnmounted } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { isValidProfile, isValidTemplateUrl, normalizeUrl, migrateLegacyTemplates, areStoredTemplatesValid, renderTemplateUrl, resolveProfileName, detectTemplateVariableNames, reconcileTemplateVariables, maskSensitiveTemplateValues, resolveBackendProtocol, type Profile, type PanelTemplate, type TemplateVariable } from './utils/validation'
+import { isValidProfile, isValidTemplateUrl, normalizeUrl, migrateLegacyTemplates, areStoredTemplatesValid, renderTemplateUrl, resolveProfileName, detectTemplateVariableNames, reconcileTemplateVariables, maskSensitiveTemplateValues, resolveBackendProtocol, appendTemplateVariable, type Profile, type PanelTemplate, type TemplateVariable } from './utils/validation'
 import { getDeviceGroupKey, groupProfiles } from './utils/deviceGroups'
 import { parseBackup, encodeSecret } from './utils/backup'
 import { formatDashboardCount } from './utils/formatting'
@@ -492,8 +492,7 @@ function addTemplateVariable() {
   const name = newTemplateVariableName.value.trim()
   if (!/^[a-zA-Z][a-zA-Z0-9_]{0,31}$/.test(name) || ['host', 'port', 'secret', 'http'].includes(name.toLowerCase()) || templateVariableDrafts.value.some(variable => variable.name.toLowerCase() === name.toLowerCase()) || detectTemplateVariableNames(templateUrl.value).some(existing => existing.toLowerCase() === name.toLowerCase())) return
   templateVariableDrafts.value = [...templateVariableDrafts.value, { name, label: name.replace(/[_-]+/g, ' ').replace(/^./, char => char.toUpperCase()), defaultValue: '', sensitive: /secret|token|password|credential|api.?key|auth/i.test(name), source: 'custom' }]
-  const separator = templateUrl.value.includes('?') ? '&' : '?'
-  templateUrl.value = templateUrl.value + separator + encodeURIComponent(name) + '=%' + name
+  templateUrl.value = appendTemplateVariable(templateUrl.value, name)
   newTemplateVariableName.value = ''
 }
 function removeTemplateVariable(name: string) {
@@ -538,7 +537,18 @@ function resetTemplatesToDefaults() {
   templateVariableEditorOpen.value = false
   importMessage.value = translate('Default templates restored.')
 }
-function deleteTemplate(id: string) { panelTemplates.value = panelTemplates.value.filter(t => t.id !== id); if (selectedTemplateId.value === id) selectedTemplateId.value = panelTemplates.value[0]?.id || '' }
+function deleteTemplate(id: string) {
+  panelTemplates.value = panelTemplates.value.filter(template => template.id !== id)
+  if (selectedTemplateId.value === id) selectedTemplateId.value = panelTemplates.value[0]?.id || ''
+  if (editingTemplateId.value === id) {
+    editingTemplateId.value = ''
+    templateName.value = ''
+    templateUrl.value = ''
+    templateHttpCompatibilityEnabled.value = false
+    templateVariableDrafts.value = []
+    templateVariableEditorOpen.value = false
+  }
+}
 function removeProfile(id: number) {
   profiles.value = profiles.value.filter(p => p.id !== id)
   if (activeId.value === id) {
