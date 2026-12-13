@@ -98,6 +98,17 @@ describe('dashboard template rendering', () => {
     expect(renderTemplateUrl(template, values)).toBe('https://dash.test/#/setup?hostname=router.local&port=9090')
     expect(renderTemplateUrl(template, { ...values, allowHttp: true })).toBe('https://dash.test/#/setup?http=true&hostname=router.local&port=9090')
   })
+
+  it('updates the MetaCube setup URL when the backend protocol changes', () => {
+    const template = 'https://metacubex.github.io/metacubexd/#/setup?%httphostname=%host&port=%port'
+    const presetAllowsHttp = true
+    const renderForProtocol = (protocol: 'http' | 'https') => renderTemplateUrl(template, {
+      ...values,
+      allowHttp: presetAllowsHttp && protocol === 'http',
+    })
+    expect(renderForProtocol('http')).toBe('https://metacubex.github.io/metacubexd/#/setup?http=true&hostname=router.local&port=9090')
+    expect(renderForProtocol('https')).toBe('https://metacubex.github.io/metacubexd/#/setup?hostname=router.local&port=9090')
+  })
 })
 
 describe('preset panel names', () => {
