@@ -570,7 +570,14 @@ jobs:
           grep -q 'settings.displayZoomControls = false' "$ACTIVITY"
           grep -q 'ACCESS_LOCAL_NETWORK' "$ACTIVITY"
           grep -q 'localNetworkPermissionLauncher' "$ACTIVITY"
+          grep -q 'requestLocalNetworkPermission' "$ACTIVITY"
+          grep -q 'getLocalNetworkPermission' "$ACTIVITY"
+          grep -q 'pendingLocalNetworkPermissionRequestId' "$ACTIVITY"
           grep -q 'android.permission.ACCESS_LOCAL_NETWORK' src-tauri/gen/android/app/src/main/AndroidManifest.xml
+          if grep -q 'requestLocalNetworkPermission()' "$ACTIVITY"; then
+            echo '::error::Local network permission must not be requested automatically at startup.'
+            exit 1
+          fi
           grep -q 'configureEdgeToEdge()' "$ACTIVITY"
           grep -q 'WindowCompat.enableEdgeToEdge(window)' "$ACTIVITY"
           grep -q 'androidx.activity:activity:1.10.1' src-tauri/gen/android/app/build.gradle* || grep -q 'androidx.activity:activity:1.10.1' src-tauri/gen/android/app/build.gradle.kts
