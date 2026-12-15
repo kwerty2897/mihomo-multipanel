@@ -29,6 +29,7 @@ locale.value = language.value
 const languageMenuOpen = ref(false)
 const theme = ref<Theme>(typeof savedSettings.theme === 'string' && ['system', 'light', 'dark'].includes(savedSettings.theme) ? savedSettings.theme as Theme : 'system')
 const animationsEnabled = ref(savedSettings.animations !== false)
+const animationsOverride = ref(savedSettings.lowPerformanceAnimationsOverride === true)
 const hidePanelToolbar = ref(savedSettings.hidePanelToolbar === true)
 const interceptPanelBack = ref(savedSettings.interceptPanelBack !== false)
 const panelTemplates = ref<PanelTemplate[]>(migrateLegacyTemplates(savedSettings.panelTemplates, DEFAULT_TEMPLATES))
@@ -37,6 +38,7 @@ const knownSettingsAreValid = (() => {
   if ('theme' in savedSettings && !['system', 'light', 'dark'].includes(String(savedSettings.theme))) return false
   if ('language' in savedSettings && !['en', 'ru'].includes(String(savedSettings.language))) return false
   if ('languagePreference' in savedSettings && !['system', 'en', 'ru'].includes(String(savedSettings.languagePreference))) return false
+  if ('lowPerformanceAnimationsOverride' in savedSettings && typeof savedSettings.lowPerformanceAnimationsOverride !== 'boolean') return false
   for (const key of ['animations', 'hidePanelToolbar', 'interceptPanelBack']) if (key in savedSettings && typeof savedSettings[key] !== 'boolean') return false
   if ('panelTemplates' in savedSettings) {
     if (!Array.isArray(savedSettings.panelTemplates)) return false
@@ -166,6 +168,7 @@ function persistSettings() {
     localStorage.setItem(SETTINGS_KEY, JSON.stringify({
       theme: theme.value,
       animations: animationsEnabled.value,
+      lowPerformanceAnimationsOverride: animationsOverride.value,
       hidePanelToolbar: hidePanelToolbar.value,
       interceptPanelBack: interceptPanelBack.value,
       panelTemplates: panelTemplates.value,
@@ -183,7 +186,7 @@ function handleSettingsVisibilityChange() {
   else refreshSystemPreferences()
 }
 
-watch([theme, animationsEnabled, hidePanelToolbar, interceptPanelBack, panelTemplates, language, languagePreference], persistSettings, {
+watch([theme, animationsEnabled, animationsOverride, hidePanelToolbar, interceptPanelBack, panelTemplates, language, languagePreference], persistSettings, {
   immediate: true,
   flush: 'sync',
 })
@@ -234,7 +237,7 @@ function applySystemPreferences(response: NativeBridgeResponse) {
   }
   if (typeof response.sdkInt === 'number' && response.sdkInt <= 28) {
     document.documentElement.setAttribute('data-low-performance', 'true')
-    if (savedSettings.animations === undefined) animationsEnabled.value = false
+    if (!animationsOverride.value) animationsEnabled.value = false
   }
 }
 function refreshSystemPreferences() {
@@ -707,7 +710,7 @@ onUnmounted(() => {
         <div class="settings-divider"></div>
         <div class="animation-setting">
           <div class="animation-setting-copy"><strong>{{ translate('Interface animations') }}</strong><span>{{ translate('Subtle transitions and button feedback') }}</span></div>
-          <button class="switch" type="button" role="switch" :aria-checked="animationsEnabled" :class="{ enabled: animationsEnabled }" @click="animationsEnabled = !animationsEnabled"><span></span></button>
+          <button class="switch" type="button" role="switch" :aria-checked="animationsEnabled" :class="{ enabled: animationsEnabled }" @click="animationsOverride = true; animationsEnabled = !animationsEnabled"><span></span></button>
         </div>
         <div class="settings-divider"></div>
         <div class="animation-setting">
