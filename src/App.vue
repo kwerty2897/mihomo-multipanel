@@ -66,6 +66,7 @@ function finishPanelLoading() { clearPanelLoadingTimer(); panelLoading.value = f
 const showSettings = ref(false)
 const showAbout = ref(false)
 const showTemplateSettings = ref(false)
+const localNetworkPermissionStatus = ref<'unknown' | 'granted' | 'denied' | 'not_required' | 'error'>('unknown')
 watch(showSettings, value => {
   document.body.style.overflow = value ? 'hidden' : ''
   document.body.style.touchAction = value ? 'none' : ''
@@ -95,7 +96,7 @@ const backupExportPending = ref(false)
 const profileStorageWarning = ref('')
 const settingsStorageWarning = ref(settingsStorageBlocked.value ? translate('Stored settings could not be read. They will not be overwritten automatically; import a backup.') : '')
 const profileStorageBlocked = ref(false)
-type NativeBridgeResponse = { id?: string; palette?: string; status?: 'success' | 'cancelled' | 'error'; error?: string }
+type NativeBridgeResponse = { id?: string; palette?: string; status?: 'success' | 'cancelled' | 'error'; permissionStatus?: 'granted' | 'denied' | 'not_required' | 'error'; error?: string }
 const nativeBridge = (() => {
   const bridge = (window as Window & { MultiPanelNative?: { postMessage: (message: string) => void; onmessage?: ((event: MessageEvent) => void) | null } }).MultiPanelNative
   const pending = new Map<string, { callback: (response: NativeBridgeResponse) => void; timeout: number }>()
@@ -145,6 +146,14 @@ const nativeBridge = (() => {
       if (!bridge) return
       request({ action: 'getPalette' }, response => callback(response.palette || ''), 10000)
     },
+    getLocalNetworkPermission(callback: (status: NonNullable<NativeBridgeResponse['permissionStatus']>) => void) {
+      if (!bridge) { callback('not_required'); return }
+      request({ action: 'getLocalNetworkPermission' }, response => callback(response.permissionStatus || 'error'), 10000)
+    },
+    requestLocalNetworkPermission(callback: (status: NonNullable<NativeBridgeResponse['permissionStatus']>) => void) {
+      if (!bridge) { callback('not_required'); return }
+      request({ action: 'requestLocalNetworkPermission' }, response => callback(response.permissionStatus || 'error'), 120000)
+    },
     saveBackup(fileName: string, contents: string, callback: (status: 'success' | 'cancelled' | 'error') => void) {
       return request({ action: 'saveBackup', fileName, contents }, response => {
         callback(response.status === 'success' ? 'success' : response.status === 'cancelled' ? 'cancelled' : 'error')
@@ -152,6 +161,14 @@ const nativeBridge = (() => {
     }
   }
 })()
+
+function refreshLocalNetworkPermissionStatus() {
+  nativeBridge.getLocalNetworkPermission(status => { localNetworkPermissionStatus.value = status })
+}
+function requestLocalNetworkAccess() {
+  nativeBridge.requestLocalNetworkPermission(status => { localNetworkPermissionStatus.value = status })
+}
+watch(showSettings, open => { if (open) refreshLocalNetworkPermissionStatus() })
 
 // Persist settings synchronously so a quick app close cannot outrun Vue's queued watcher.
 function persistSettings() {
@@ -587,6 +604,7 @@ onMounted(() => {
   window.addEventListener('android-back', handleAndroidBack)
   // Re-send persisted state after Vue has mounted and the native bridge is available.
   nativeBridge.send({ action: 'setBackInterceptEnabled', enabled: interceptPanelBack.value })
+  refreshLocalNetworkPermissionStatus()
   nativeBridge.send({ action: 'setPanelOpen', open: panelOpen.value })
   nativeBridge.send({ action: 'setOverlayOpen', open: appOverlayOpen.value })
 })
@@ -669,7 +687,12 @@ onUnmounted(() => {
             </button>
           </div>
         </div>
-        <div class="settings-divider"></div>
+        <div v-if="localNetworkPermissionStatus !== 'not_required' && localNetworkPermissionStatus !== 'error'" class="settings-divider"></div>
+        <div v-if="localNetworkPermissionStatus !== 'not_required' && localNetworkPermissionStatus !== 'error'" class="animation-setting">
+          <div class="animation-setting-copy"><strong>{{ translate('Local network access') }}</strong><span>{{ translate('Allow connections to Mihomo controllers on your local network.') }}</span></div>
+          <button class="backup-button" type="button" :disabled="localNetworkPermissionStatus === 'granted'" @click="requestLocalNetworkAccess">{{ translate(localNetworkPermissionStatus === 'granted' ? 'Access granted' : 'Request access') }}</button>
+        </div>
+        <div v-if="localNetworkPermissionStatus !== 'not_required' && localNetworkPermissionStatus !== 'error'" class="settings-divider"></div>
         <div class="animation-setting">
           <div class="animation-setting-copy"><strong>{{ translate('Interface animations') }}</strong><span>{{ translate('Subtle transitions and button feedback') }}</span></div>
           <button class="switch" type="button" role="switch" :aria-checked="animationsEnabled" :class="{ enabled: animationsEnabled }" @click="animationsEnabled = !animationsEnabled"><span></span></button>
