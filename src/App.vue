@@ -215,7 +215,9 @@ watch(theme, themeValue => {
 }, { immediate: true })
 
 watch(animationsEnabled, enabled => {
-  document.documentElement.setAttribute('data-animations', enabled ? 'on' : 'off')
+  const root = document.documentElement
+  root.setAttribute('data-animations', enabled ? 'on' : 'off')
+  root.setAttribute('data-low-performance', enabled ? 'false' : 'true')
 }, { immediate: true })
 
 watch(interceptPanelBack, enabled => {
