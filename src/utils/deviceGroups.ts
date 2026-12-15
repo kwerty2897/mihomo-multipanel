@@ -31,7 +31,9 @@ export function groupProfiles(profiles: Profile[]): DeviceGroup[] {
     groupKey,
     controller: dashboards[0]?.controller || groupKey,
     name: dashboards.find(profile => profile.deviceName?.trim())?.deviceName?.trim()
-      || dashboards[0]?.name
+      || (() => {
+        try { return new URL(dashboards[0]?.controller || '').hostname } catch { return '' }
+      })()
       || dashboards[0]?.controller
       || groupKey,
     dashboards,
