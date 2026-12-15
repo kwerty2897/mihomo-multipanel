@@ -206,7 +206,7 @@ jobs:
           manifest_end = content.find(">", manifest_start) + 1
           if manifest_start < 0 or manifest_end <= manifest_start:
               raise SystemExit("Manifest root tag not found")
-          permissions = ("android.permission.INTERNET", "android.permission.ACCESS_NETWORK_STATE")
+          permissions = ("android.permission.INTERNET", "android.permission.ACCESS_NETWORK_STATE", "android.permission.ACCESS_LOCAL_NETWORK")
           additions = "".join(f'\n    <uses-permission android:name="{p}" />' for p in permissions if p not in content)
           content = content[:manifest_end] + additions + content[manifest_end:]
 
@@ -225,7 +225,7 @@ jobs:
           content = content[:app_start] + app_tag + content[app_end:]
           manifest.write_text(content)
           if not all(p in content for p in permissions) or 'android:usesCleartextTraffic="true"' not in content:
-              raise SystemExit("Manifest HTTP configuration validation failed")
+              raise SystemExit("Manifest HTTP/network configuration validation failed")
           print("HTTP traffic and network permissions configured.")
           PY
 
@@ -298,6 +298,8 @@ jobs:
           class MainActivity : TauriActivity() {{
               private var webView: WebView? = null
               private lateinit var backupSaveLauncher: ActivityResultLauncher<String>
+              private lateinit var localNetworkPermissionLauncher: ActivityResultLauncher<String>
+              private var pendingLocalNetworkPermissionRequestId: String? = null
               private var pendingBackupContents: String? = null
               private var pendingBackupRequestId: String? = null
               private var backInterceptEnabled = false
@@ -310,6 +312,12 @@ jobs:
 
               override fun onCreate(savedInstanceState: android.os.Bundle?) {{
                   super.onCreate(savedInstanceState)
+                  localNetworkPermissionLauncher = registerForActivityResult(ActivityResultContracts.RequestPermission()) {{ granted ->
+                      val requestId = pendingLocalNetworkPermissionRequestId
+                      pendingLocalNetworkPermissionRequestId = null
+                      if (granted) webView?.reload()
+                      if (requestId != null) sendLocalNetworkPermissionResult(requestId, if (granted) "granted" else "denied")
+                  }}
                   backupSaveLauncher = registerForActivityResult(ActivityResultContracts.CreateDocument("application/json")) {{ uri: Uri? ->
                       val requestId = pendingBackupRequestId
                       val contents = pendingBackupContents
@@ -355,6 +363,14 @@ jobs:
                       insets
                   }}
                   ViewCompat.requestApplyInsets(window.decorView)
+              }}
+
+              private fun sendLocalNetworkPermissionResult(requestId: String, status: String) {{
+                  val response = JSONObject().put("id", requestId).put("permissionStatus", status)
+                  val encoded = JSONObject.quote(response.toString())
+                  webView?.post {{
+                      webView?.evaluateJavascript("window.MultiPanelNative?.onmessage?.({{ data: " + encoded + " }});", null)
+                  }}
               }}
 
               private fun sendBackupResult(requestId: String, status: String) {{
@@ -511,6 +527,31 @@ jobs:
                                       response.put("palette", getMonetPalette())
                                       replyProxy.postMessage(response.toString())
                                   }}
+                                  "getLocalNetworkPermission" -> {{
+                                      val status = when {{
+                                          Build.VERSION.SDK_INT < 37 -> "not_required"
+                                          checkSelfPermission("android.permission.ACCESS_LOCAL_NETWORK") == android.content.pm.PackageManager.PERMISSION_GRANTED -> "granted"
+                                          else -> "denied"
+                                      }}
+                                      replyProxy.postMessage(JSONObject().put("id", request.optString("id")).put("permissionStatus", status).toString())
+                                  }}
+                                  "requestLocalNetworkPermission" -> runOnUiThread {{
+                                      val requestId = request.optString("id")
+                                      when {{
+                                          requestId.isBlank() -> Unit
+                                          Build.VERSION.SDK_INT < 37 -> sendLocalNetworkPermissionResult(requestId, "not_required")
+                                          checkSelfPermission("android.permission.ACCESS_LOCAL_NETWORK") == android.content.pm.PackageManager.PERMISSION_GRANTED -> sendLocalNetworkPermissionResult(requestId, "granted")
+                                          pendingLocalNetworkPermissionRequestId != null -> sendLocalNetworkPermissionResult(requestId, "error")
+                                          else -> {{
+                                              pendingLocalNetworkPermissionRequestId = requestId
+                                              try {{ localNetworkPermissionLauncher.launch("android.permission.ACCESS_LOCAL_NETWORK") }}
+                                              catch (_: Exception) {{
+                                                  pendingLocalNetworkPermissionRequestId = null
+                                                  sendLocalNetworkPermissionResult(requestId, "error")
+                                              }}
+                                          }}
+                                      }}
+                                  }}
                               }}
                           }} catch (_: Exception) {{ }}
                       }}
@@ -527,6 +568,16 @@ jobs:
           grep -q 'settings.setSupportZoom(false)' "$ACTIVITY"
           grep -q 'settings.builtInZoomControls = false' "$ACTIVITY"
           grep -q 'settings.displayZoomControls = false' "$ACTIVITY"
+          grep -q 'ACCESS_LOCAL_NETWORK' "$ACTIVITY"
+          grep -q 'localNetworkPermissionLauncher' "$ACTIVITY"
+          grep -q 'requestLocalNetworkPermission' "$ACTIVITY"
+          grep -q 'getLocalNetworkPermission' "$ACTIVITY"
+          grep -q 'pendingLocalNetworkPermissionRequestId' "$ACTIVITY"
+          grep -q 'android.permission.ACCESS_LOCAL_NETWORK' src-tauri/gen/android/app/src/main/AndroidManifest.xml
+          if grep -q 'requestLocalNetworkPermission()' "$ACTIVITY"; then
+            echo '::error::Local network permission must not be requested automatically at startup.'
+            exit 1
+          fi
           grep -q 'configureEdgeToEdge()' "$ACTIVITY"
           grep -q 'WindowCompat.enableEdgeToEdge(window)' "$ACTIVITY"
           grep -q 'androidx.activity:activity:1.10.1' src-tauri/gen/android/app/build.gradle* || grep -q 'androidx.activity:activity:1.10.1' src-tauri/gen/android/app/build.gradle.kts

@@ -167,5 +167,9 @@
   "Choose where to save the backup.": "Choose where to save the backup.",
   "Backup export cancelled.": "Backup export cancelled.",
   "Could not save backup. Check available storage and try again.": "Could not save backup. Check available storage and try again.",
-  "Controls the controller address scheme and the protocol MetaCubeXD uses to connect. HTTP compatibility must also be enabled in the template settings.": "Sets the controller address scheme and MetaCubeXD connection protocol. The template's HTTP compatibility option must also be enabled."
+  "Controls the controller address scheme and the protocol MetaCubeXD uses to connect. HTTP compatibility must also be enabled in the template settings.": "Sets the controller address scheme and MetaCubeXD connection protocol. The template's HTTP compatibility option must also be enabled.",
+  "Local network access": "Local network access",
+  "Allow connections to Mihomo controllers on your local network.": "Allow connections to Mihomo controllers on your local network.",
+  "Request access": "Request access",
+  "Access granted": "Access granted"
 }

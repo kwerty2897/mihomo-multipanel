@@ -167,5 +167,9 @@
   "Choose where to save the backup.": "Выберите место для сохранения резервной копии.",
   "Backup export cancelled.": "Экспорт резервной копии отменён.",
   "Could not save backup. Check available storage and try again.": "Не удалось сохранить резервную копию. Проверьте, достаточно ли свободного места.",
-  "Controls the controller address scheme and the protocol MetaCubeXD uses to connect. HTTP compatibility must also be enabled in the template settings.": "Задаёт схему адреса контроллера и протокол подключения MetaCubeXD. Параметр HTTP-совместимости также должен быть включён в настройках шаблона."
+  "Controls the controller address scheme and the protocol MetaCubeXD uses to connect. HTTP compatibility must also be enabled in the template settings.": "Задаёт схему адреса контроллера и протокол подключения MetaCubeXD. Параметр HTTP-совместимости также должен быть включён в настройках шаблона.",
+  "Local network access": "Доступ к локальной сети",
+  "Allow connections to Mihomo controllers on your local network.": "Разрешить подключение к контроллерам Mihomo в локальной сети.",
+  "Request access": "Запросить доступ",
+  "Access granted": "Доступ разрешён"
 }
