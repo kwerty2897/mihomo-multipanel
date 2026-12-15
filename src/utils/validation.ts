@@ -1,24 +1,80 @@
-export type TemplateVariable = { name: string; label: string; defaultValue?: string; sensitive?: boolean; source?: 'custom' | 'host' | 'port' | 'secret' }
-export type Profile = { id: number; name: string; deviceName?: string; deviceGroupId?: string; controller: string; panelUrl: string; panelTemplateId?: string; host?: string; port?: string; secret?: string; mihomoUrl?: string; backendProtocol?: 'http' | 'https'; httpCompatibilityEnabled?: boolean; templateValues?: Record<string, string>; sensitiveTemplateVariables?: string[] }
-export type PanelTemplate = { id: string; name: string; url: string; httpCompatibilityEnabled?: boolean; variables?: TemplateVariable[] }
+export type TemplateVariable = {
+  name: string
+  label: string
+  defaultValue?: string
+  sensitive?: boolean
+  source?: 'custom' | 'host' | 'port' | 'secret'
+}
+
+export type Profile = {
+  id: number
+  name: string
+  deviceName?: string
+  deviceGroupId?: string
+  controller: string
+  panelUrl: string
+  panelTemplateId?: string
+  host?: string
+  port?: string
+  secret?: string
+  mihomoUrl?: string
+  backendProtocol?: 'http' | 'https'
+  httpCompatibilityEnabled?: boolean
+  templateValues?: Record<string, string>
+  sensitiveTemplateVariables?: string[]
+}
+
+export type PanelTemplate = {
+  id: string
+  name: string
+  url: string
+  httpCompatibilityEnabled?: boolean
+  variables?: TemplateVariable[]
+}
 
 export function resolveBackendProtocol(saved: unknown, controller: string): 'http' | 'https' {
   if (saved === 'http' || saved === 'https') return saved
-  try { return new URL(controller).protocol === 'https:' ? 'https' : 'http' } catch { return 'http' }
+  try {
+    return new URL(controller).protocol === 'https:' ? 'https' : 'http'
+  } catch {
+    return 'http'
+  }
 }
 
 export function normalizeUrl(value: string) {
   const v = value.trim()
   if (!v) return ''
-  try { const u = new URL(v.includes('://') ? v : 'http://' + v); if (!['http:', 'https:'].includes(u.protocol) || u.username || u.password) return ''; if (u.pathname === '/' && !u.search && !u.hash) return u.origin; return u.toString() } catch { return '' }
+  try {
+    const url = new URL(v.includes('://') ? v : 'http://' + v)
+    if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password) return ''
+    if (url.pathname === '/' && !url.search && !url.hash) return url.origin
+    return url.toString()
+  } catch {
+    return ''
+  }
 }
 function isCredentialFreeUrl(value: string) {
-  try { const raw = value.trim(); const u = new URL(raw.includes('://') ? raw : 'http://' + raw); return ['http:', 'https:'].includes(u.protocol) && !!u.hostname && !u.username && !u.password } catch { return false }
+  try {
+    const raw = value.trim()
+    const url = new URL(raw.includes('://') ? raw : 'http://' + raw)
+    return ['http:', 'https:'].includes(url.protocol)
+      && !!url.hostname
+      && !url.username
+      && !url.password
+  } catch {
+    return false
+  }
 }
 export function isValidProfile(item: unknown): item is Profile {
   if (!item || typeof item !== 'object' || Array.isArray(item)) return false
   const p = item as Partial<Profile>
-  if (!Number.isSafeInteger(p.id) || (p.id as number) <= 0 || typeof p.name !== 'string' || typeof p.controller !== 'string' || typeof p.panelUrl !== 'string') return false
+  if (
+    !Number.isSafeInteger(p.id)
+    || (p.id as number) <= 0
+    || typeof p.name !== 'string'
+    || typeof p.controller !== 'string'
+    || typeof p.panelUrl !== 'string'
+  ) return false
   if (!isCredentialFreeUrl(p.controller) || !isCredentialFreeUrl(p.panelUrl)) return false
   if (p.deviceGroupId !== undefined && typeof p.deviceGroupId !== 'string') return false
   if (p.deviceName !== undefined && typeof p.deviceName !== 'string') return false
@@ -29,13 +85,41 @@ export function isValidProfile(item: unknown): item is Profile {
   if (p.mihomoUrl !== undefined && (typeof p.mihomoUrl !== 'string' || (p.mihomoUrl.trim() !== '' && !isCredentialFreeUrl(p.mihomoUrl)))) return false
   if (p.backendProtocol !== undefined && p.backendProtocol !== 'http' && p.backendProtocol !== 'https') return false
   if (p.httpCompatibilityEnabled !== undefined && typeof p.httpCompatibilityEnabled !== 'boolean') return false
-  if (p.templateValues !== undefined && (!p.templateValues || typeof p.templateValues !== 'object' || Array.isArray(p.templateValues) || Object.values(p.templateValues).some(value => typeof value !== 'string'))) return false
-  if (p.sensitiveTemplateVariables !== undefined && (!Array.isArray(p.sensitiveTemplateVariables) || p.sensitiveTemplateVariables.some(name => typeof name !== 'string'))) return false
+  if (
+    p.templateValues !== undefined
+    && (
+      !p.templateValues
+      || typeof p.templateValues !== 'object'
+      || Array.isArray(p.templateValues)
+      || Object.values(p.templateValues).some(value => typeof value !== 'string')
+    )
+  ) return false
+  if (
+    p.sensitiveTemplateVariables !== undefined
+    && (
+      !Array.isArray(p.sensitiveTemplateVariables)
+      || p.sensitiveTemplateVariables.some(name => typeof name !== 'string')
+    )
+  ) return false
   return true
 }
 export function isValidTemplateUrl(value: string) {
-  const sample = value.trim().replace(/%host(?![a-zA-Z0-9_])/g, '192.0.2.1').replace(/%port(?![a-zA-Z0-9_])/g, '9090').replace(/%secret(?![a-zA-Z0-9_])/g, 'sample-secret').replace(/%httphostname(?![a-zA-Z0-9_])|%http(?![a-zA-Z0-9_])/g, '').replace(/\{\{\s*[a-zA-Z][a-zA-Z0-9_]{0,31}\s*\}\}/g, 'sample-value').replace(/%(?![0-9A-Fa-f]{2})([a-zA-Z][a-zA-Z0-9_]{0,31})/g, 'sample-value')
-  try { const u = new URL(sample); return ['http:', 'https:'].includes(u.protocol) && !!u.hostname && !u.username && !u.password } catch { return false }
+  const sample = value.trim()
+    .replace(/%host(?![a-zA-Z0-9_])/g, '192.0.2.1')
+    .replace(/%port(?![a-zA-Z0-9_])/g, '9090')
+    .replace(/%secret(?![a-zA-Z0-9_])/g, 'sample-secret')
+    .replace(/%httphostname(?![a-zA-Z0-9_])|%http(?![a-zA-Z0-9_])/g, '')
+    .replace(/\{\{\s*[a-zA-Z][a-zA-Z0-9_]{0,31}\s*\}\}/g, 'sample-value')
+    .replace(/%(?![0-9A-Fa-f]{2})([a-zA-Z][a-zA-Z0-9_]{0,31})/g, 'sample-value')
+  try {
+    const url = new URL(sample)
+    return ['http:', 'https:'].includes(url.protocol)
+      && !!url.hostname
+      && !url.username
+      && !url.password
+  } catch {
+    return false
+  }
 }
 const VARIABLE_NAME = /^[a-zA-Z][a-zA-Z0-9_]{0,31}$/
 const RESERVED_VARIABLE_NAMES = new Set(['host', 'port', 'secret', 'http'])
@@ -84,9 +168,32 @@ export function maskSensitiveTemplateValues(
   return safe
 }
 
+function normalizeTemplateVariable(value: unknown): TemplateVariable | null {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null
+
+  const variable = value as Partial<TemplateVariable>
+  if (
+    typeof variable.name !== 'string'
+    || !VARIABLE_NAME.test(variable.name)
+    || RESERVED_VARIABLE_NAMES.has(variable.name.toLowerCase())
+    || typeof variable.label !== 'string'
+  ) return null
+
+  return {
+    name: variable.name,
+    label: variable.label.trim() || variable.name,
+    ...(typeof variable.defaultValue === 'string' ? { defaultValue: variable.defaultValue } : {}),
+    ...(typeof variable.sensitive === 'boolean' ? { sensitive: variable.sensitive } : {}),
+    ...(['custom', 'host', 'port', 'secret'].includes(String(variable.source))
+      ? { source: variable.source as TemplateVariable['source'] }
+      : {}),
+  }
+}
+
 export function validateTemplates(value: unknown, defaults: PanelTemplate[]): PanelTemplate[] {
   if (!Array.isArray(value)) return defaults
-  const ids = new Set<string>(), names = new Set<string>()
+  const ids = new Set<string>()
+  const names = new Set<string>()
   const validated: PanelTemplate[] = []
   for (const item of value) {
     if (!item || typeof item !== 'object' || Array.isArray(item)) continue
@@ -99,8 +206,19 @@ export function validateTemplates(value: unknown, defaults: PanelTemplate[]): Pa
     ids.add(id)
     names.add(normalizedName)
     const rawVariables = Array.isArray(t.variables) ? t.variables : []
-    const variables = reconcileTemplateVariables(url, rawVariables.filter((variable): variable is TemplateVariable => !!variable && typeof variable === 'object' && typeof (variable as TemplateVariable).name === 'string').filter(variable => VARIABLE_NAME.test(variable.name) && !RESERVED_VARIABLE_NAMES.has(variable.name.toLowerCase()) && typeof variable.label === 'string').map(variable => ({ name: variable.name, label: variable.label.trim() || variable.name, ...(typeof variable.defaultValue === 'string' ? { defaultValue: variable.defaultValue } : {}), ...(typeof variable.sensitive === 'boolean' ? { sensitive: variable.sensitive } : {}), ...(['custom', 'host', 'port', 'secret'].includes(String(variable.source)) ? { source: variable.source as TemplateVariable['source'] } : {}) })))
-    validated.push({ id, name, url, ...(typeof t.httpCompatibilityEnabled === 'boolean' ? { httpCompatibilityEnabled: t.httpCompatibilityEnabled } : {}), ...(variables.length ? { variables } : {}) })
+    const existingVariables = rawVariables
+      .map(normalizeTemplateVariable)
+      .filter((variable): variable is TemplateVariable => variable !== null)
+    const variables = reconcileTemplateVariables(url, existingVariables)
+    validated.push({
+      id,
+      name,
+      url,
+      ...(typeof t.httpCompatibilityEnabled === 'boolean'
+        ? { httpCompatibilityEnabled: t.httpCompatibilityEnabled }
+        : {}),
+      ...(variables.length ? { variables } : {}),
+    })
   }
   // If a non-empty template list is entirely invalid, recover with known-safe defaults.
   return value.length > 0 && validated.length === 0 ? defaults : validated
@@ -115,9 +233,19 @@ function migrateLegacyTemplateEntries(value: unknown, defaults: PanelTemplate[])
     const template = item as Partial<PanelTemplate>
     const withCompatibility = typeof template.httpCompatibilityEnabled === 'boolean'
       ? template
-      : { ...template, httpCompatibilityEnabled: template.id === 'metacubexd' && (template.url === legacyMetaCubeUrl || template.url === currentMetaCube?.url) }
+      : {
+        ...template,
+        httpCompatibilityEnabled: template.id === 'metacubexd'
+          && (template.url === legacyMetaCubeUrl || template.url === currentMetaCube?.url),
+      }
     return template.id === 'metacubexd' && template.url === legacyMetaCubeUrl && currentMetaCube
-      ? { ...withCompatibility, url: currentMetaCube.url, httpCompatibilityEnabled: typeof template.httpCompatibilityEnabled === 'boolean' ? template.httpCompatibilityEnabled : true }
+      ? {
+        ...withCompatibility,
+        url: currentMetaCube.url,
+        httpCompatibilityEnabled: typeof template.httpCompatibilityEnabled === 'boolean'
+          ? template.httpCompatibilityEnabled
+          : true,
+      }
       : withCompatibility
   })
   return migrated
@@ -158,9 +286,13 @@ export function areStoredTemplatesValid(value: unknown, defaults: PanelTemplate[
 
 export function validateQuickTemplateIds(value: unknown, templates: PanelTemplate[], defaultIds: string[]): string[] {
   const validIds = new Set(templates.map(t => t.id))
-  const candidate = Array.isArray(value) ? value.filter((id): id is string => typeof id === 'string' && validIds.has(id)) : defaultIds.filter(id => validIds.has(id))
+  const candidate = Array.isArray(value)
+    ? value.filter((id): id is string => typeof id === 'string' && validIds.has(id))
+    : defaultIds.filter(id => validIds.has(id))
   // Recover defaults if a non-empty imported shortcut list contains no valid IDs.
-  const recovered = Array.isArray(value) && value.length > 0 && candidate.length === 0 ? defaultIds.filter(id => validIds.has(id)) : candidate
+  const recovered = Array.isArray(value) && value.length > 0 && candidate.length === 0
+    ? defaultIds.filter(id => validIds.has(id))
+    : candidate
   return Array.from(new Set(recovered))
 }
 
@@ -170,11 +302,23 @@ export function validateQuickTemplateIds(value: unknown, templates: PanelTemplat
  */
 export function renderTemplateUrl(
   template: string,
-  values: { host: string; port: string; secret: string; allowHttp: boolean; custom?: Record<string, string>; sources?: Record<string, 'custom' | 'host' | 'port' | 'secret'> },
+  values: {
+    host: string
+    port: string
+    secret: string
+    allowHttp: boolean
+    custom?: Record<string, string>
+    sources?: Record<string, 'custom' | 'host' | 'port' | 'secret'>
+  },
 ) {
   let result = template
-  const secretAliases = Object.entries(values.sources || {}).filter(([, source]) => source === 'secret').map(([name]) => name)
-  const emptySecretNames = ['secret', ...secretAliases].filter(name => !((name === 'secret' || values.sources?.[name] === 'secret') ? values.secret : values.custom?.[name]))
+  const secretAliases = Object.entries(values.sources || {})
+    .filter(([, source]) => source === 'secret')
+    .map(([name]) => name)
+  const emptySecretNames = ['secret', ...secretAliases].filter(name => {
+    const isSecretAlias = name === 'secret' || values.sources?.[name] === 'secret'
+    return !(isSecretAlias ? values.secret : values.custom?.[name])
+  })
   result = result.replace(/([?&#])([^?&#=]+)=(%[a-zA-Z][a-zA-Z0-9_]{0,31}|\{\{\s*([a-zA-Z][a-zA-Z0-9_]{0,31})\s*\}\})(?=([&#]|$))/g,
     (match, separator: string, _key: string, placeholder: string, doubleName: string | undefined, next: string | undefined) => {
       const name = placeholder.startsWith('%') ? placeholder.slice(1) : doubleName
@@ -200,13 +344,23 @@ export function renderTemplateUrl(
     .replace(/%port(?![a-zA-Z0-9_])/g, encodeURIComponent(values.port.trim()))
     .replace(/%secret(?![a-zA-Z0-9_])/g, encodeURIComponent(values.secret))
     .replace(/\{\{\s*([a-zA-Z][a-zA-Z0-9_]{0,31})\s*\}\}/g, (_match, name: string) => encodeURIComponent(variableValue(name)))
-    .replace(/%(?![0-9A-Fa-f]{2})([a-zA-Z][a-zA-Z0-9_]{0,31})/g, (match, name: string) => RESERVED_VARIABLE_NAMES.has(name.toLowerCase()) ? match : encodeURIComponent(variableValue(name)))
+    .replace(
+      /%(?![0-9A-Fa-f]{2})([a-zA-Z][a-zA-Z0-9_]{0,31})/g,
+      (match, name: string) => RESERVED_VARIABLE_NAMES.has(name.toLowerCase())
+        ? match
+        : encodeURIComponent(variableValue(name)),
+    )
 }
 export function appendTemplateVariable(url: string, name: string) {
-  const separator = /[?&]$/.test(url) ? '' : url.includes('?') ? '&' : '?'
-  return url + separator + encodeURIComponent(name) + '=%' + name
+  const hasTrailingSeparator = /[?&]$/.test(url)
+  const separator = hasTrailingSeparator ? '' : url.includes('?') ? '&' : '?'
+  return `${url}${separator}${encodeURIComponent(name)}=%${name}`
 }
 
-export function resolveProfileName(name: string, presetName: string | undefined, fallback: string) {
+export function resolveProfileName(
+  name: string,
+  presetName: string | undefined,
+  fallback: string,
+) {
   return name.trim() || presetName || fallback
 }
