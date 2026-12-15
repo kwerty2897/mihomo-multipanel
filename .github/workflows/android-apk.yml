@@ -577,6 +577,7 @@ jobs:
           grep -q 'localNetworkPermissionLauncher' "$ACTIVITY"
           grep -q 'requestLocalNetworkPermission' "$ACTIVITY"
           grep -q 'getLocalNetworkPermission' "$ACTIVITY"
+          grep -q 'getSystemPreferences' "$ACTIVITY"
           grep -q 'pendingLocalNetworkPermissionRequestId' "$ACTIVITY"
           grep -q 'android.permission.ACCESS_LOCAL_NETWORK' src-tauri/gen/android/app/src/main/AndroidManifest.xml
           if grep -q 'requestLocalNetworkPermission()' "$ACTIVITY"; then
