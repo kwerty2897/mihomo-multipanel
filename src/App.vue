@@ -180,6 +180,7 @@ function persistSettings() {
 
 function handleSettingsVisibilityChange() {
   if (document.visibilityState === 'hidden') persistSettings()
+  else refreshSystemPreferences()
 }
 
 watch([theme, animationsEnabled, hidePanelToolbar, interceptPanelBack, panelTemplates, language, languagePreference], persistSettings, {
