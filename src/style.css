@@ -313,8 +313,8 @@ button:focus:not(:focus-visible),a:focus:not(:focus-visible),[role="button"]:foc
 html,body,#app{width:100%;max-width:100%;overflow-x:hidden;margin:0}
 .shell{width:100%;max-width:760px;margin-inline:auto}
 .modal-backdrop{align-items:flex-start;justify-content:center;overflow-y:auto;overscroll-behavior:contain;padding:calc(var(--safe-area-top) + 10px) 12px calc(var(--safe-area-bottom) + 12px)}
-.modal{width:min(100%,480px);max-height:calc(100dvh - var(--safe-area-top) - var(--safe-area-bottom) - 24px);margin:auto 0;overflow-y:auto;overscroll-behavior:contain}
-@media(max-height:700px){.modal{max-height:calc(100dvh - var(--safe-area-top) - var(--safe-area-bottom) - 16px)}}
+.modal{width:min(100%,480px);max-height:calc(100vh - var(--safe-area-top) - var(--safe-area-bottom) - 24px);margin:auto 0;overflow-y:auto;overscroll-behavior:contain}
+@media(max-height:700px){.modal{max-height:calc(100vh - var(--safe-area-top) - var(--safe-area-bottom) - 16px)}}
 .settings-modal,.settings-modal *{min-width:0}
 .settings-modal input,.settings-modal textarea{width:100%;max-width:100%;min-width:0;display:block;box-sizing:border-box}
 .settings-modal textarea{resize:vertical;overflow-wrap:anywhere;word-break:break-word}
@@ -1131,3 +1131,55 @@ button:focus-visible {
 /* Reduce expensive background painting on older Android WebViews. */
 :root[data-low-performance="true"] body{background:#101116}
 :root[data-low-performance="true"][data-theme="light"] body{background:#f5f3f8}
+
+
+/* Android 9 / Chromium 74 layout fallbacks.
+   Flexbox gap and dynamic viewport units are not available in this WebView. */
+:root[data-low-performance="true"] .section-heading > * + * { margin-left: 12px; }
+:root[data-low-performance="true"] .add-button > * + * { margin-left: 10px; }
+:root[data-low-performance="true"] .modal-actions > * + * { margin-left: 10px; }
+:root[data-low-performance="true"] .about-brand > * + * { margin-left: 14px; }
+:root[data-low-performance="true"] .about-brand > div:last-child > * + * { margin-top: 5px; }
+:root[data-low-performance="true"] .panel-toolbar > * + * { margin-left: 12px; }
+:root[data-low-performance="true"] .panel-toolbar-title > * + * { margin-top: 3px; }
+:root[data-low-performance="true"] .animation-setting > * + * { margin-left: 16px; }
+:root[data-low-performance="true"] .animation-setting-copy > * + * { margin-top: 5px; }
+:root[data-low-performance="true"] .theme-picker-trigger > * + * { margin-left: 12px; }
+:root[data-low-performance="true"] .secret-input-wrap > * + * { margin-left: 8px; }
+:root[data-low-performance="true"] .settings-subsection > * + * { margin-left: 14px; }
+:root[data-low-performance="true"] .settings-subsection-copy > * + * { margin-top: 5px; }
+:root[data-low-performance="true"] .device-copy > * + * { margin-top: 5px; }
+:root[data-low-performance="true"] .device-heading-row > * + * { margin-left: 8px; }
+:root[data-low-performance="true"] .device-actions > * + * { margin-left: 6px; }
+:root[data-low-performance="true"] .device-search > * + * { margin-left: 10px; }
+:root[data-low-performance="true"] .quick-template-buttons > * + * { margin-left: 8px; }
+:root[data-low-performance="true"] .hero-top > * + * { margin-left: 8px; }
+:root[data-low-performance="true"] .device-connection-edit-row > * + * { margin-left: 10px; }
+:root[data-low-performance="true"] .device-connection-edit-row > div > * + * { margin-top: 5px; }
+:root[data-low-performance="true"] .quick-shortcut-card > * + *,
+:root[data-low-performance="true"] .template-management-card > * + * { margin-left: 12px; }
+:root[data-low-performance="true"] .quick-shortcut-copy > * + *,
+:root[data-low-performance="true"] .template-management-copy > * + * { margin-top: 5px; }
+:root[data-low-performance="true"] .quick-shortcut-actions > * + *,
+:root[data-low-performance="true"] .template-management-actions > * + * { margin-left: 5px; }
+:root[data-low-performance="true"] .template-form-heading > * + * { margin-left: 10px; }
+:root[data-low-performance="true"] .template-picker-option-rich > * + * { margin-left: 12px; }
+:root[data-low-performance="true"] .template-option-copy > * + * { margin-top: 3px; }
+:root[data-low-performance="true"] .quick-template-picker-trigger > * + * { margin-left: 12px; }
+:root[data-low-performance="true"] .backend-protocol-control > * + * { margin-left: 6px; }
+:root[data-low-performance="true"] .template-variable-manager-row > * + * { margin-left: 12px; }
+:root[data-low-performance="true"] .template-variable-sensitive > * + * { margin-left: 8px; }
+:root[data-low-performance="true"] .template-variable-add-row > * + * { margin-left: 10px; }
+
+/* Compact controls and keep Settings as a dialog rather than an edge-to-edge sheet. */
+.switch { width: 40px; height: 24px; padding: 2px; }
+.switch span { width: 18px; height: 18px; }
+.switch.enabled span { transform: translateX(16px); }
+.theme-picker-trigger { min-height: 44px; padding: 10px 12px; font-size: 13px; }
+.theme-picker-menu { padding: 4px; }
+.theme-picker-option { min-height: 38px; padding: 9px 10px; font-size: 13px; }
+.settings-modal { width: calc(100% - 12px); max-width: 440px; max-height: calc(100vh - 32px); margin: auto; border-radius: 22px; }
+.modal-backdrop { align-items: center; padding: 16px; }
+@media (max-height: 520px) {
+  .settings-modal { max-height: calc(100vh - 24px); }
+}
