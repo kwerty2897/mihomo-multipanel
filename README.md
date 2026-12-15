@@ -3,7 +3,7 @@
 Android client for managing multiple Mihomo controllers and dashboard connections.
 
 - Manage multiple Mihomo controllers and their dashboard profiles.
-- MetaCubeXD is included; other dashboards can be added by URL.
+- MetaCubeXD, Zashboard, YACD are included; other dashboards can be added by URL.
 - Create custom dashboard templates with configurable variables.
 
 ## Requirements
