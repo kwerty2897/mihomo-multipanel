@@ -223,7 +223,7 @@ watch(theme, themeValue => {
 watch(animationsEnabled, enabled => {
   const root = document.documentElement
   root.setAttribute('data-animations', enabled ? 'on' : 'off')
-  root.setAttribute('data-low-performance', enabled ? 'false' : 'true')
+  // Low-performance follows the user's animation preference.
 }, { immediate: true })
 
 watch(interceptPanelBack, enabled => {
