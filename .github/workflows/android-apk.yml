@@ -10,6 +10,7 @@ on:
       - 'scripts/**'
       - 'android-templates/**'
       - 'index.html'
+      - 'vite.config.ts'
       - 'package.json'
       - 'package-lock.json'
       - '.github/workflows/android-apk.yml'
