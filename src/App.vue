@@ -417,12 +417,14 @@ function finishReorderDrag(event: PointerEvent) {
         profiles.value = reorderDashboardProfiles(profiles.value, Number(drag.key), targetId)
       }
     }
-    suppressDashboardClick.value = true
-    if (dashboardClickResetTimer !== undefined) window.clearTimeout(dashboardClickResetTimer)
-    dashboardClickResetTimer = window.setTimeout(() => {
-      suppressDashboardClick.value = false
-      dashboardClickResetTimer = undefined
-    }, 800)
+    if (drag.kind === 'dashboard') {
+      suppressDashboardClick.value = true
+      if (dashboardClickResetTimer !== undefined) window.clearTimeout(dashboardClickResetTimer)
+      dashboardClickResetTimer = window.setTimeout(() => {
+        suppressDashboardClick.value = false
+        dashboardClickResetTimer = undefined
+      }, 800)
+    }
   }
   reorderDrag.value = null
   reorderTargetKey.value = ''
