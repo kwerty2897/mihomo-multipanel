@@ -174,7 +174,6 @@
   "Access granted": "Доступ разрешён",
   "Device name (optional)": "Название устройства (необязательно)",
   "Dashboard name (optional)": "Название панели (необязательно)",
-  "This name labels the device. Dashboard names are managed separately.": "Это название устройства. Названия панелей задаются отдельно."
-,
+  "This name labels the device. Dashboard names are managed separately.": "Это название устройства. Названия панелей задаются отдельно.",
   "Drag to reorder": "Перетащить для изменения порядка"
 }
