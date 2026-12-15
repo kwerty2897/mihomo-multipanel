@@ -1120,9 +1120,9 @@ button:focus-visible {
 
 
 /* Destructive actions use Material You error-container roles and stay pinned to the left. */
-:root .modal-actions button.delete-action {
+:root .modal-backdrop .modal-actions button.delete-action {
   margin-right: auto;
-  border: 1px solid color-mix(in srgb, var(--mp-danger) 24%, transparent);
-  background: var(--mp-danger-bg);
-  color: var(--mp-danger);
+  border: 1px solid color-mix(in srgb, var(--mp-danger) 24%, transparent) !important;
+  background: var(--mp-danger-bg) !important;
+  color: var(--mp-danger) !important;
 }
