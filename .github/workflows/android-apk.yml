@@ -299,6 +299,7 @@ jobs:
               private var webView: WebView? = null
               private lateinit var backupSaveLauncher: ActivityResultLauncher<String>
               private lateinit var localNetworkPermissionLauncher: ActivityResultLauncher<String>
+              private var pendingLocalNetworkPermissionRequestId: String? = null
               private var pendingBackupContents: String? = null
               private var pendingBackupRequestId: String? = null
               private var backInterceptEnabled = false
@@ -312,7 +313,10 @@ jobs:
               override fun onCreate(savedInstanceState: android.os.Bundle?) {{
                   super.onCreate(savedInstanceState)
                   localNetworkPermissionLauncher = registerForActivityResult(ActivityResultContracts.RequestPermission()) {{ granted ->
+                      val requestId = pendingLocalNetworkPermissionRequestId
+                      pendingLocalNetworkPermissionRequestId = null
                       if (granted) webView?.reload()
+                      if (requestId != null) sendLocalNetworkPermissionResult(requestId, if (granted) "granted" else "denied")
                   }}
                   backupSaveLauncher = registerForActivityResult(ActivityResultContracts.CreateDocument("application/json")) {{ uri: Uri? ->
                       val requestId = pendingBackupRequestId
@@ -359,14 +363,14 @@ jobs:
                       insets
                   }}
                   ViewCompat.requestApplyInsets(window.decorView)
-                  requestLocalNetworkPermission()
               }}
 
-              private fun requestLocalNetworkPermission() {{
-                  if (Build.VERSION.SDK_INT < 37) return
-                  val permission = "android.permission.ACCESS_LOCAL_NETWORK"
-                  if (checkSelfPermission(permission) == android.content.pm.PackageManager.PERMISSION_GRANTED) return
-                  localNetworkPermissionLauncher.launch(permission)
+              private fun sendLocalNetworkPermissionResult(requestId: String, status: String) {{
+                  val response = JSONObject().put("id", requestId).put("permissionStatus", status)
+                  val encoded = JSONObject.quote(response.toString())
+                  webView?.post {{
+                      webView?.evaluateJavascript("window.MultiPanelNative?.onmessage?.({{ data: " + encoded + " }});", null)
+                  }}
               }}
 
               private fun sendBackupResult(requestId: String, status: String) {{
@@ -522,6 +526,31 @@ jobs:
                                       response.put("id", request.optString("id"))
                                       response.put("palette", getMonetPalette())
                                       replyProxy.postMessage(response.toString())
+                                  }}
+                                  "getLocalNetworkPermission" -> {{
+                                      val status = when {{
+                                          Build.VERSION.SDK_INT < 37 -> "not_required"
+                                          checkSelfPermission("android.permission.ACCESS_LOCAL_NETWORK") == android.content.pm.PackageManager.PERMISSION_GRANTED -> "granted"
+                                          else -> "denied"
+                                      }}
+                                      replyProxy.postMessage(JSONObject().put("id", request.optString("id")).put("permissionStatus", status).toString())
+                                  }}
+                                  "requestLocalNetworkPermission" -> runOnUiThread {{
+                                      val requestId = request.optString("id")
+                                      when {{
+                                          requestId.isBlank() -> Unit
+                                          Build.VERSION.SDK_INT < 37 -> sendLocalNetworkPermissionResult(requestId, "not_required")
+                                          checkSelfPermission("android.permission.ACCESS_LOCAL_NETWORK") == android.content.pm.PackageManager.PERMISSION_GRANTED -> sendLocalNetworkPermissionResult(requestId, "granted")
+                                          pendingLocalNetworkPermissionRequestId != null -> sendLocalNetworkPermissionResult(requestId, "error")
+                                          else -> {{
+                                              pendingLocalNetworkPermissionRequestId = requestId
+                                              try {{ localNetworkPermissionLauncher.launch("android.permission.ACCESS_LOCAL_NETWORK") }}
+                                              catch (_: Exception) {{
+                                                  pendingLocalNetworkPermissionRequestId = null
+                                                  sendLocalNetworkPermissionResult(requestId, "error")
+                                              }}
+                                          }}
+                                      }}
                                   }}
                               }}
                           }} catch (_: Exception) {{ }}
