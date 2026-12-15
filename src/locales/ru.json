@@ -171,5 +171,8 @@
   "Local network access": "Доступ к локальной сети",
   "Allow connections to Mihomo controllers on your local network.": "Разрешить подключение к контроллерам Mihomo в локальной сети.",
   "Request access": "Запросить доступ",
-  "Access granted": "Доступ разрешён"
+  "Access granted": "Доступ разрешён",
+  "Device name (optional)": "Название устройства (необязательно)",
+  "Dashboard name (optional)": "Название панели (необязательно)",
+  "This name labels the device. Dashboard names are managed separately.": "Это название устройства. Названия панелей задаются отдельно."
 }

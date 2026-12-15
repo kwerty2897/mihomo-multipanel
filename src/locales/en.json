@@ -171,5 +171,8 @@
   "Local network access": "Local network access",
   "Allow connections to Mihomo controllers on your local network.": "Allow connections to Mihomo controllers on your local network.",
   "Request access": "Request access",
-  "Access granted": "Access granted"
+  "Access granted": "Access granted",
+  "Device name (optional)": "Device name (optional)",
+  "Dashboard name (optional)": "Dashboard name (optional)",
+  "This name labels the device. Dashboard names are managed separately.": "This name labels the device. Dashboard names are managed separately."
 }
