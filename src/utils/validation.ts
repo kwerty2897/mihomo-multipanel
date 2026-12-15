@@ -110,11 +110,7 @@ export function isValidTemplateUrl(value: string) {
     .replace(/%secret(?![a-zA-Z0-9_])/g, 'sample-secret')
     .replace(/%httphostname(?![a-zA-Z0-9_])|%http(?![a-zA-Z0-9_])/g, '')
     .replace(/\{\{\s*[a-zA-Z][a-zA-Z0-9_]{0,31}\s*\}\}/g, 'sample-value')
-    .replace(
-      /%(?![0-9A-Fa-f]{2})([a-zA-Z][a-zA-Z0-9_]{0,31})/g,
-      (match, name: string) => RESERVED_VARIABLE_NAMES.has(name.toLowerCase())
-        ? match
-        : encodeURIComponent(variableValue(name)),
+    .replace(/%(?![0-9A-Fa-f]{2})([a-zA-Z][a-zA-Z0-9_]{0,31})/g, 'sample-value')
     )
   try {
     const url = new URL(sample)
@@ -349,7 +345,12 @@ export function renderTemplateUrl(
     .replace(/%port(?![a-zA-Z0-9_])/g, encodeURIComponent(values.port.trim()))
     .replace(/%secret(?![a-zA-Z0-9_])/g, encodeURIComponent(values.secret))
     .replace(/\{\{\s*([a-zA-Z][a-zA-Z0-9_]{0,31})\s*\}\}/g, (_match, name: string) => encodeURIComponent(variableValue(name)))
-    .replace(/%(?![0-9A-Fa-f]{2})([a-zA-Z][a-zA-Z0-9_]{0,31})/g, (match, name: string) => RESERVED_VARIABLE_NAMES.has(name.toLowerCase()) ? match : encodeURIComponent(variableValue(name)))
+    .replace(
+      /%(?![0-9A-Fa-f]{2})([a-zA-Z][a-zA-Z0-9_]{0,31})/g,
+      (match, name: string) => RESERVED_VARIABLE_NAMES.has(name.toLowerCase())
+        ? match
+        : encodeURIComponent(variableValue(name)),
+    )
 }
 export function appendTemplateVariable(url: string, name: string) {
   const hasTrailingSeparator = /[?&]$/.test(url)
