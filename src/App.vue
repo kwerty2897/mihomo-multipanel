@@ -19,6 +19,7 @@ import {
   type TemplateVariable,
 } from './utils/validation'
 import { getDeviceGroupKey, groupProfiles } from './utils/deviceGroups'
+import { reorderDeviceProfiles, reorderDashboardProfiles } from './utils/reordering'
 import { parseBackup, encodeSecret } from './utils/backup'
 import { formatDashboardCount } from './utils/formatting'
 
@@ -378,6 +379,62 @@ const expandedDevices = ref<string[]>(devices.value.map(d => d.groupKey))
 const pendingDeviceGroupId = ref<string | null>(null)
 
 const suppressDashboardClick = ref(false)
+type ReorderDrag = { kind: 'device' | 'dashboard'; key: string; groupKey: string; pointerId: number; startX: number; startY: number; active: boolean }
+const reorderDrag = ref<ReorderDrag | null>(null)
+const reorderTargetKey = ref('')
+function startReorderDrag(kind: ReorderDrag['kind'], key: string, groupKey: string, event: PointerEvent) {
+  if (event.pointerType === 'mouse' && event.button !== 0) return
+  reorderDrag.value = { kind, key, groupKey, pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, active: false }
+}
+function handleReorderPointerMove(event: PointerEvent) {
+  const drag = reorderDrag.value
+  if (!drag || drag.pointerId !== event.pointerId) return
+  if (!drag.active && Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY) < 8) return
+  drag.active = true
+  const target = document.elementFromPoint(event.clientX, event.clientY)
+  if (drag.kind === 'device') {
+    const card = target?.closest<HTMLElement>('[data-device-key]')
+    reorderTargetKey.value = card?.dataset.deviceKey ? 'device:' + card.dataset.deviceKey : ''
+  } else {
+    const tile = target?.closest<HTMLElement>('[data-dashboard-id]')
+    reorderTargetKey.value = tile?.dataset.deviceKey === drag.groupKey && tile.dataset.dashboardId
+      ? 'dashboard:' + tile.dataset.dashboardId
+      : ''
+  }
+}
+function finishReorderDrag(event: PointerEvent) {
+  const drag = reorderDrag.value
+  if (!drag || drag.pointerId !== event.pointerId) return
+  if (drag.active) {
+    const target = document.elementFromPoint(event.clientX, event.clientY)
+    if (drag.kind === 'device') {
+      const targetKey = target?.closest<HTMLElement>('[data-device-key]')?.dataset.deviceKey
+      if (targetKey && targetKey !== drag.key) profiles.value = reorderDeviceProfiles(profiles.value, drag.key, targetKey)
+    } else {
+      const tile = target?.closest<HTMLElement>('[data-dashboard-id]')
+      const targetId = Number(tile?.dataset.dashboardId)
+      if (tile?.dataset.deviceKey === drag.groupKey && Number.isSafeInteger(targetId) && targetId !== Number(drag.key)) {
+        profiles.value = reorderDashboardProfiles(profiles.value, Number(drag.key), targetId)
+      }
+    }
+    if (drag.kind === 'dashboard') {
+      suppressDashboardClick.value = true
+      if (dashboardClickResetTimer !== undefined) window.clearTimeout(dashboardClickResetTimer)
+      dashboardClickResetTimer = window.setTimeout(() => {
+        suppressDashboardClick.value = false
+        dashboardClickResetTimer = undefined
+      }, 800)
+    }
+  }
+  reorderDrag.value = null
+  reorderTargetKey.value = ''
+}
+function cancelReorderDrag(event: PointerEvent) {
+  if (reorderDrag.value?.pointerId === event.pointerId) {
+    reorderDrag.value = null
+    reorderTargetKey.value = ''
+  }
+}
 let dashboardLongPressTimer: number | undefined
 let dashboardClickResetTimer: number | undefined
 function startDashboardLongPress(profile: Profile, event: PointerEvent) {
@@ -617,6 +674,9 @@ watch(appOverlayOpen, open => {
   nativeBridge.send({ action: 'setOverlayOpen', open })
 }, { flush: 'sync', immediate: true })
 onMounted(() => {
+  window.addEventListener('pointermove', handleReorderPointerMove, { passive: true })
+  window.addEventListener('pointerup', finishReorderDrag)
+  window.addEventListener('pointercancel', cancelReorderDrag)
   scheduleGreetingRefresh()
   document.addEventListener('visibilitychange', handleGreetingVisibilityChange)
   document.addEventListener('visibilitychange', handleSettingsVisibilityChange)
@@ -630,6 +690,9 @@ onMounted(() => {
   nativeBridge.send({ action: 'setOverlayOpen', open: appOverlayOpen.value })
 })
 onUnmounted(() => {
+  window.removeEventListener('pointermove', handleReorderPointerMove)
+  window.removeEventListener('pointerup', finishReorderDrag)
+  window.removeEventListener('pointercancel', cancelReorderDrag)
   if (greetingTimer !== undefined) window.clearTimeout(greetingTimer)
   document.removeEventListener('visibilitychange', handleGreetingVisibilityChange)
   document.removeEventListener('visibilitychange', handleSettingsVisibilityChange)
@@ -665,12 +728,12 @@ onUnmounted(() => {
       <div v-if="showDeviceSearch" class="device-search"><span class="device-search-icon">⌕</span><input v-model="deviceSearch" type="search" :aria-label="translate('Search devices and dashboards')" :placeholder="translate('Search devices or dashboards')"/><button v-if="deviceSearch" type="button" :aria-label="translate('Clear search')" @click="deviceSearch = ''">×</button></div>
       <div v-if="devices.length && deviceSearch && !filteredDevices.length" class="search-empty"><strong>{{ translate('No matches') }}</strong><span>{{ translate('Try another device or dashboard name.') }}</span></div>
       <div v-if="devices.length" class="device-list">
-        <article v-for="device in filteredDevices" :key="device.groupKey" class="device-card">
-          <div class="device-heading-row"><div class="device-heading" role="button" tabindex="0" :aria-expanded="expandedDevices.includes(device.groupKey)" :aria-label="(expandedDevices.includes(device.groupKey) ? translate('Collapse ') : translate('Expand ')) + device.name + translate(' dashboards')" @click="toggleDevice(device.groupKey)" @keydown.enter.prevent="toggleDevice(device.groupKey)" @keydown.space.prevent="toggleDevice(device.groupKey)"><div class="device-copy"><strong>{{ device.name }}</strong><span v-if="device.dashboards.length > 1">{{ safeDisplayUrl(device.controller) }}</span><small>{{ formatDashboardCount(device.dashboards.length, language) }}</small></div></div><div class="device-actions"><button type="button" :aria-label="translate('Add dashboard')" :title="translate('Add dashboard')" @click.stop="prepareAddDashboard(device)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><button type="button" :aria-label="translate('Rename device')" :title="translate('Rename device')" @click.stop="prepareEditDevice(device)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/></svg></button><button type="button" :aria-label="translate('Delete device')" :title="translate('Delete device')" @click.stop="deleteDevice(device.groupKey)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2m-11 0 1 14h12l1-14M10 10v6m4-6v6"/></svg></button></div></div>
+        <article v-for="device in filteredDevices" :key="device.groupKey" class="device-card" :data-device-key="device.groupKey" :class="{ 'is-dragging': reorderDrag?.active && reorderDrag.kind === 'device' && reorderDrag.key === device.groupKey, 'is-drop-target': reorderTargetKey === 'device:' + device.groupKey }">
+          <div class="device-heading-row"><div class="device-heading" role="button" tabindex="0" :aria-expanded="expandedDevices.includes(device.groupKey)" :aria-label="(expandedDevices.includes(device.groupKey) ? translate('Collapse ') : translate('Expand ')) + device.name + translate(' dashboards')" @click="toggleDevice(device.groupKey)" @keydown.enter.prevent="toggleDevice(device.groupKey)" @keydown.space.prevent="toggleDevice(device.groupKey)"><div class="device-copy"><strong>{{ device.name }}</strong><span v-if="device.dashboards.length > 1">{{ safeDisplayUrl(device.controller) }}</span><small>{{ formatDashboardCount(device.dashboards.length, language) }}</small></div></div><div class="device-actions"><button type="button" :aria-label="translate('Add dashboard')" :title="translate('Add dashboard')" @click.stop="prepareAddDashboard(device)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><button type="button" :aria-label="translate('Rename device')" :title="translate('Rename device')" @click.stop="prepareEditDevice(device)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/></svg></button><button class="reorder-handle device-reorder-handle" type="button" :aria-label="translate('Drag to reorder')" :title="translate('Drag to reorder')" @pointerdown.stop.prevent="startReorderDrag('device', device.groupKey, device.groupKey, $event)" @click.stop.prevent>⠿</button><button type="button" :aria-label="translate('Delete device')" :title="translate('Delete device')" @click.stop="deleteDevice(device.groupKey)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2m-11 0 1 14h12l1-14M10 10v6m4-6v6"/></svg></button></div></div>
           <Transition name="device-expand">
           <div v-if="expandedDevices.includes(device.groupKey)" class="device-dashboards">
             <div class="dashboard-grid" :class="'dashboard-count-' + device.dashboards.length">
-              <button v-for="dashboard in device.dashboards" :key="dashboard.id" class="dashboard-tile" type="button" :aria-label="translate('Open {name} dashboard; long press to edit', { name: dashboard.name })" @pointerdown="startDashboardLongPress(dashboard, $event)" @pointerup="cancelDashboardLongPress" @pointercancel="cancelDashboardLongPress" @pointerleave="cancelDashboardLongPress" @click="openDashboardFromTile(dashboard)"><strong>{{ dashboard.name }}</strong></button>
+              <button v-for="dashboard in device.dashboards" :key="dashboard.id" class="dashboard-tile" type="button" :data-dashboard-id="dashboard.id" :data-device-key="device.groupKey" :class="{ 'is-dragging': reorderDrag?.active && reorderDrag.kind === 'dashboard' && reorderDrag.key === String(dashboard.id), 'is-drop-target': reorderTargetKey === 'dashboard:' + dashboard.id }" :aria-label="translate('Open {name} dashboard; long press to edit', { name: dashboard.name })" @pointerdown="startDashboardLongPress(dashboard, $event)" @pointerup="cancelDashboardLongPress" @pointercancel="cancelDashboardLongPress" @pointerleave="cancelDashboardLongPress" @click="openDashboardFromTile(dashboard)"><span class="reorder-handle dashboard-reorder-handle" aria-hidden="true" @pointerdown.stop.prevent="startReorderDrag('dashboard', String(dashboard.id), device.groupKey, $event)" @click.stop.prevent>⠿</span><strong>{{ dashboard.name }}</strong></button>
             </div>
             
           </div>

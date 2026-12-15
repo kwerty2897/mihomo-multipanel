@@ -174,5 +174,6 @@
   "Access granted": "Access granted",
   "Device name (optional)": "Device name (optional)",
   "Dashboard name (optional)": "Dashboard name (optional)",
-  "This name labels the device. Dashboard names are managed separately.": "This name labels the device. Dashboard names are managed separately."
+  "This name labels the device. Dashboard names are managed separately.": "This name labels the device. Dashboard names are managed separately.",
+  "Drag to reorder": "Drag to reorder"
 }
