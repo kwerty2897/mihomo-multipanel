@@ -10,6 +10,7 @@ export type Profile = {
   id: number
   name: string
   deviceName?: string
+  showControllerIp?: boolean
   deviceGroupId?: string
   controller: string
   panelUrl: string
@@ -78,6 +79,7 @@ export function isValidProfile(item: unknown): item is Profile {
   if (!isCredentialFreeUrl(p.controller) || !isCredentialFreeUrl(p.panelUrl)) return false
   if (p.deviceGroupId !== undefined && typeof p.deviceGroupId !== 'string') return false
   if (p.deviceName !== undefined && typeof p.deviceName !== 'string') return false
+  if (p.showControllerIp !== undefined && typeof p.showControllerIp !== 'boolean') return false
   if (p.panelTemplateId !== undefined && typeof p.panelTemplateId !== 'string') return false
   if (p.host !== undefined && typeof p.host !== 'string') return false
   if (p.port !== undefined && typeof p.port !== 'string') return false
