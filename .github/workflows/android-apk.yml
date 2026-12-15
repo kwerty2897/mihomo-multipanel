@@ -527,6 +527,11 @@ jobs:
                                       response.put("palette", getMonetPalette())
                                       replyProxy.postMessage(response.toString())
                                   }}
+                                  "getSystemPreferences" -> {{
+                                      val config = resources.configuration
+                                      val systemLanguage = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) config.locales[0]?.language else java.util.Locale.getDefault().language
+                                      replyProxy.postMessage(JSONObject().put("id", request.optString("id")).put("language", systemLanguage).toString())
+                                  }}
                                   "getLocalNetworkPermission" -> {{
                                       val status = when {{
                                           Build.VERSION.SDK_INT < 37 -> "not_required"
@@ -572,6 +577,7 @@ jobs:
           grep -q 'localNetworkPermissionLauncher' "$ACTIVITY"
           grep -q 'requestLocalNetworkPermission' "$ACTIVITY"
           grep -q 'getLocalNetworkPermission' "$ACTIVITY"
+          grep -q 'getSystemPreferences' "$ACTIVITY"
           grep -q 'pendingLocalNetworkPermissionRequestId' "$ACTIVITY"
           grep -q 'android.permission.ACCESS_LOCAL_NETWORK' src-tauri/gen/android/app/src/main/AndroidManifest.xml
           if grep -q 'requestLocalNetworkPermission()' "$ACTIVITY"; then
