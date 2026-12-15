@@ -39,3 +39,16 @@ export function groupProfiles(profiles: Profile[]): DeviceGroup[] {
     dashboards,
   }))
 }
+
+/** Return a literal IPv4/IPv6 address from a controller URL; hostnames are not shown as IPs. */
+export function getControllerIp(controller: string): string {
+  try {
+    const hostname = new URL(controller).hostname.replace(/^\[|\]$/g, '')
+    const ipv4 = /^(?:\d{1,3}\.){3}\d{1,3}$/.test(hostname)
+      && hostname.split('.').every(part => Number(part) >= 0 && Number(part) <= 255)
+    const ipv6 = hostname.includes(':') && /^[0-9a-f:]+$/i.test(hostname)
+    return ipv4 || ipv6 ? hostname : ''
+  } catch {
+    return ''
+  }
+}
