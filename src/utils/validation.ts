@@ -104,7 +104,18 @@ export function isValidProfile(item: unknown): item is Profile {
   return true
 }
 export function isValidTemplateUrl(value: string) {
-  const sample = value.trim().replace(/%host(?![a-zA-Z0-9_])/g, '192.0.2.1').replace(/%port(?![a-zA-Z0-9_])/g, '9090').replace(/%secret(?![a-zA-Z0-9_])/g, 'sample-secret').replace(/%httphostname(?![a-zA-Z0-9_])|%http(?![a-zA-Z0-9_])/g, '').replace(/\{\{\s*[a-zA-Z][a-zA-Z0-9_]{0,31}\s*\}\}/g, 'sample-value').replace(/%(?![0-9A-Fa-f]{2})([a-zA-Z][a-zA-Z0-9_]{0,31})/g, 'sample-value')
+  const sample = value.trim()
+    .replace(/%host(?![a-zA-Z0-9_])/g, '192.0.2.1')
+    .replace(/%port(?![a-zA-Z0-9_])/g, '9090')
+    .replace(/%secret(?![a-zA-Z0-9_])/g, 'sample-secret')
+    .replace(/%httphostname(?![a-zA-Z0-9_])|%http(?![a-zA-Z0-9_])/g, '')
+    .replace(/\{\{\s*[a-zA-Z][a-zA-Z0-9_]{0,31}\s*\}\}/g, 'sample-value')
+    .replace(
+      /%(?![0-9A-Fa-f]{2})([a-zA-Z][a-zA-Z0-9_]{0,31})/g,
+      (match, name: string) => RESERVED_VARIABLE_NAMES.has(name.toLowerCase())
+        ? match
+        : encodeURIComponent(variableValue(name)),
+    )
   try {
     const url = new URL(sample)
     return ['http:', 'https:'].includes(url.protocol)
@@ -162,9 +173,32 @@ export function maskSensitiveTemplateValues(
   return safe
 }
 
+function normalizeTemplateVariable(value: unknown): TemplateVariable | null {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null
+
+  const variable = value as Partial<TemplateVariable>
+  if (
+    typeof variable.name !== 'string'
+    || !VARIABLE_NAME.test(variable.name)
+    || RESERVED_VARIABLE_NAMES.has(variable.name.toLowerCase())
+    || typeof variable.label !== 'string'
+  ) return null
+
+  return {
+    name: variable.name,
+    label: variable.label.trim() || variable.name,
+    ...(typeof variable.defaultValue === 'string' ? { defaultValue: variable.defaultValue } : {}),
+    ...(typeof variable.sensitive === 'boolean' ? { sensitive: variable.sensitive } : {}),
+    ...(['custom', 'host', 'port', 'secret'].includes(String(variable.source))
+      ? { source: variable.source as TemplateVariable['source'] }
+      : {}),
+  }
+}
+
 export function validateTemplates(value: unknown, defaults: PanelTemplate[]): PanelTemplate[] {
   if (!Array.isArray(value)) return defaults
-  const ids = new Set<string>(), names = new Set<string>()
+  const ids = new Set<string>()
+  const names = new Set<string>()
   const validated: PanelTemplate[] = []
   for (const item of value) {
     if (!item || typeof item !== 'object' || Array.isArray(item)) continue
@@ -177,8 +211,19 @@ export function validateTemplates(value: unknown, defaults: PanelTemplate[]): Pa
     ids.add(id)
     names.add(normalizedName)
     const rawVariables = Array.isArray(t.variables) ? t.variables : []
-    const variables = reconcileTemplateVariables(url, rawVariables.filter((variable): variable is TemplateVariable => !!variable && typeof variable === 'object' && typeof (variable as TemplateVariable).name === 'string').filter(variable => VARIABLE_NAME.test(variable.name) && !RESERVED_VARIABLE_NAMES.has(variable.name.toLowerCase()) && typeof variable.label === 'string').map(variable => ({ name: variable.name, label: variable.label.trim() || variable.name, ...(typeof variable.defaultValue === 'string' ? { defaultValue: variable.defaultValue } : {}), ...(typeof variable.sensitive === 'boolean' ? { sensitive: variable.sensitive } : {}), ...(['custom', 'host', 'port', 'secret'].includes(String(variable.source)) ? { source: variable.source as TemplateVariable['source'] } : {}) })))
-    validated.push({ id, name, url, ...(typeof t.httpCompatibilityEnabled === 'boolean' ? { httpCompatibilityEnabled: t.httpCompatibilityEnabled } : {}), ...(variables.length ? { variables } : {}) })
+    const existingVariables = rawVariables
+      .map(normalizeTemplateVariable)
+      .filter((variable): variable is TemplateVariable => variable !== null)
+    const variables = reconcileTemplateVariables(url, existingVariables)
+    validated.push({
+      id,
+      name,
+      url,
+      ...(typeof t.httpCompatibilityEnabled === 'boolean'
+        ? { httpCompatibilityEnabled: t.httpCompatibilityEnabled }
+        : {}),
+      ...(variables.length ? { variables } : {}),
+    })
   }
   // If a non-empty template list is entirely invalid, recover with known-safe defaults.
   return value.length > 0 && validated.length === 0 ? defaults : validated
@@ -193,9 +238,19 @@ function migrateLegacyTemplateEntries(value: unknown, defaults: PanelTemplate[])
     const template = item as Partial<PanelTemplate>
     const withCompatibility = typeof template.httpCompatibilityEnabled === 'boolean'
       ? template
-      : { ...template, httpCompatibilityEnabled: template.id === 'metacubexd' && (template.url === legacyMetaCubeUrl || template.url === currentMetaCube?.url) }
+      : {
+        ...template,
+        httpCompatibilityEnabled: template.id === 'metacubexd'
+          && (template.url === legacyMetaCubeUrl || template.url === currentMetaCube?.url),
+      }
     return template.id === 'metacubexd' && template.url === legacyMetaCubeUrl && currentMetaCube
-      ? { ...withCompatibility, url: currentMetaCube.url, httpCompatibilityEnabled: typeof template.httpCompatibilityEnabled === 'boolean' ? template.httpCompatibilityEnabled : true }
+      ? {
+        ...withCompatibility,
+        url: currentMetaCube.url,
+        httpCompatibilityEnabled: typeof template.httpCompatibilityEnabled === 'boolean'
+          ? template.httpCompatibilityEnabled
+          : true,
+      }
       : withCompatibility
   })
   return migrated
@@ -236,9 +291,13 @@ export function areStoredTemplatesValid(value: unknown, defaults: PanelTemplate[
 
 export function validateQuickTemplateIds(value: unknown, templates: PanelTemplate[], defaultIds: string[]): string[] {
   const validIds = new Set(templates.map(t => t.id))
-  const candidate = Array.isArray(value) ? value.filter((id): id is string => typeof id === 'string' && validIds.has(id)) : defaultIds.filter(id => validIds.has(id))
+  const candidate = Array.isArray(value)
+    ? value.filter((id): id is string => typeof id === 'string' && validIds.has(id))
+    : defaultIds.filter(id => validIds.has(id))
   // Recover defaults if a non-empty imported shortcut list contains no valid IDs.
-  const recovered = Array.isArray(value) && value.length > 0 && candidate.length === 0 ? defaultIds.filter(id => validIds.has(id)) : candidate
+  const recovered = Array.isArray(value) && value.length > 0 && candidate.length === 0
+    ? defaultIds.filter(id => validIds.has(id))
+    : candidate
   return Array.from(new Set(recovered))
 }
 
@@ -248,11 +307,23 @@ export function validateQuickTemplateIds(value: unknown, templates: PanelTemplat
  */
 export function renderTemplateUrl(
   template: string,
-  values: { host: string; port: string; secret: string; allowHttp: boolean; custom?: Record<string, string>; sources?: Record<string, 'custom' | 'host' | 'port' | 'secret'> },
+  values: {
+    host: string
+    port: string
+    secret: string
+    allowHttp: boolean
+    custom?: Record<string, string>
+    sources?: Record<string, 'custom' | 'host' | 'port' | 'secret'>
+  },
 ) {
   let result = template
-  const secretAliases = Object.entries(values.sources || {}).filter(([, source]) => source === 'secret').map(([name]) => name)
-  const emptySecretNames = ['secret', ...secretAliases].filter(name => !((name === 'secret' || values.sources?.[name] === 'secret') ? values.secret : values.custom?.[name]))
+  const secretAliases = Object.entries(values.sources || {})
+    .filter(([, source]) => source === 'secret')
+    .map(([name]) => name)
+  const emptySecretNames = ['secret', ...secretAliases].filter(name => {
+    const isSecretAlias = name === 'secret' || values.sources?.[name] === 'secret'
+    return !(isSecretAlias ? values.secret : values.custom?.[name])
+  })
   result = result.replace(/([?&#])([^?&#=]+)=(%[a-zA-Z][a-zA-Z0-9_]{0,31}|\{\{\s*([a-zA-Z][a-zA-Z0-9_]{0,31})\s*\}\})(?=([&#]|$))/g,
     (match, separator: string, _key: string, placeholder: string, doubleName: string | undefined, next: string | undefined) => {
       const name = placeholder.startsWith('%') ? placeholder.slice(1) : doubleName
