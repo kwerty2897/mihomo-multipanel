@@ -217,6 +217,7 @@ watch(theme, themeValue => {
 watch(animationsEnabled, enabled => {
   const root = document.documentElement
   root.setAttribute('data-animations', enabled ? 'on' : 'off')
+  // Low-performance follows the user's animation preference.
   root.setAttribute('data-low-performance', enabled ? 'false' : 'true')
 }, { immediate: true })
 
@@ -253,9 +254,10 @@ function applySystemPreferences(response: NativeBridgeResponse) {
   if (languagePreference.value === 'system' && response.language) {
     language.value = response.language.toLowerCase().startsWith('ru') ? 'ru' : 'en'
   }
-  if (typeof response.sdkInt === 'number' && response.sdkInt <= 28) {
-    document.documentElement.setAttribute('data-low-performance', 'true')
-    if (!animationsOverride.value) animationsEnabled.value = false
+  if (typeof response.sdkInt === 'number') {
+    // Keep Android 7–9 layout and CSS fallbacks independent from the animation toggle.
+    document.documentElement.setAttribute('data-webview-compat', response.sdkInt <= 28 ? 'true' : 'false')
+    if (response.sdkInt <= 28 && !animationsOverride.value) animationsEnabled.value = false
   }
 }
 function refreshSystemPreferences() {
