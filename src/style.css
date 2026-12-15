@@ -1173,3 +1173,13 @@ button:focus-visible {
 :root[data-low-performance="true"] button:hover {
   filter: none !important;
 }
+
+/* Reorder handles are deliberately separate from card actions and remain touch-friendly. */
+.reorder-handle{display:inline-grid;place-items:center;flex:none;color:var(--mp-muted,var(--monet-primary));border:1px solid var(--mp-outline,#494158);background:transparent;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
+.reorder-handle:active{cursor:grabbing}
+.device-reorder-handle{width:34px;height:34px;border-radius:10px;font-size:21px;line-height:1}
+.dashboard-tile{position:relative}
+.dashboard-reorder-handle{position:absolute;top:6px;right:7px;width:25px;height:25px;border:0;border-radius:7px;font-size:19px;opacity:.62}
+.device-card.is-dragging,.dashboard-tile.is-dragging{opacity:.42}
+.device-card.is-drop-target,.dashboard-tile.is-drop-target{outline:2px solid var(--monet-primary);outline-offset:3px}
+@media (hover:hover){.reorder-handle:hover{background:var(--mp-hover,rgba(160,140,200,.14));opacity:1}}
