@@ -111,7 +111,6 @@ export function isValidTemplateUrl(value: string) {
     .replace(/%httphostname(?![a-zA-Z0-9_])|%http(?![a-zA-Z0-9_])/g, '')
     .replace(/\{\{\s*[a-zA-Z][a-zA-Z0-9_]{0,31}\s*\}\}/g, 'sample-value')
     .replace(/%(?![0-9A-Fa-f]{2})([a-zA-Z][a-zA-Z0-9_]{0,31})/g, 'sample-value')
-    )
   try {
     const url = new URL(sample)
     return ['http:', 'https:'].includes(url.protocol)
