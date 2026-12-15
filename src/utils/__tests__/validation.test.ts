@@ -45,6 +45,8 @@ describe('profile validation', () => {
     expect(isValidProfile({ ...profile, mihomoUrl: 'ftp://example.test' })).toBe(false)
     expect(isValidProfile({ ...profile, backendProtocol: 'ftp' })).toBe(false)
     expect(isValidProfile({ ...profile, backendProtocol: 'https' })).toBe(true)
+    expect(isValidProfile({ ...profile, showControllerIp: false })).toBe(true)
+    expect(isValidProfile({ ...profile, showControllerIp: 'yes' })).toBe(false)
     expect(isValidProfile({ ...profile, httpCompatibilityEnabled: true })).toBe(true)
     expect(isValidProfile({ ...profile, httpCompatibilityEnabled: 'yes' })).toBe(false)
     expect(isValidProfile({ ...profile, templateValues: { token: 'abc' } })).toBe(true)
