@@ -1196,9 +1196,11 @@ button:focus-visible {
 .template-variable-modal { width: 100%; max-width: 560px; max-height: 82vh; }
 
 .settings-modal { width: calc(100% - 12px); max-width: 440px; max-height: calc(100vh - 32px); margin: auto; border-radius: 22px; }
-.modal-backdrop { align-items: center; padding: 16px; }
 @media (max-height: 520px) {
   .settings-modal { max-height: calc(100vh - 24px); }
+}
+@media (min-width: 700px) {
+  .settings-modal { width: calc(100vw - 48px); max-width: 640px; }
 }
 
 /* Chromium 74 does not implement color-mix(); keep Monet borders valid. */
