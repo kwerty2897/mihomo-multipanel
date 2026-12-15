@@ -1232,3 +1232,23 @@ button:focus-visible {
     font-size: 14px;
   }
 }
+
+
+/* Low-performance mode: avoid decorative layers and unnecessary paint/compositing. */
+:root[data-low-performance="true"] body {
+  background-image: none !important;
+}
+:root[data-low-performance="true"] .dashboard-tile::before {
+  display: none !important;
+}
+:root[data-low-performance="true"] .dashboard-tile,
+:root[data-low-performance="true"] .modal,
+:root[data-low-performance="true"] .theme-picker-menu,
+:root[data-low-performance="true"] .template-picker-dialog,
+:root[data-low-performance="true"] .template-variable-modal,
+:root[data-low-performance="true"] .settings-modal {
+  box-shadow: none !important;
+}
+:root[data-low-performance="true"] button:hover {
+  filter: none !important;
+}
