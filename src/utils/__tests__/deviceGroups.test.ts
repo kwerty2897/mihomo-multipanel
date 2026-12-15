@@ -29,6 +29,11 @@ describe('device and dashboard names', () => {
     expect(device.dashboards.map(dashboard => dashboard.name)).toEqual(['YACD', 'Zash'])
   })
 
+  it('ignores blank stored device names and falls back to the controller host', () => {
+    const [device] = groupProfiles([profile({ name: 'Renamed dashboard', deviceName: '   ' })])
+    expect(device.name).toBe('192.168.50.1')
+  })
+
   it('derives a stable device label from the controller host when no device name exists', () => {
     const [device] = groupProfiles([
       profile({ name: 'Dashboard A' }),
