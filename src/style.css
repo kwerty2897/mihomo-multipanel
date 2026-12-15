@@ -705,7 +705,7 @@ html,body,#app{width:100%;max-width:100%;overflow-x:hidden;margin:0}
 
 /* Present dashboard template choices as a first-class app dialog, not an anchored WebView-style menu. */
 .template-picker-backdrop{position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;padding:calc(var(--safe-area-top) + 16px) 16px calc(var(--safe-area-bottom) + 16px);background:color-mix(in srgb,var(--mp-bg) 58%,transparent)}
-.template-picker-dialog{display:flex;flex-direction:column;width:min(100%,440px);max-height:min(70dvh,560px);overflow-y:auto;overscroll-behavior:contain;padding:8px;border:1px solid var(--mp-outline);border-radius:24px;background:var(--mp-surface);box-shadow:var(--mp-shadow)}
+.template-picker-dialog{display:flex;flex-direction:column;width:min(100%,440px);max-height:min(70vh,560px);overflow-y:auto;overscroll-behavior:contain;padding:8px;border:1px solid var(--mp-outline);border-radius:24px;background:var(--mp-surface);box-shadow:var(--mp-shadow)}
 .template-picker-dialog .template-picker-menu-heading{padding:14px 14px 10px;font-size:12px;letter-spacing:.07em}
 .template-picker-dialog .template-picker-option-rich{width:100%;min-height:62px}
 :root[data-animations="on"] .template-picker-backdrop{animation:mp-picker-backdrop-in .16s ease both}
@@ -1189,6 +1189,12 @@ button:focus-visible {
 .theme-picker-trigger { min-height: 44px; padding: 10px 12px; font-size: 13px; }
 .theme-picker-menu { padding: 4px; }
 .theme-picker-option { min-height: 38px; padding: 9px 10px; font-size: 13px; }
+
+.template-picker-trigger { min-height: 44px; padding: 10px 12px; font-size: 13px; }
+.template-picker-option { min-height: 38px; padding: 9px 10px; font-size: 13px; }
+.template-picker-dialog { width: 100%; max-width: 440px; max-height: 70vh; }
+.template-variable-modal { width: 100%; max-width: 560px; max-height: 82vh; }
+
 .settings-modal { width: calc(100% - 12px); max-width: 440px; max-height: calc(100vh - 32px); margin: auto; border-radius: 22px; }
 .modal-backdrop { align-items: center; padding: 16px; }
 @media (max-height: 520px) {
