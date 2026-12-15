@@ -175,5 +175,7 @@
   "Device name (optional)": "Device name (optional)",
   "Dashboard name (optional)": "Dashboard name (optional)",
   "This name labels the device. Dashboard names are managed separately.": "This name labels the device. Dashboard names are managed separately.",
-  "Drag to reorder": "Drag to reorder"
+  "Drag to reorder": "Drag to reorder",
+  "Show controller IP": "Show controller IP",
+  "Display only the IP address, not the controller URL, in the device card": "Display only the IP address, not the controller URL, in the device card"
 }
