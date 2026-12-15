@@ -1126,3 +1126,8 @@ button:focus-visible {
   background: var(--mp-danger-bg);
   color: var(--mp-danger);
 }
+
+
+/* Reduce expensive background painting on older Android WebViews. */
+:root[data-low-performance="true"] body{background:#101116}
+:root[data-low-performance="true"][data-theme="light"] body{background:#f5f3f8}
