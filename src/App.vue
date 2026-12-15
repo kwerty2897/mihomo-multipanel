@@ -254,7 +254,16 @@ function handleSystemThemeChange() {
     applyAndroidPalette()
   }
 }
-systemThemeQuery.addEventListener('change', handleSystemThemeChange)
+// Android 9 WebView (Chromium 74) exposes the legacy MediaQueryList listener API.
+function addMediaQueryChangeListener(query: MediaQueryList, listener: (event: MediaQueryListEvent) => void) {
+  if (typeof query.addEventListener === 'function') query.addEventListener('change', listener)
+  else query.addListener(listener)
+}
+function removeMediaQueryChangeListener(query: MediaQueryList, listener: (event: MediaQueryListEvent) => void) {
+  if (typeof query.removeEventListener === 'function') query.removeEventListener('change', listener)
+  else query.removeListener(listener)
+}
+addMediaQueryChangeListener(systemThemeQuery, handleSystemThemeChange)
 function loadSavedProfiles(): Profile[] {
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
@@ -633,7 +642,7 @@ onUnmounted(() => {
   document.removeEventListener('visibilitychange', handleSettingsVisibilityChange)
   window.removeEventListener('pagehide', persistSettings)
   window.removeEventListener('pagehide', persistProfiles)
-  systemThemeQuery.removeEventListener('change', handleSystemThemeChange)
+  removeMediaQueryChangeListener(systemThemeQuery, handleSystemThemeChange)
   window.removeEventListener('android-system-preferences', handleAndroidSystemPreferences)
   window.removeEventListener('android-back', handleAndroidBack)
   document.body.style.overflow = ''
