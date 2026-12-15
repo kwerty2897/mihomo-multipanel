@@ -83,6 +83,7 @@ const showSettings = ref(false)
 const showAbout = ref(false)
 const showTemplateSettings = ref(false)
 const localNetworkPermissionStatus = ref<'unknown' | 'granted' | 'denied' | 'not_required' | 'error'>('unknown')
+const showLocalNetworkPermissionSetting = computed(() => localNetworkPermissionStatus.value === 'granted' || localNetworkPermissionStatus.value === 'denied')
 watch(showSettings, value => {
   document.body.style.overflow = value ? 'hidden' : ''
   document.body.style.touchAction = value ? 'none' : ''
@@ -705,12 +706,12 @@ onUnmounted(() => {
             </button>
           </div>
         </div>
-        <div v-if="localNetworkPermissionStatus !== 'not_required' && localNetworkPermissionStatus !== 'error'" class="settings-divider"></div>
-        <div v-if="localNetworkPermissionStatus !== 'not_required' && localNetworkPermissionStatus !== 'error'" class="animation-setting">
+        <div v-if="showLocalNetworkPermissionSetting" class="settings-divider"></div>
+        <div v-if="showLocalNetworkPermissionSetting" class="animation-setting">
           <div class="animation-setting-copy"><strong>{{ translate('Local network access') }}</strong><span>{{ translate('Allow connections to Mihomo controllers on your local network.') }}</span></div>
           <button class="backup-button" type="button" :disabled="localNetworkPermissionStatus === 'granted'" @click="requestLocalNetworkAccess">{{ translate(localNetworkPermissionStatus === 'granted' ? 'Access granted' : 'Request access') }}</button>
         </div>
-        <div v-if="localNetworkPermissionStatus !== 'not_required' && localNetworkPermissionStatus !== 'error'" class="settings-divider"></div>
+        <div v-if="showLocalNetworkPermissionSetting" class="settings-divider"></div>
         <div class="animation-setting">
           <div class="animation-setting-copy"><strong>{{ translate('Interface animations') }}</strong><span>{{ translate('Subtle transitions and button feedback') }}</span></div>
           <button class="switch" type="button" role="switch" :aria-checked="animationsEnabled" :class="{ enabled: animationsEnabled }" @click="animationsEnabled = !animationsEnabled"><span></span></button>
