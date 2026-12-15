@@ -756,7 +756,7 @@ html,body,#app{width:100%;max-width:100%;overflow-x:hidden;margin:0}
 .template-variable-manager-row .hint { margin-block: 10px; }
 .template-variable-manager-row button { flex: 0 0 auto; }
 .template-variable-backdrop { z-index: 80; }
-.template-variable-modal { width: min(560px, calc(100vw - 32px)); max-height: min(82dvh, 760px); overflow-y: auto; }
+.template-variable-modal { width: min(560px, calc(100vw - 32px)); max-height: min(82vh, 760px); overflow-y: auto; }
 .template-variable-list { display: grid; gap: 12px; margin-block: 16px; }
 .template-variable-editor-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 12px; padding: 14px; border: 1px solid var(--mp-outline-variant); border-radius: 16px; }
 .template-variable-editor-fields { display: grid; gap: 7px; min-width: 0; }
@@ -1193,4 +1193,9 @@ button:focus-visible {
 .modal-backdrop { align-items: center; padding: 16px; }
 @media (max-height: 520px) {
   .settings-modal { max-height: calc(100vh - 24px); }
+}
+
+/* Chromium 74 does not implement color-mix(); keep Monet borders valid. */
+:root[data-low-performance="true"][data-theme="light"][data-monet="on"] {
+  --mp-outline: #e2deea;
 }
