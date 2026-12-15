@@ -29,6 +29,7 @@ const SETTINGS_KEY = 'mihomo-multipanel-settings-v1'
 const settingsStorageBlocked = ref(false)
 type Theme = 'system' | 'light' | 'dark'
 type Language = 'en' | 'ru'
+type LanguagePreference = 'system' | Language
 const savedSettings = (() => {
   try {
     const value: unknown = JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}')
@@ -37,7 +38,8 @@ const savedSettings = (() => {
     return {}
   } catch { settingsStorageBlocked.value = true; return {} }
 })()
-const language = ref<Language>(savedSettings.language === 'en' || savedSettings.language === 'ru' ? savedSettings.language : (navigator.language.toLowerCase().startsWith('ru') ? 'ru' : 'en'))
+const languagePreference = ref<LanguagePreference>(savedSettings.languagePreference === 'en' || savedSettings.languagePreference === 'ru' || savedSettings.languagePreference === 'system' ? savedSettings.languagePreference : (savedSettings.language === 'en' || savedSettings.language === 'ru' ? savedSettings.language : 'system'))
+const language = ref<Language>(languagePreference.value === 'system' ? (navigator.language.toLowerCase().startsWith('ru') ? 'ru' : 'en') : languagePreference.value)
 const { t: translate, locale } = useI18n()
 locale.value = language.value
 const languageMenuOpen = ref(false)
@@ -50,6 +52,7 @@ const panelTemplates = ref<PanelTemplate[]>(migrateLegacyTemplates(savedSettings
 const knownSettingsAreValid = (() => {
   if ('theme' in savedSettings && !['system', 'light', 'dark'].includes(String(savedSettings.theme))) return false
   if ('language' in savedSettings && !['en', 'ru'].includes(String(savedSettings.language))) return false
+  if ('languagePreference' in savedSettings && !['system', 'en', 'ru'].includes(String(savedSettings.languagePreference))) return false
   for (const key of ['animations', 'hidePanelToolbar', 'interceptPanelBack']) if (key in savedSettings && typeof savedSettings[key] !== 'boolean') return false
   if ('panelTemplates' in savedSettings) {
     if (!Array.isArray(savedSettings.panelTemplates)) return false
@@ -113,7 +116,7 @@ const backupExportPending = ref(false)
 const profileStorageWarning = ref('')
 const settingsStorageWarning = ref(settingsStorageBlocked.value ? translate('Stored settings could not be read. They will not be overwritten automatically; import a backup.') : '')
 const profileStorageBlocked = ref(false)
-type NativeBridgeResponse = { id?: string; palette?: string; status?: 'success' | 'cancelled' | 'error'; permissionStatus?: 'granted' | 'denied' | 'not_required' | 'error'; error?: string }
+type NativeBridgeResponse = { id?: string; palette?: string; theme?: 'light' | 'dark'; language?: string; status?: 'success' | 'cancelled' | 'error'; permissionStatus?: 'granted' | 'denied' | 'not_required' | 'error'; error?: string }
 const nativeBridge = (() => {
   const bridge = (window as Window & { MultiPanelNative?: { postMessage: (message: string) => void; onmessage?: ((event: MessageEvent) => void) | null } }).MultiPanelNative
   const pending = new Map<string, { callback: (response: NativeBridgeResponse) => void; timeout: number }>()
@@ -163,6 +166,10 @@ const nativeBridge = (() => {
       if (!bridge) return
       request({ action: 'getPalette' }, response => callback(response.palette || ''), 10000)
     },
+    getSystemPreferences(callback: (response: NativeBridgeResponse) => void) {
+      if (!bridge) { callback({ status: 'error' }); return }
+      request({ action: 'getSystemPreferences' }, callback, 10000)
+    },
     getLocalNetworkPermission(callback: (status: NonNullable<NativeBridgeResponse['permissionStatus']>) => void) {
       if (!bridge) { callback('not_required'); return }
       request({ action: 'getLocalNetworkPermission' }, response => callback(response.permissionStatus || 'error'), 10000)
@@ -198,6 +205,7 @@ function persistSettings() {
       interceptPanelBack: interceptPanelBack.value,
       panelTemplates: panelTemplates.value,
       language: language.value,
+      languagePreference: languagePreference.value,
     }))
     settingsStorageWarning.value = ''
   } catch {
@@ -207,9 +215,10 @@ function persistSettings() {
 
 function handleSettingsVisibilityChange() {
   if (document.visibilityState === 'hidden') persistSettings()
+  else refreshSystemPreferences()
 }
 
-watch([theme, animationsEnabled, hidePanelToolbar, interceptPanelBack, panelTemplates, language], persistSettings, {
+watch([theme, animationsEnabled, hidePanelToolbar, interceptPanelBack, panelTemplates, language, languagePreference], persistSettings, {
   immediate: true,
   flush: 'sync',
 })
@@ -235,6 +244,10 @@ watch(language, languageValue => {
   locale.value = languageValue
   document.documentElement.lang = languageValue
 }, { immediate: true })
+watch(languagePreference, preference => {
+  if (preference === 'system') refreshSystemPreferences()
+  else language.value = preference
+})
 function applyAndroidPalette() {
   nativeBridge.getPalette(raw => {
     try {
@@ -246,6 +259,15 @@ function applyAndroidPalette() {
       document.documentElement.setAttribute('data-monet', 'on')
     } catch { /* unavailable on older Android versions */ }
   })
+}
+function applySystemPreferences(response: NativeBridgeResponse) {
+  if (response.status === 'error') return
+  if (languagePreference.value === 'system' && response.language) {
+    language.value = response.language.toLowerCase().startsWith('ru') ? 'ru' : 'en'
+  }
+}
+function refreshSystemPreferences() {
+  nativeBridge.getSystemPreferences(applySystemPreferences)
 }
 const systemThemeQuery = window.matchMedia('(prefers-color-scheme: dark)')
 function handleSystemThemeChange() {
@@ -616,6 +638,7 @@ watch(appOverlayOpen, open => {
 }, { flush: 'sync', immediate: true })
 onMounted(() => {
   scheduleGreetingRefresh()
+  refreshSystemPreferences()
   document.addEventListener('visibilitychange', handleGreetingVisibilityChange)
   document.addEventListener('visibilitychange', handleSettingsVisibilityChange)
   window.addEventListener('pagehide', persistSettings)
@@ -698,10 +721,10 @@ onUnmounted(() => {
         <label for="language-choice">{{ translate('Language') }}</label>
         <div class="theme-picker">
           <button id="language-choice" class="theme-picker-trigger" type="button" :aria-expanded="languageMenuOpen" aria-haspopup="listbox" @click="languageMenuOpen = !languageMenuOpen">
-            <span>{{ language === 'ru' ? translate('Russian') : translate('English') }}</span><span class="theme-picker-chevron" :class="{ open: languageMenuOpen }">⌄</span>
+            <span>{{ languagePreference === 'system' ? translate('System default') : language === 'ru' ? translate('Russian') : translate('English') }}</span><span class="theme-picker-chevron" :class="{ open: languageMenuOpen }">⌄</span>
           </button>
           <div v-if="languageMenuOpen" class="theme-picker-menu" role="listbox" :aria-label="translate('Language')">
-            <button v-for="option in ([{ value: 'en', label: 'English' }, { value: 'ru', label: 'Russian' }] as const)" :key="option.value" class="theme-picker-option" type="button" role="option" :aria-selected="language === option.value" @click="language = option.value; languageMenuOpen = false">
+            <button v-for="option in ([{ value: 'system', label: 'System default' }, { value: 'en', label: 'English' }, { value: 'ru', label: 'Russian' }] as const)" :key="option.value" class="theme-picker-option" type="button" role="option" :aria-selected="languagePreference === option.value" @click="languagePreference = option.value; languageMenuOpen = false">
               <span>{{ translate(option.label) }}</span><span v-if="language === option.value" class="theme-picker-check">✓</span>
             </button>
           </div>
