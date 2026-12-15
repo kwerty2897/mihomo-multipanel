@@ -1135,50 +1135,50 @@ button:focus-visible {
 
 /* Android 9 / Chromium 74 layout fallbacks.
    Flexbox gap and dynamic viewport units are not available in this WebView. */
-:root[data-low-performance="true"] .section-heading > * + * { margin-left: 12px; }
-:root[data-low-performance="true"] .add-button > * + * { margin-left: 10px; }
-:root[data-low-performance="true"] .modal-actions > * + * { margin-left: 10px; }
-:root[data-low-performance="true"] .about-brand > * + * { margin-left: 14px; }
-:root[data-low-performance="true"] .about-brand > div:last-child > * + * { margin-top: 5px; }
-:root[data-low-performance="true"] .panel-toolbar > * + * { margin-left: 12px; }
-:root[data-low-performance="true"] .panel-toolbar-title > * + * { margin-top: 3px; }
-:root[data-low-performance="true"] .animation-setting > * + * { margin-left: 16px; }
-:root[data-low-performance="true"] .animation-setting-copy > * + * { margin-top: 5px; }
-:root[data-low-performance="true"] .theme-picker-trigger > * + * { margin-left: 12px; }
-:root[data-low-performance="true"] .secret-input-wrap > * + * { margin-left: 8px; }
-:root[data-low-performance="true"] .settings-subsection > * + * { margin-left: 14px; }
-:root[data-low-performance="true"] .settings-subsection-copy > * + * { margin-top: 5px; }
-:root[data-low-performance="true"] .device-copy > * + * { margin-top: 5px; }
-:root[data-low-performance="true"] .device-heading-row > * + * { margin-left: 8px; }
-:root[data-low-performance="true"] .device-actions > * + * { margin-left: 6px; }
-:root[data-low-performance="true"] .device-search > * + * { margin-left: 10px; }
-:root[data-low-performance="true"] .quick-template-buttons > * + * { margin-left: 8px; }
-:root[data-low-performance="true"] .hero-top > * + * { margin-left: 8px; }
-:root[data-low-performance="true"] .device-connection-edit-row > * + * { margin-left: 10px; }
-:root[data-low-performance="true"] .device-connection-edit-row > div > * + * { margin-top: 5px; }
-:root[data-low-performance="true"] .quick-shortcut-card > * + *,
-:root[data-low-performance="true"] .template-management-card > * + * { margin-left: 12px; }
-:root[data-low-performance="true"] .quick-shortcut-copy > * + *,
-:root[data-low-performance="true"] .template-management-copy > * + * { margin-top: 5px; }
-:root[data-low-performance="true"] .quick-shortcut-actions > * + *,
-:root[data-low-performance="true"] .template-management-actions > * + * { margin-left: 5px; }
-:root[data-low-performance="true"] .template-form-heading > * + * { margin-left: 10px; }
-:root[data-low-performance="true"] .template-picker-option-rich > * + * { margin-left: 12px; }
-:root[data-low-performance="true"] .template-option-copy > * + * { margin-top: 3px; }
-:root[data-low-performance="true"] .quick-template-picker-trigger > * + * { margin-left: 12px; }
-:root[data-low-performance="true"] .backend-protocol-control > * + * { margin-left: 6px; }
-:root[data-low-performance="true"] .template-variable-manager-row > * + * { margin-left: 12px; }
-:root[data-low-performance="true"] .template-variable-sensitive > * + * { margin-left: 8px; }
-:root[data-low-performance="true"] .template-variable-add-row > * + * { margin-left: 10px; }
+:root[data-webview-compat="true"] .section-heading > * + * { margin-left: 12px; }
+:root[data-webview-compat="true"] .add-button > * + * { margin-left: 10px; }
+:root[data-webview-compat="true"] .modal-actions > * + * { margin-left: 10px; }
+:root[data-webview-compat="true"] .about-brand > * + * { margin-left: 14px; }
+:root[data-webview-compat="true"] .about-brand > div:last-child > * + * { margin-top: 5px; }
+:root[data-webview-compat="true"] .panel-toolbar > * + * { margin-left: 12px; }
+:root[data-webview-compat="true"] .panel-toolbar-title > * + * { margin-top: 3px; }
+:root[data-webview-compat="true"] .animation-setting > * + * { margin-left: 16px; }
+:root[data-webview-compat="true"] .animation-setting-copy > * + * { margin-top: 5px; }
+:root[data-webview-compat="true"] .theme-picker-trigger > * + * { margin-left: 12px; }
+:root[data-webview-compat="true"] .secret-input-wrap > * + * { margin-left: 8px; }
+:root[data-webview-compat="true"] .settings-subsection > * + * { margin-left: 14px; }
+:root[data-webview-compat="true"] .settings-subsection-copy > * + * { margin-top: 5px; }
+:root[data-webview-compat="true"] .device-copy > * + * { margin-top: 5px; }
+:root[data-webview-compat="true"] .device-heading-row > * + * { margin-left: 8px; }
+:root[data-webview-compat="true"] .device-actions > * + * { margin-left: 6px; }
+:root[data-webview-compat="true"] .device-search > * + * { margin-left: 10px; }
+:root[data-webview-compat="true"] .quick-template-buttons > * + * { margin-left: 8px; }
+:root[data-webview-compat="true"] .hero-top > * + * { margin-left: 8px; }
+:root[data-webview-compat="true"] .device-connection-edit-row > * + * { margin-left: 10px; }
+:root[data-webview-compat="true"] .device-connection-edit-row > div > * + * { margin-top: 5px; }
+:root[data-webview-compat="true"] .quick-shortcut-card > * + *,
+:root[data-webview-compat="true"] .template-management-card > * + * { margin-left: 12px; }
+:root[data-webview-compat="true"] .quick-shortcut-copy > * + *,
+:root[data-webview-compat="true"] .template-management-copy > * + * { margin-top: 5px; }
+:root[data-webview-compat="true"] .quick-shortcut-actions > * + *,
+:root[data-webview-compat="true"] .template-management-actions > * + * { margin-left: 5px; }
+:root[data-webview-compat="true"] .template-form-heading > * + * { margin-left: 10px; }
+:root[data-webview-compat="true"] .template-picker-option-rich > * + * { margin-left: 12px; }
+:root[data-webview-compat="true"] .template-option-copy > * + * { margin-top: 3px; }
+:root[data-webview-compat="true"] .quick-template-picker-trigger > * + * { margin-left: 12px; }
+:root[data-webview-compat="true"] .backend-protocol-control > * + * { margin-left: 6px; }
+:root[data-webview-compat="true"] .template-variable-manager-row > * + * { margin-left: 12px; }
+:root[data-webview-compat="true"] .template-variable-sensitive > * + * { margin-left: 8px; }
+:root[data-webview-compat="true"] .template-variable-add-row > * + * { margin-left: 10px; }
 
-:root[data-low-performance="true"] .quick-add-action > * + * { margin-left: 8px; }
-:root[data-low-performance="true"] .device-connection-edit-list > * + * { margin-top: 8px; }
-:root[data-low-performance="true"] .search-empty > * + * { margin-top: 6px; }
-:root[data-low-performance="true"] .dashboard-tile > * + * { margin-top: 9px; }
-:root[data-low-performance="true"] .device-copy small > * + * { margin-left: 7px; }
+:root[data-webview-compat="true"] .quick-add-action > * + * { margin-left: 8px; }
+:root[data-webview-compat="true"] .device-connection-edit-list > * + * { margin-top: 8px; }
+:root[data-webview-compat="true"] .search-empty > * + * { margin-top: 6px; }
+:root[data-webview-compat="true"] .dashboard-tile > * + * { margin-top: 9px; }
+:root[data-webview-compat="true"] .device-copy small > * + * { margin-left: 7px; }
 @media (max-width: 480px) {
-  :root[data-low-performance="true"] .template-variable-manager-row > * + *,
-  :root[data-low-performance="true"] .template-variable-add-row > * + * { margin-left: 0; margin-top: 10px; }
+  :root[data-webview-compat="true"] .template-variable-manager-row > * + *,
+  :root[data-webview-compat="true"] .template-variable-add-row > * + * { margin-left: 0; margin-top: 10px; }
 }
 
 
@@ -1204,7 +1204,7 @@ button:focus-visible {
 }
 
 /* Chromium 74 does not implement color-mix(); keep Monet borders valid. */
-:root[data-low-performance="true"][data-theme="light"][data-monet="on"] {
+:root[data-webview-compat="true"][data-theme="light"][data-monet="on"] {
   --mp-outline: #e2deea;
 }
 
