@@ -769,6 +769,8 @@ html,body,#app{width:100%;max-width:100%;overflow-x:hidden;margin:0}
 .template-variable-add-row button { flex: 0 0 auto; }
 @media (max-width: 480px) {
   .template-variable-manager-row { align-items: flex-start; flex-direction: column; }
+  .template-variable-manager-row button { align-self: flex-start; margin: 0; }
+  :root[data-low-performance="true"] .template-variable-manager-row > * + * { margin-left: 0; margin-top: 10px; }
   .template-variable-editor-row { grid-template-columns: minmax(0, 1fr); }
   .template-variable-editor-row > button { justify-self: end; }
   .template-variable-add-row { align-items: stretch; flex-direction: column; }
