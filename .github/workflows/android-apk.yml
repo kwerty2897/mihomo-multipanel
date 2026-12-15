@@ -359,6 +359,7 @@ jobs:
                       insets
                   }}
                   ViewCompat.requestApplyInsets(window.decorView)
+                  requestLocalNetworkPermission()
               }}
 
               private fun requestLocalNetworkPermission() {{
@@ -469,7 +470,6 @@ jobs:
               override fun onWebViewCreate(webView: WebView) {{
                   super.onWebViewCreate(webView)
                   this@MainActivity.webView = webView
-                  requestLocalNetworkPermission()
                   applySafeAreaInsets()
                   ViewCompat.requestApplyInsets(window.decorView)
                   // Disable pinch, double-tap and built-in WebView zoom controls globally.
