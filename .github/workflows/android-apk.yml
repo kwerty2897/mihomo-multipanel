@@ -3,7 +3,7 @@ name: Android APK
 on:
   workflow_dispatch:
   pull_request:
-    branches: [main]
+    branches: [main, legacy/android-7-9]
     paths:
       - 'src/**'
       - 'src-tauri/**'
@@ -20,7 +20,7 @@ on:
       - '.github/renovate.json'
       - '.github/workflows/delete-merged-branch.yml'
   push:
-    branches: [main]
+    branches: [main, legacy/android-7-9]
     paths:
       - '.github/workflows/delete-merged-branch.yml'
       - 'src/**'
