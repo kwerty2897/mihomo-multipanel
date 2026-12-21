@@ -15,11 +15,11 @@
     "vue-i18n": "^11.4.27"
   },
   "devDependencies": {
-    "@tauri-apps/cli": "^2.13.0",
-    "@vitejs/plugin-vue": "^6.1.1",
+    "@tauri-apps/cli": "^2.13.1",
+    "@vitejs/plugin-vue": "^6.1.2",
     "typescript": "~6.0.3",
-    "vite": "^8.4.2",
-    "vue-tsc": "^3.4.1",
+    "vite": "^8.4.4",
+    "vue-tsc": "^3.4.3",
     "vitest": "^5.1.2"
   }
 }
